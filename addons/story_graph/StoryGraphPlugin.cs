@@ -3,22 +3,32 @@ using Godot;
 using System.Linq;
 namespace StoryGraphKit.Editor;
 [Tool]
-public partial class StoryGraphPlugin : EditorPlugin
+public partial class StoryGraphPlugin : EditorPlugin,ISerializationListener
 {
     StoryGraphTranslationParser _translations=null!;
     Callable _inspectorHook;StoryGraphUndoMenu? _undoMenu;bool _sceneRefreshQueued,_refreshAssets;
     StoryGraphPanel _panel=null!;StoryConversationInspector _conversationInspector=null!;
     // Editor callbacks can arrive before _EnterTree or after disable/reload.
     // Deferred work must belong to the same workspace lifetime that scheduled it.
-    bool _active,_requestedVisible,_hookRegistered,_sceneSignalsRegistered;
+    bool _active,_requestedVisible,_hookRegistered;
+    bool _restoring;int _undoMenuFrames;readonly StoryEditorSignals _signals=new();
     int _generation;
     EditorFileSystem? _filesystem;
     EditorInspector? _inspector;
     EditorUndoRedoManager? _history;
-    bool ReadyPanel=>_active&&IsInstanceValid(_panel)&&!_panel.IsQueuedForDeletion()&&_panel.IsInsideTree();
-    void Defer(System.Action action){
-        int generation=_generation;
-        Callable.From(()=>{if(generation==_generation&&ReadyPanel)action();}).CallDeferred();
+    bool ReadyPanel=>_active&&IsInstanceValid(_panel)&&!_panel.IsQueuedForDeletion()&&_panel.IsInsideTree()&&_panel.WorkspaceReady;
+    enum DeferredWork {Scene,UndoMenu,History,Refresh}
+    void Defer(DeferredWork work)=>new Callable(this,nameof(RunDeferred)).CallDeferred((int)work,_generation);
+    void RunDeferred(int work,int generation){
+        if(generation!=_generation||!ReadyPanel)return;
+        switch((DeferredWork)work){
+            case DeferredWork.Scene:ChangeScene(EditorInterface.Singleton.GetEditedSceneRoot());break;
+            case DeferredWork.UndoMenu:_undoMenuFrames=120;SetProcess(true);break;
+            case DeferredWork.History:_panel.InspectorChanged();QueueSceneRefresh();break;
+            case DeferredWork.Refresh:
+                _sceneRefreshQueued=false;bool assets=_refreshAssets;_refreshAssets=false;
+                if(assets)_panel.ConfigureSchedule(StorySceneContext.LoadSchedule());_panel.RefreshSceneContext(assets);break;
+        }
     }
     public static CutsceneDefinition? DefinitionFor(GodotObject obj)=>StoryHostIntegration.Current.DefinitionFor(obj);
     public void OpenGraph(StoryGraph graph,GodotObject? source=null){if(!ReadyPanel)return;if(source!=null){_panel.RefreshSceneContext();_panel.OpenForSource(graph,source as Node);}else _panel.Open(graph);EditorInterface.Singleton.SetMainScreenEditor("Story Graph");}
@@ -30,48 +40,56 @@ public partial class StoryGraphPlugin : EditorPlugin
     }
     public override void _EnterTree(){
         ++_generation;
+        if(!IsInstanceValid(_panel)||_panel.IsQueuedForDeletion()){
+            _panel=GD.Load<PackedScene>("res://addons/story_graph/StoryGraphPanel.tscn").Instantiate<StoryGraphPanel>();
+            _panel.UiScale=EditorInterface.Singleton.GetEditorScale();
+            EditorInterface.Singleton.GetEditorMainScreen().AddChild(_panel);_panel.Hide();
+        }
+        BindEditor();
+    }
+    void BindEditor(){
+        ReleaseEditorBindings();
         _translations=new StoryGraphTranslationParser();AddTranslationParserPlugin(_translations);
         _conversationInspector=new StoryConversationInspector{Plugin=this};AddInspectorPlugin(_conversationInspector);
-        _panel=GD.Load<PackedScene>("res://addons/story_graph/StoryGraphPanel.tscn").Instantiate<StoryGraphPanel>();
         _panel.UndoHistory=GetUndoRedo();
-        _panel.UiScale=EditorInterface.Singleton.GetEditorScale();
-        EditorInterface.Singleton.GetEditorMainScreen().AddChild(_panel);_panel.Hide();
         _panel.Inspect=resource=>EditorInterface.Singleton.EditResource(resource);
         _panel.ConfigureSchedule(StorySceneContext.LoadSchedule());
         _panel.LocateSource=node=>{EditorInterface.Singleton.GetSelection().Clear();EditorInterface.Singleton.GetSelection().AddNode(node);EditorInterface.Singleton.EditNode(node);};
         _panel.RequestCurrentScene=()=>ChangeScene(EditorInterface.Singleton.GetEditedSceneRoot());
-        SceneChanged+=ChangeScene;SceneClosed+=SceneWasClosed;_sceneSignalsRegistered=true;
-        _filesystem=EditorInterface.Singleton.GetResourceFilesystem();_filesystem.FilesystemChanged+=FilesChanged;
-        Defer(()=>ChangeScene(EditorInterface.Singleton.GetEditedSceneRoot()));
-        // Godot's generic Save & Quit serializes resources marked edited, while
-        // plugin-only quit prompts use _SaveExternalData. Support both paths.
         _panel.MarkEdited=(graph,dirty)=>EditorInterface.Singleton.SetObjectEdited(graph,dirty);
-        // Canvas and Inspector edits share the graph's private history. Godot's
-        // global resource history remains intact for unrelated editor work.
-        _inspectorHook=Callable.From<GodotObject,GodotObject,string,Variant>((manager,modified,property,value)=>{
-            if(!ReadyPanel||_panel.Graph==null||!_panel.OwnsResource(modified))return;
-            var history=(EditorUndoRedoManager)manager;
-            history.AddDoMethod(_panel,nameof(StoryGraphPanel.NativeInspectorDo),_panel.Graph);
-            history.AddUndoMethod(_panel,nameof(StoryGraphPanel.RestoreDocumentFromHistory),_panel.Graph);
-        });
+        _signals.Connect(this,SignalName.SceneChanged,new Callable(this,nameof(ChangeScene)));
+        _signals.Connect(this,SignalName.SceneClosed,new Callable(this,nameof(SceneWasClosed)));
+        _filesystem=EditorInterface.Singleton.GetResourceFilesystem();
+        _signals.Connect(_filesystem,EditorFileSystem.SignalName.FilesystemChanged,new Callable(this,nameof(FilesChanged)));
+        // Named object/method Callables contain no old-context delegate handle.
+        _inspectorHook=new Callable(this,nameof(InspectorUndoHook));
         AddUndoRedoInspectorHookCallback(_inspectorHook);_hookRegistered=true;
-        Defer(AttachUndoMenu);
-        _inspector=EditorInterface.Singleton.GetInspector();_inspector.PropertyEdited+=InspectorEdited;
-        _history=GetUndoRedo();_history.VersionChanged+=HistoryChanged;_history.HistoryChanged+=HistoryChanged;
-        _active=true;
-        _MakeVisible(_requestedVisible);
+        _inspector=EditorInterface.Singleton.GetInspector();
+        _signals.Connect(_inspector,EditorInspector.SignalName.PropertyEdited,new Callable(this,nameof(InspectorEdited)));
+        _history=GetUndoRedo();
+        _signals.Connect(_history,EditorUndoRedoManager.SignalName.VersionChanged,new Callable(this,nameof(HistoryChanged)));
+        _signals.Connect(_history,EditorUndoRedoManager.SignalName.HistoryChanged,new Callable(this,nameof(HistoryChanged)));
+        _active=true;_restoring=false;
+        _MakeVisible(_requestedVisible);Defer(DeferredWork.Scene);Defer(DeferredWork.UndoMenu);
+        _panel.RestoreInspectorSelection();
     }
-    async void AttachUndoMenu(){
-        if(!ReadyPanel)return;
-        int generation=_generation;
-        var panel=_panel;var tree=panel.GetTree();
-        for(int i=0;i<120&&generation==_generation&&ReadyPanel;i++){
-            var menu=new StoryGraphUndoMenu(tree.Root,panel);
-            if(menu.Count>0){_undoMenu=menu;panel.NativeUndoMenu=menu;return;}
-            menu.Dispose();await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
+    public void InspectorUndoHook(GodotObject manager,GodotObject modified,string property,Variant value){
+        if(!ReadyPanel||_panel.Graph==null||!_panel.OwnsResource(modified))return;
+        var history=(EditorUndoRedoManager)manager;
+        history.AddDoMethod(_panel,nameof(StoryGraphPanel.NativeInspectorDo),_panel.Graph);
+        history.AddUndoMethod(_panel,nameof(StoryGraphPanel.RestoreDocumentFromHistory),_panel.Graph);
+    }
+    public override void _Process(double delta){
+        if(_restoring){
+            if(IsInstanceValid(_panel)&&_panel.WorkspaceReady){BindEditor();return;}
+            return;
         }
+        if(!ReadyPanel||_undoMenuFrames--<=0){SetProcess(false);return;}
+        var menu=new StoryGraphUndoMenu(GetTree().Root,_panel);
+        if(menu.Count>0){_undoMenu?.Dispose();_undoMenu=menu;_panel.NativeUndoMenu=menu;_undoMenuFrames=0;SetProcess(false);}
+        else menu.Dispose();
     }
-    void HistoryChanged()=>Defer(()=>{_panel.InspectorChanged();QueueSceneRefresh();});
+    void HistoryChanged()=>Defer(DeferredWork.History);
     void InspectorEdited(string property){if(!ReadyPanel)return;if(_panel.Visible)_panel.InspectorChanged();QueueSceneRefresh();}
     void ChangeScene(Node? root){
         if(!ReadyPanel)return;
@@ -79,17 +97,13 @@ public partial class StoryGraphPlugin : EditorPlugin
         string previous=_panel.ContextScenePath;
         _panel.UseScene(root,()=>{if(previous.Length>0&&ResourceLoader.Exists(previous))EditorInterface.Singleton.OpenSceneFromPath(previous);});
     }
-    void SceneWasClosed(string path)=>Defer(()=>ChangeScene(EditorInterface.Singleton.GetEditedSceneRoot()));
+    void SceneWasClosed(string path)=>Defer(DeferredWork.Scene);
     void FilesChanged(){_refreshAssets=true;QueueSceneRefresh();}
     void QueueSceneRefresh(){
         if(!ReadyPanel||_sceneRefreshQueued)return;_sceneRefreshQueued=true;
-        Defer(()=>{
-            _sceneRefreshQueued=false;
-            bool assets=_refreshAssets;_refreshAssets=false;
-            if(assets)_panel.ConfigureSchedule(StorySceneContext.LoadSchedule());
-            _panel.RefreshSceneContext(assets);
-        });
+        Defer(DeferredWork.Refresh);
     }
+
     public override bool _HasMainScreen()=>true;
     public override string _GetPluginName()=>"Story Graph";
     Texture2D? _icon;
@@ -125,18 +139,30 @@ public partial class StoryGraphPlugin : EditorPlugin
         if(OS.GetCmdlineUserArgs().Contains("--story-graph-quit-test"))GD.Print($"QUIT SAVE HOOK · dirty={_panel.Dirty} path={_panel.Graph?.ResourcePath} beats={_panel.Graph?.Beats.Count}");
         _panel.SaveAllDirty();
     }
-    public override void _ExitTree(){
-        _active=false;++_generation;_sceneRefreshQueued=false;_refreshAssets=false;
-        _undoMenu?.Dispose();_undoMenu=null;
+    void ReleaseEditorBindings(){
+        _undoMenu?.Dispose();_undoMenu=null;if(IsInstanceValid(_panel))_panel.NativeUndoMenu=null;
+        _signals.Clear();_filesystem=null;_history=null;_inspector=null;
+        if(_hookRegistered){RemoveUndoRedoInspectorHookCallback(_inspectorHook);_hookRegistered=false;}_inspectorHook=default;
+        if(IsInstanceValid(_conversationInspector)){_conversationInspector.ReleaseControls();RemoveInspectorPlugin(_conversationInspector);_conversationInspector.Dispose();}_conversationInspector=null!;
         if(IsInstanceValid(_translations)){RemoveTranslationParserPlugin(_translations);_translations.Dispose();}_translations=null!;
-        if(_sceneSignalsRegistered){SceneChanged-=ChangeScene;SceneClosed-=SceneWasClosed;_sceneSignalsRegistered=false;}
-        if(IsInstanceValid(_filesystem))_filesystem!.FilesystemChanged-=FilesChanged;_filesystem=null;
-        if(_hookRegistered){RemoveUndoRedoInspectorHookCallback(_inspectorHook);_hookRegistered=false;_inspectorHook=default;}
-        if(IsInstanceValid(_conversationInspector)){RemoveInspectorPlugin(_conversationInspector);_conversationInspector.Dispose();}_conversationInspector=null!;
-        if(IsInstanceValid(_history)){_history!.VersionChanged-=HistoryChanged;_history.HistoryChanged-=HistoryChanged;}_history=null;
-        if(IsInstanceValid(_inspector))_inspector!.PropertyEdited-=InspectorEdited;_inspector=null;
+    }
+    public void OnBeforeSerialize(){
+        if(!_active&&!_restoring)return;
+        SetMeta("_story_graph_panel",_panel);SetMeta("_story_graph_visible",_requestedVisible);
+        _active=false;++_generation;_sceneRefreshQueued=false;_refreshAssets=false;_undoMenuFrames=0;SetProcess(false);
+        _panel.PrepareReload();ReleaseEditorBindings();
+    }
+    public void OnAfterDeserialize(){
+        _active=false;++_generation;_sceneRefreshQueued=false;_refreshAssets=false;_undoMenuFrames=0;
+        if(!HasMeta("_story_graph_panel"))return;
+        _panel=GetMeta("_story_graph_panel").As<StoryGraphPanel>();_requestedVisible=GetMeta("_story_graph_visible").AsBool();
+        RemoveMeta("_story_graph_panel");RemoveMeta("_story_graph_visible");
+        _hookRegistered=false;_restoring=true;SetProcess(true);
+    }
+    public override void _ExitTree(){
+        _active=false;_restoring=false;++_generation;_sceneRefreshQueued=false;_refreshAssets=false;_undoMenuFrames=0;if(IsInstanceValid(this))SetProcess(false);
+        ReleaseEditorBindings();
         if(IsInstanceValid(_panel)&&!_panel.IsQueuedForDeletion())_panel.QueueFree();_panel=null!;
     }
 }
-
 #endif

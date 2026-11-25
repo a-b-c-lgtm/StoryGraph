@@ -12,12 +12,15 @@ namespace StoryGraphKit;
 /// Targets must belong to the configured scene scope; duplicate or missing identities fail validation.
 /// </summary>
 [Tool,GlobalClass]
-public partial class StoryBindings : Node
+public partial class StoryBindings : Node,ISerializationListener
 {
     [Export] public Godot.Collections.Array<StorySceneBinding> Entries {get;set;}=new();
     /// <summary>Optional discovery root. Bindings register/unregister as nodes enter/exit this subtree.</summary>
     [Export] public Node? Root {get;set;}
     public event Action? Changed;
+    // The native node and clean flag survive reload, but this managed lookup does not.
+    public void OnBeforeSerialize(){_dirty=true;_resolved.Clear();}
+    public void OnAfterDeserialize(){_dirty=true;_resolved.Clear();}
     public IEnumerable<StorySceneBinding> Members {get{if(_dirty)Refresh();return _resolved.Values;}}
     readonly Dictionary<string,StorySceneBinding> _resolved=new();bool _dirty=true;
     public override void _Ready(){if(Engine.IsEditorHint())return;Scope??=Root??GetParent();StorySceneBinding.Entered+=BindingChanged;StorySceneBinding.Exited+=BindingChanged;Refresh();}

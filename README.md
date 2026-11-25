@@ -6,7 +6,7 @@
 
 **Build branching conversations and story flows in the Godot editor.** Connect dialogue, choices, conditions, commands and reusable subgraphs; rehearse every branch without running gameplay effects.
 
-StoryGraph is an independent **Godot .NET source addon**, released under the **MIT license**. Use it in commercial or noncommercial games without publishing your game's source. Version **0.11.0** targets **Godot 4.7.2 .NET** and **.NET 8**. Godot's standard non-.NET build is not supported.
+StoryGraph is an independent **Godot .NET source addon**, released under the **MIT license**. Use it in commercial or noncommercial games without publishing your game's source. Version **0.11.1** targets **Godot 4.7.2 .NET** and **.NET 8**. Godot's standard non-.NET build is not supported.
 
 ![StoryGraph editor showing a branching story flow](docs/images/storygraph-editor.png)
 
@@ -19,6 +19,8 @@ StoryGraph is an independent **Godot .NET source addon**, released under the **M
 - **Consistent state:** canonical facts with explicit read/write permissions, durable continuations, segment commits and resumable provider operations.
 - **Editor-owned presentation:** compose dialogue scenes with the supplied view and response controls, then arrange and theme native Godot controls.
 - **Safe authoring:** contextual undo for each graph, save-before-switch prompts, curved/elbow/straight connectors, reroutes and automatic layout.
+
+See [Editor assembly reload](HOT_RELOAD.md) for hot-reload lifecycle and live rebuild verification.
 
 See [Durable execution and multiplayer hosts](DURABLE_EXECUTION.md) for persistence, participant policies, recovery and migration.
 

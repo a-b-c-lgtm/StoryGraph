@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.1 — 2026-11-26
+
+- Release editor hooks, signals, Inspector controls and the native Undo bridge before assembly serialization; restore them idempotently using named native callbacks and workspace generation guards.
+- Rebuild transient panel controls, menu actions and browser caches after reload while preserving graph identity, unsaved edits, selection, view state and per-document undo/redo history.
+- Invalidate scene-binding caches across reload so rehearsal and typed target resolution remain functional.
+- Add isolated live-editor acceptance testing with four real external C# rebuilds, native Inspector edits, typed-resource identity checks and plugin disable/re-enable.
+
 ## 0.11.0 — 2026-11-25
 
 - Added a two-sample launch menu, minimal restart-from-entry dialogue, and a playable file-backed shared quest using the reference host. Added walkthroughs and separate-process reward/acknowledgement recovery verification.

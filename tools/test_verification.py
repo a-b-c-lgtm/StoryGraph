@@ -15,6 +15,9 @@ class DiagnosticsTests(unittest.TestCase):
     def test_script_errors_and_ansi_are_errors(self):
         self.assertEqual(engine_diagnostics('\x1b[31mSCRIPT ERROR: example\x1b[0m'),['SCRIPT ERROR: example'])
         self.assertEqual(engine_diagnostics('ERROR: unexpected game error'),['ERROR: unexpected game error'])
+    def test_assembly_unload_failure_is_an_error(self):
+        line=".NET: Failed to unload assemblies. Please check the issue tracker."
+        self.assertEqual(engine_diagnostics(line),[line])
     def test_success_and_nonleak_warnings_are_not_errors(self):
         self.assertEqual(engine_diagnostics('STORY GRAPH SDK PASSED · 134 checks\nWARNING: optional fixture warning'),[])
 if __name__=='__main__':unittest.main()

@@ -10,18 +10,21 @@ public partial class StoryGraphPanel
     readonly Dictionary<string,PopupMenu> _commandMenus=new();
     Control _previewPanel=null!;MenuButton _addMenu=null!;bool _menusReady;
     internal PopupMenu CommandMenu(string name)=>_commandMenus[name];
+    readonly HashSet<string> _buildingMenus=new();
     void InitializeMenus(){
+        _buildingMenus.Clear();
         _previewPanel=GetNode<Control>(Rows+"Split/Preview");_playControl=GetNode<Button>(Preview+"Controls/Play");
         foreach(string name in new[]{"File","Edit","Scene","View"}){
-            var popup=GetNode<MenuButton>(Rows+"MenuBar/"+name).GetPopup();_commandMenus[name]=popup;
-            popup.AboutToPopup+=UpdateMenuStates;popup.IdPressed+=id=>RunMenuAction((MenuAction)id);
+            var popup=GetNode<MenuButton>(Rows+"MenuBar/"+name).GetPopup();_commandMenus[name]=popup;if(popup.ItemCount==0)_buildingMenus.Add(name);
+            Bind(popup,PopupMenu.SignalName.AboutToPopup,new Callable(this,nameof(UpdateMenuStates)));Bind(popup,PopupMenu.SignalName.IdPressed,Callable.From<long>(id=>RunMenuAction((MenuAction)id)));
         }
         bool HasGraph()=>Graph!=null;
         void Item(string menu,string label,MenuAction id,Action run,Func<bool>? enabled=null,bool check=false){
-            var popup=_commandMenus[menu];if(check)popup.AddCheckItem(label,(int)id);else popup.AddItem(label,(int)id);
-            _menuEntries[id]=new(popup,popup.ItemCount-1,run,enabled??(()=>true));
+            var popup=_commandMenus[menu];int index=popup.GetItemIndex((int)id);
+            if(index<0){if(check)popup.AddCheckItem(label,(int)id);else popup.AddItem(label,(int)id);index=popup.ItemCount-1;}
+            _menuEntries[id]=new(popup,index,run,enabled??(()=>true));
         }
-        void Separator(string menu)=>_commandMenus[menu].AddSeparator();
+        void Separator(string menu){if(_buildingMenus.Contains(menu))_commandMenus[menu].AddSeparator();}
         Item("File","New graph…",MenuAction.New,()=>RequestNew());
         Item("File","Open graph…",MenuAction.Open,()=>_openFile.PopupCenteredRatio(.7f));
         Separator("File");Item("File","Save",MenuAction.Save,Save,HasGraph);Item("File","Save as copy…",MenuAction.SaveAs,()=>ShowSaveFile(true),HasGraph);
@@ -44,8 +47,8 @@ public partial class StoryGraphPanel
             var style=pair.Item2;Item("View",style+" connections",pair.Item1,()=>{_canvas.Wires=style;Reconnect();UpdateMenuStates();},check:true);
         }
         _addMenu=GetNode<MenuButton>(Rows+"MenuBar/Add");var add=_addMenu.GetPopup();
-        foreach(var kind in Enum.GetValues<StoryBeat.BeatKind>())add.AddItem(kind==StoryBeat.BeatKind.Relay?"Reroute (Relay)":kind==StoryBeat.BeatKind.CallGraph?"Call graph":kind.ToString(),(int)kind);
-        add.IdPressed+=id=>AddBeat((StoryBeat.BeatKind)id);
+        foreach(var kind in Enum.GetValues<StoryBeat.BeatKind>())if(add.GetItemIndex((int)kind)<0)add.AddItem(kind==StoryBeat.BeatKind.Relay?"Reroute (Relay)":kind==StoryBeat.BeatKind.CallGraph?"Call graph":kind.ToString(),(int)kind);
+        Bind(add,PopupMenu.SignalName.IdPressed,Callable.From<long>(id=>AddBeat((StoryBeat.BeatKind)id)));
         _menusReady=true;UpdateMenuStates();
     }
     internal void RunMenuAction(MenuAction action){

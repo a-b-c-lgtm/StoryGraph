@@ -2,8 +2,12 @@
 using Godot;
 namespace StoryGraphKit.Editor;
 [Tool]
-public partial class StoryConversationInspector : EditorInspectorPlugin
+public partial class StoryConversationInspector : EditorInspectorPlugin,ISerializationListener
 {
+    readonly StoryEditorSignals _signals=new();
+    public void ReleaseControls()=>_signals.Clear();
+    public void OnBeforeSerialize()=>ReleaseControls();
+    public void OnAfterDeserialize(){}
     public StoryGraphPlugin Plugin {get;set;}=null!;
     public override bool _CanHandle(GodotObject obj)=>obj is StorySession||StoryHostIntegration.Current.HandlesInspector(obj);
     public override void _ParseBegin(GodotObject obj){
@@ -15,11 +19,11 @@ public partial class StoryConversationInspector : EditorInspectorPlugin
             box.AddChild(new Label{Text=graph.Title,AutowrapMode=TextServer.AutowrapMode.WordSmart});
             box.AddChild(new Label{Text=graph.ResourcePath,AutowrapMode=TextServer.AutowrapMode.WordSmart,Modulate=new Color(.7f,.75f,.8f)});
             var resource=new EditorResourcePicker{Name="ConversationGraph",BaseType="StoryGraph",EditedResource=graph,Editable=false};
-            resource.ResourceSelected+=(selected,_)=>{if(selected is StoryGraph story)Plugin.OpenGraph(story,obj);};box.AddChild(resource);
-            var open=new Button{Name="OpenStoryGraph",Text="Open conversation in Story Graph"};open.Pressed+=()=>Plugin.OpenGraph(graph,obj);box.AddChild(open);
+            _signals.Connect(resource,EditorResourcePicker.SignalName.ResourceSelected,Callable.From<Resource,bool>((selected,_)=>{if(selected is StoryGraph story)Plugin.OpenGraph(story,obj);}));box.AddChild(resource);
+            var open=new Button{Name="OpenStoryGraph",Text="Open conversation in Story Graph"};_signals.Connect(open,BaseButton.SignalName.Pressed,Callable.From(()=>Plugin.OpenGraph(graph,obj)));box.AddChild(open);
         }else{
             box.AddChild(new Label{Text=StoryHostIntegration.Current.EmptyHint(obj),AutowrapMode=TextServer.AutowrapMode.WordSmart});
-            var create=new Button{Name="CreateStoryGraph",Text="Create and assign Story Graph…"};create.Pressed+=()=>Plugin.CreateFor(obj);box.AddChild(create);
+            var create=new Button{Name="CreateStoryGraph",Text="Create and assign Story Graph…"};_signals.Connect(create,BaseButton.SignalName.Pressed,Callable.From(()=>Plugin.CreateFor(obj)));box.AddChild(create);
         }
         box.AddChild(new HSeparator());
     }
@@ -31,7 +35,7 @@ public partial class StoryConversationInspector : EditorInspectorPlugin
         string adapterName=GodotObject.IsInstanceValid(adapter)?adapter.GetType().Name+(host.Adapter!=null?" (assigned scene node)":" (created by host factory)"):"built-in adapter (or subclass factory on scene entry)";
         if(host.Adapter!=null){
             var configure=new Button{Name="InspectStoryAdapter",Text="Configure assigned adapter"};
-            configure.Pressed+=()=>EditorInterface.Singleton.InspectObject(host.Adapter);box.AddChild(configure);
+            _signals.Connect(configure,BaseButton.SignalName.Pressed,Callable.From(()=>EditorInterface.Singleton.InspectObject(host.Adapter)));box.AddChild(configure);
         }
         details.Text="[b]Adapter in this scene:[/b] "+adapterName+"\n\n"+
             "Use a plain StorySession. Assign an adapter only for custom state/services; otherwise the built-in adapter is sufficient. Optional components configure dialogue surfaces, control targets, speaker sources and deferred effects independently. Empty alternative fields are valid.\n\n"+
@@ -46,7 +50,7 @@ public partial class StoryConversationInspector : EditorInspectorPlugin
             "[b]Conversation Parent[/b] — Optional UI parent; empty uses the existing view parent or this host.\n"+
             "[b]Presentation Context[/b] — Optional shared name/portrait overrides. Empty creates a private context on first use.\n\n"+
             "Source comments and CONVERSATION_HOST.md in the SDK describe every property and adapter hook.";
-        toggle.Toggled+=expanded=>details.Visible=expanded;
+        _signals.Connect(toggle,BaseButton.SignalName.Toggled,Callable.From<bool>(expanded=>details.Visible=expanded));
     }
 }
 #endif

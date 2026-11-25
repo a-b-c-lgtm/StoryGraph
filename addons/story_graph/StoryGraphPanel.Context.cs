@@ -19,14 +19,14 @@ public partial class StoryGraphPanel
     internal bool LibraryMode=>_libraryMode;
     internal IReadOnlyList<StoryInvocation> SceneInvocations=>_sceneContext.Invocations;
     internal void ConfigureSchedule(Resource[] schedule){_schedule=schedule;}
-    void InitializeBrowser(){
+    void InitializeBrowser(bool restoring=false){
         _library=GetNode<OptionButton>(Rows+"Navigation/Graphs");
         _contextLabel=GetNode<Label>(Rows+"MenuBar/Context");_invocations=GetNode<OptionButton>(Rows+"Navigation/Callers");
         _locate=GetNode<Button>(Rows+"Navigation/Locate");
-        _library.ItemSelected+=index=>{var item=_browserEntries[(int)index];var graph=item.Graph??GD.Load<StoryGraph>(item.Path);if(graph!=null)Open(graph);else{_assetPaths=null;UpdateLibrary();Status("Graph asset no longer exists. Refresh the library.");}};
-        _invocations.ItemSelected+=_=>UpdateContextLabel();
-        _locate.Pressed+=LocateCaller;
-        _libraryMode=!Engine.IsEditorHint();_browserReady=true;UpdateLibrary();
+        Bind(_library,OptionButton.SignalName.ItemSelected,Callable.From<long>(index=>{var item=_browserEntries[(int)index];var graph=item.Graph??GD.Load<StoryGraph>(item.Path);if(graph!=null)Open(graph);else{_assetPaths=null;UpdateLibrary();Status("Graph asset no longer exists. Refresh the library.");}}));
+        Bind(_invocations,OptionButton.SignalName.ItemSelected,Callable.From<long>(_=>UpdateContextLabel()));
+        Bind(_locate,BaseButton.SignalName.Pressed,new Callable(this,nameof(LocateCaller)));
+        if(!restoring)_libraryMode=!Engine.IsEditorHint();_browserReady=true;UpdateLibrary();
     }
     StoryInvocation? CurrentInvocation=>_invocations.Selected>=0&&_invocations.Selected<_activeInvocations.Count?_activeInvocations[_invocations.Selected]:null;
     internal void SetLibraryMode(bool library){

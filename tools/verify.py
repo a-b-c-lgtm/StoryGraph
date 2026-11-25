@@ -10,7 +10,7 @@ PROJECT=ROOT/'sample'
 def engine_diagnostics(output):
     """Never suppress shutdown resources, leaked instances, or script errors."""
     lines=re.sub(r'\x1b\[[0-9;]*m','',output).splitlines()
-    return [line for line in lines if line.startswith(('ERROR:','SCRIPT ERROR:','Leaked instance:','Resource still in use:')) or re.match(r'WARNING: \d+ ObjectDB instances? (?:was|were) leaked at exit',line)]
+    return [line for line in lines if line.startswith(('ERROR:','SCRIPT ERROR:','Leaked instance:','Resource still in use:')) or 'Failed to unload assemblies' in line or re.match(r'WARNING: \d+ ObjectDB instances? (?:was|were) leaked at exit',line)]
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -47,7 +47,8 @@ def main():
         *[(f'durable-{stage}',godot+['--headless','--','--sdk-durable-process',stage,str(out/'durable-checkpoint.json')],project) for stage in ('write','crash','restore')],
         *[(f'sample-{stage}',godot+['--headless','--','--sample-recovery',stage,str(out/'playable-quest.json')],project) for stage in ('write','effect','restore')],
         ('runtime',godot+['--headless','--fixed-fps','60','--','--sdk-test'],project),
-        ('editor',godot+['--headless','--editor','--','--sdk-test'],project)]
+        ('editor',godot+['--headless','--editor','--','--sdk-test'],project),
+        ('live-reload',[sys.executable,str(ROOT/'tools/test_editor_reload.py'),'--godot',args.godot,'--output',str(out/'live-reload')],workspace)]
     results=[]
     for name,command,cwd in commands:
         start=time.monotonic();path=out/(name+'.log')

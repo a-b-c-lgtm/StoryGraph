@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 namespace StoryGraphKit.Editor;
 [Tool]
-public partial class StoryGraphPanel : Control
+public partial class StoryGraphPanel : Control,ISerializationListener
 {
     [Export] public PackedScene BeatScene {get;set;}=null!;
     [Export] public PackedScene PortScene {get;set;}=null!;
@@ -38,35 +38,46 @@ public partial class StoryGraphPanel : Control
     RichTextLabel _text=null!,_trace=null!;VBoxContainer _choices=null!,_facts=null!;Button _next=null!;TextureRect _portrait=null!;
     OptionButton _library=null!;FileDialog _openFile=null!,_saveFile=null!,_newFile=null!;Action<StoryGraph>? _created;string _newOutcome="done";bool _arranging;StoryExecution? _execution;StoryGraph? _dragBefore;string _selected="";bool _rebuilding,_inspectorQueued;
     const string Rows="Margin/Rows/";const string Preview=Rows+"Split/Preview/Scroll/Rows/";
-    public override void _Ready(){
+    readonly StoryEditorSignals _signals=new();
+    bool _workspaceReady;int _workspaceGeneration,_frameTicks;
+    public int WorkspaceGeneration=>_workspaceGeneration;
+    public bool WorkspaceReady=>_workspaceReady&&_menusReady&&_browserReady&&_menuEntries.Count==Enum.GetValues<MenuAction>().Length;
+    void Bind(GodotObject owner,StringName signal,Callable callback)=>_signals.Connect(owner,signal,callback);
+    public override void _Ready()=>InitializeWorkspace(false);
+    void InitializeWorkspace(bool restoring){
+        _workspaceReady=false;_menusReady=false;_browserReady=false;_signals.Clear();
+        _menuEntries.Clear();_commandMenus.Clear();
+        if(!restoring){
         EditorUiScale.Theme(this,UiScale);EditorUiScale.Controls(this,UiScale);
+        }
         _canvas=GetNode<StoryCanvas>(Rows+"Split/Canvas");_status=GetNode<Label>(Rows+"Status");_title=GetNode<Label>(Rows+"MenuBar/Title");
         _previewGraph=GetNode<Label>(Preview+"GraphPath");_speaker=GetNode<Label>(Preview+"Speaker");_text=GetNode<RichTextLabel>(Preview+"Text");_trace=GetNode<RichTextLabel>(Preview+"TraceFold/Trace");
         _choices=GetNode<VBoxContainer>(Preview+"Choices");_facts=GetNode<VBoxContainer>(Preview+"FactsFold/Facts");_portrait=GetNode<TextureRect>(Preview+"Portrait");_next=GetNode<Button>(Preview+"Next");
         _openFile=GetNode<FileDialog>("OpenFile");_saveFile=GetNode<FileDialog>("SaveFile");_newFile=GetNode<FileDialog>("NewFile");
-        _switchDialog=GetNode<ConfirmationDialog>("SwitchGraph");_switchDialog.AddButton("Save As…",false,"copy");_switchDialog.AddButton("Don't Save",false,"discard");
-        _switchDialog.Confirmed+=()=>ResolveSwitch("save");_switchDialog.CustomAction+=action=>ResolveSwitch(action.ToString());_switchDialog.Canceled+=CancelSwitch;
-        _saveFile.Canceled+=CancelSwitch;
-        _newFile.FileSelected+=path=>CreateGraphAt(path);_newFile.Canceled+=()=>_created=null;
-        _openFile.FileSelected+=path=>{if(ResourceLoader.Load(path) is StoryGraph graph)Open(graph);else Status("Choose a StoryGraph resource.");};
-        _saveFile.FileSelected+=path=>{if(_savingCopy)SaveCopyTo(path);else SaveTo(path);};
+        _switchDialog=GetNode<ConfirmationDialog>("SwitchGraph");
+        if(!_switchDialog.HasMeta("_story_buttons")){_switchDialog.AddButton("Save As…",false,"copy");_switchDialog.AddButton("Don't Save",false,"discard");_switchDialog.SetMeta("_story_buttons",true);}
+        Bind(_switchDialog,AcceptDialog.SignalName.Confirmed,Callable.From(()=>ResolveSwitch("save")));Bind(_switchDialog,AcceptDialog.SignalName.CustomAction,Callable.From<StringName>(action=>ResolveSwitch(action.ToString())));Bind(_switchDialog,AcceptDialog.SignalName.Canceled,new Callable(this,nameof(CancelSwitch)));
+        Bind(_saveFile,FileDialog.SignalName.Canceled,new Callable(this,nameof(CancelSwitch)));
+        Bind(_newFile,FileDialog.SignalName.FileSelected,Callable.From<string>(path=>CreateGraphAt(path)));Bind(_newFile,FileDialog.SignalName.Canceled,Callable.From(()=>{_created=null;}));
+        Bind(_openFile,FileDialog.SignalName.FileSelected,Callable.From<string>(path=>{if(ResourceLoader.Load(path) is StoryGraph graph)Open(graph);else Status("Choose a StoryGraph resource.");}));
+        Bind(_saveFile,FileDialog.SignalName.FileSelected,Callable.From<string>(path=>{if(_savingCopy)SaveCopyTo(path);else SaveTo(path);}));
         UndoEdit=UndoCurrent;RedoEdit=RedoCurrent;
-        InitializeMenus();InitializeBrowser();
-        GetNode<Button>(Preview+"Controls/Play").Pressed+=Play;GetNode<Button>(Preview+"Controls/Stop").Pressed+=StopPreview;
+        InitializeMenus();InitializeBrowser(restoring);
+        Bind(GetNode<Button>(Preview+"Controls/Play"),BaseButton.SignalName.Pressed,new Callable(this,nameof(Play)));Bind(GetNode<Button>(Preview+"Controls/Stop"),BaseButton.SignalName.Pressed,new Callable(this,nameof(StopPreview)));
         InitializeCheckpointControls();
-        _next.Pressed+=()=>{_execution?.Advance();RefreshPreview();};
-        _canvas.ConnectionRequest+=(from,port,to,_)=>Connect(from.ToString()[1..],(int)port,to.ToString()[1..]);
-        _canvas.DisconnectionRequest+=(from,port,to,_)=>Disconnect(from.ToString()[1..],(int)port,to.ToString()[1..]);
-        _canvas.DeleteNodesRequest+=_=>DeleteSelected();
+        Bind(_next,BaseButton.SignalName.Pressed,Callable.From(()=>{_execution?.Advance();RefreshPreview();}));
+        Bind(_canvas,GraphEdit.SignalName.ConnectionRequest,Callable.From<StringName,long,StringName,long>((from,port,to,_)=>Connect(from.ToString()[1..],(int)port,to.ToString()[1..])));
+        Bind(_canvas,GraphEdit.SignalName.DisconnectionRequest,Callable.From<StringName,long,StringName,long>((from,port,to,_)=>Disconnect(from.ToString()[1..],(int)port,to.ToString()[1..])));
+        Bind(_canvas,GraphEdit.SignalName.DeleteNodesRequest,Callable.From<Variant>(_=>DeleteSelected()));
         _addContext=GetNode<PopupMenu>("AddContext");_nodeContext=GetNode<PopupMenu>("NodeContext");
-        foreach(var kind in Enum.GetValues<StoryBeat.BeatKind>())_addContext.AddItem(kind==StoryBeat.BeatKind.Relay?"Reroute (Relay)":kind==StoryBeat.BeatKind.CallGraph?"Call graph":kind.ToString(),(int)kind);
-        _addContext.IdPressed+=id=>{AddBeat((StoryBeat.BeatKind)id);_insertPosition=null;};
-        _addContext.PopupHide+=()=>Callable.From(()=>{_insertPosition=null;}).CallDeferred();
-        _nodeContext.AddItem("Delete selected beat(s)",0);_nodeContext.IdPressed+=_=>DeleteSelected();
-        _canvas.PopupRequest+=position=>ShowContext(position);
-        _canvas.BeginNodeMove+=()=>{if(_arranging)return;if(Graph!=null)_dragBefore=GraphCopy.Of(Graph);};
-        _canvas.EndNodeMove+=()=>{if(_arranging)return;if(Graph==null||_dragBefore==null)return;foreach(var beat in Graph.Beats)if(beat!=null&&_views.TryGetValue(beat.Id,out var view))beat.EditorPosition=view.PositionOffset/UiScale;var after=GraphCopy.Of(Graph);Record("Move story beats",_dragBefore,after);_dragBefore=null;};
-
+        foreach(var kind in Enum.GetValues<StoryBeat.BeatKind>())if(_addContext.GetItemIndex((int)kind)<0)_addContext.AddItem(kind==StoryBeat.BeatKind.Relay?"Reroute (Relay)":kind==StoryBeat.BeatKind.CallGraph?"Call graph":kind.ToString(),(int)kind);
+        Bind(_addContext,PopupMenu.SignalName.IdPressed,Callable.From<long>(id=>{AddBeat((StoryBeat.BeatKind)id);_insertPosition=null;}));
+        Bind(_addContext,Popup.SignalName.PopupHide,Callable.From(()=>new Callable(this,nameof(ClearInsertion)).CallDeferred(_workspaceGeneration)));
+        if(_nodeContext.GetItemIndex(0)<0)_nodeContext.AddItem("Delete selected beat(s)",0);Bind(_nodeContext,PopupMenu.SignalName.IdPressed,Callable.From<long>(_=>DeleteSelected()));
+        Bind(_canvas,GraphEdit.SignalName.PopupRequest,Callable.From<Vector2>(ShowContext));
+        Bind(_canvas,GraphEdit.SignalName.BeginNodeMove,Callable.From(()=>{if(_arranging)return;if(Graph!=null)_dragBefore=GraphCopy.Of(Graph);}));
+        Bind(_canvas,GraphEdit.SignalName.EndNodeMove,Callable.From(()=>{if(_arranging)return;if(Graph==null||_dragBefore==null)return;foreach(var beat in Graph.Beats)if(beat!=null&&_views.TryGetValue(beat.Id,out var view))beat.EditorPosition=view.PositionOffset/UiScale;var after=GraphCopy.Of(Graph);Record("Move story beats",_dragBefore,after);_dragBefore=null;}));
+        _workspaceReady=true;
     }
     void Status(string message){_status.Text=message;_status.TooltipText=message;}
     public void Open(StoryGraph graph){
@@ -104,19 +115,15 @@ public partial class StoryGraphPanel : Control
         _saveFile.CurrentFile=(Graph?.ResourcePath.GetFile().TrimSuffix(".tres")??"Conversation")+(copy?"-Copy.tres":".tres");
         _saveFile.PopupCenteredRatio(.7f);
     }
-    public async void FrameStart(){
-        // GraphEdit clamps its initial scroll while its containing split is still
-        // zero-sized. Frame only after the native container layout has settled.
-        if(!IsInstanceValid(this)||!IsInsideTree()||IsQueuedForDeletion())return;
-        var tree=GetTree();
-        for(int i=0;i<3;i++){
-            await ToSignal(tree,SceneTree.SignalName.ProcessFrame);
-            if(!IsInstanceValid(this)||!IsInsideTree()||IsQueuedForDeletion())return;
-        }
-        if(Graph==null)return;
-        var entry=Graph.Beats.FirstOrDefault(b=>b?.Kind==StoryBeat.BeatKind.Entry);
+    public void FrameStart(){if(!WorkspaceReady||!IsInsideTree()||IsQueuedForDeletion())return;_frameTicks=3;SetProcess(true);}
+    public override void _Process(double delta){
+        if(!WorkspaceReady||_frameTicks<=0){SetProcess(false);return;}
+        if(--_frameTicks>0)return;SetProcess(false);
+        if(Graph==null)return;var entry=Graph.Beats.FirstOrDefault(b=>b?.Kind==StoryBeat.BeatKind.Entry);
         _canvas.ScrollOffset=(entry?.EditorPosition??Vector2.Zero)*_canvas.Zoom*UiScale-new Vector2(36,180)*UiScale;
     }
+    void ClearInsertion(int generation){if(generation==_workspaceGeneration&&WorkspaceReady)_insertPosition=null;}
+    void ShowSaveCopy(int generation){if(generation==_workspaceGeneration&&WorkspaceReady)ShowSaveFile(true);}
     public bool RequestNew(Action<StoryGraph>? created=null,string outcome="done"){
         RefreshDirty();if(Dirty){RequestSwitch(()=>RequestNew(created,outcome));return true;}
         _created=created;_newOutcome=outcome;_newFile.CurrentDir=Graph?.ResourcePath.StartsWith("res://")==true?Graph.ResourcePath.GetBaseDir():"res://";
@@ -165,9 +172,9 @@ public partial class StoryGraphPanel : Control
     internal bool SaveCopyTo(string path){
         if(Graph==null)return false;
         // Save As is a copy, never a path takeover of a graph referenced by a scene.
-        if(path==Graph.ResourcePath||FileAccess.FileExists(path)){Status("Choose a new filename for the copy; the original must stay unchanged.");Callable.From(()=>ShowSaveFile(true)).CallDeferred();return false;}
+        if(path==Graph.ResourcePath||FileAccess.FileExists(path)){Status("Choose a new filename for the copy; the original must stay unchanged.");new Callable(this,nameof(ShowSaveCopy)).CallDeferred(_workspaceGeneration);return false;}
         var original=Graph;var copy=GraphCopy.Of(original);var result=ResourceSaver.Save(copy,path);
-        if(result!=Error.Ok){Status("Copy failed: "+result);Callable.From(()=>ShowSaveFile(true)).CallDeferred();return false;}
+        if(result!=Error.Ok){Status("Copy failed: "+result);new Callable(this,nameof(ShowSaveCopy)).CallDeferred(_workspaceGeneration);return false;}
         copy.TakeOverPath(path);_assetPaths=null;CaptureActiveChange();
         _histories[copy]=History(original).ForkSaved();_savedFingerprints[copy]=GraphFingerprint.Of(copy);
         RestoreGraphSnapshot(original,History(original).Discard());
@@ -237,7 +244,11 @@ public partial class StoryGraphPanel : Control
     void Change(string label,Action change){if(Graph==null)return;var before=GraphCopy.Of(Graph);change();Record(label,before,GraphCopy.Of(Graph));}
     public void InspectorChanged(){
         if(Graph==null||_inspectorQueued)return;_inspectorQueued=true;
-        Callable.From(()=>{_inspectorQueued=false;if(!IsInsideTree())return;CaptureActiveChange();InvalidatePreview();RefreshDirty();Rebuild();}).CallDeferred();
+        new Callable(this,nameof(FinishInspectorChange)).CallDeferred(_workspaceGeneration);
+    }
+    void FinishInspectorChange(int generation){
+        if(generation!=_workspaceGeneration||!WorkspaceReady||!IsInsideTree())return;
+        _inspectorQueued=false;CaptureActiveChange();InvalidatePreview();RefreshDirty();Rebuild();
     }
     public void RefreshDirty(){
         foreach(var pair in _savedFingerprints)MarkEdited?.Invoke(pair.Key,GraphFingerprint.Of(pair.Key)!=pair.Value);
@@ -261,12 +272,12 @@ public partial class StoryGraphPanel : Control
     static Color Accent(StoryBeat.BeatKind kind)=>kind switch{StoryBeat.BeatKind.Dialogue=>new(.4f,.69f,.98f),StoryBeat.BeatKind.Choice=>new(.77f,.57f,.98f),StoryBeat.BeatKind.Condition=>new(.97f,.75f,.36f),StoryBeat.BeatKind.Actions=>new(.35f,.82f,.73f),StoryBeat.BeatKind.Finish=>new(.54f,.83f,.5f),StoryBeat.BeatKind.CallGraph=>new(.78f,.64f,.98f),_=>new(.6f,.67f,.78f)};
     static void Clear(Node parent){foreach(var child in parent.GetChildren()){parent.RemoveChild(child);child.QueueFree();}}
     void ObserveCommands(){
-        foreach(var call in _observedCalls)call.Changed-=InspectorChanged;_observedCalls.Clear();
-        void Observe(StoryCall? call){if(call!=null&&_observedCalls.Add(call))call.Changed+=InspectorChanged;}
+        foreach(var call in _observedCalls)_signals.Disconnect(call,Resource.SignalName.Changed,new Callable(this,nameof(InspectorChanged)));_observedCalls.Clear();
+        void Observe(StoryCall? call){if(call!=null&&_observedCalls.Add(call))Bind(call,Resource.SignalName.Changed,new Callable(this,nameof(InspectorChanged)));}
         var seen=new HashSet<StoryPredicate>();void Condition(StoryPredicate? predicate){if(predicate==null||!seen.Add(predicate))return;Observe(predicate.Call);foreach(var child in predicate.Children)Condition(child);}
         foreach(var beat in Graph!.Beats){if(beat==null)continue;foreach(var action in beat.Actions)Observe(action?.Call);foreach(var token in beat.TextTokens)Observe(token?.Call);Condition(beat.Predicate);}
     }
-    public override void _ExitTree(){foreach(var call in _observedCalls)call.Changed-=InspectorChanged;_observedCalls.Clear();}
+    public override void _ExitTree(){_workspaceReady=false;++_workspaceGeneration;_frameTicks=0;SetProcess(false);_signals.Clear();_observedCalls.Clear();}
     void Rebuild(){
         if(Graph==null)return;ObserveCommands();_rebuilding=true;UpdateTitle();_canvas.ClearConnections();
         foreach(var view in _views.Values){_canvas.RemoveChild(view);view.QueueFree();}_views.Clear();
@@ -281,19 +292,19 @@ public partial class StoryGraphPanel : Control
                 StoryBeat.BeatKind.Actions=>string.Join("\n",beat.Actions.Select(a=>a?.Describe()??"Missing action")),
                 StoryBeat.BeatKind.Condition=>beat.Predicate!=null?beat.Predicate.Describe():$"{beat.Condition?.Title??"Assign fact"} = {beat.Expected}",
                 StoryBeat.BeatKind.Finish=>"Outcome: "+beat.Outcome,
-                StoryBeat.BeatKind.CallGraph=>beat.CalledGraph==null?"Assign a Called Graph resource in the Inspector.":beat.CalledGraph.Title+"\nWaits for its Finish outcome; shares this scene and transaction.",
+                StoryBeat.BeatKind.CallGraph=>beat.CalledGraph==null?"Assign a Called Graph resource in the Inspector.":beat.CalledGraph.Title+"\nWaits for its Finish outcome; shares execution/context and commits completed segments.",
                 StoryBeat.BeatKind.Entry=>"Start this story",
                 StoryBeat.BeatKind.Choice=>"Choose a response",
                 _=>"Connection routing point"
             };
             var openGraph=view.GetNode<Button>("Body/OpenGraph");openGraph.Visible=beat.Kind==StoryBeat.BeatKind.CallGraph&&beat.CalledGraph!=null;
-            openGraph.Pressed+=()=>OpenCalledGraph(beat);
+            Bind(openGraph,BaseButton.SignalName.Pressed,Callable.From(()=>OpenCalledGraph(beat)));
             _canvas.AddChild(view);_views[beat.Id]=view;
             // Keep linear input/output ports on the same row. Putting NEXT
             // beneath the body makes the native arranger drift diagonally at every beat.
             view.SetSlot(0,beat.Kind!=StoryBeat.BeatKind.Entry,0,accent,beat.OutputCount==1&&beat.Kind!=StoryBeat.BeatKind.CallGraph,0,accent);
             for(int port=0;(beat.OutputCount>1||beat.Kind==StoryBeat.BeatKind.CallGraph)&&port<beat.OutputCount;port++){var row=PortScene.Instantiate<Label>();EditorUiScale.Controls(row,UiScale);row.Text=beat.OutputLabel(port);view.AddChild(row);view.SetSlot(port+1,false,0,accent,true,0,accent);}
-            view.NodeSelected+=()=>{if(_rebuilding)return;_selected=beat.Id;Inspect?.Invoke(beat);Status(beat.Kind+" · "+beat.Heading+" · edit resource fields in the Inspector");};
+            Bind(view,GraphNode.SignalName.NodeSelected,Callable.From(()=>{if(_rebuilding)return;_selected=beat.Id;Inspect?.Invoke(beat);Status(beat.Kind+" · "+beat.Heading+" · edit resource fields in the Inspector");}));
             view.Selected=beat.Id==_selected;
         }
         Reconnect();BuildFacts();_rebuilding=false;
@@ -332,7 +343,7 @@ public partial class StoryGraphPanel : Control
         BuildInputControls();
         foreach(var binding in StoryGraphCalls.Facts(Graph)){if(binding?.Fact==null)continue;var fact=binding.Fact;var input=new CheckButton{Text=fact.Title+" · "+(binding.Access==FactBinding.Permission.ReadWrite?"R/W":"READ"),TooltipText=fact.Description};
             input.SetPressedNoSignal(_execution?.Values.GetValueOrDefault(fact.Id)??_initial.GetValueOrDefault(fact.Id,fact.DefaultValue));input.Disabled=_execution!=null;
-            input.Toggled+=value=>_initial[fact.Id]=value;_facts.AddChild(input);_factInputs[fact.Id]=input;
+            Bind(input,BaseButton.SignalName.Toggled,Callable.From<bool>(value=>_initial[fact.Id]=value));_facts.AddChild(input);_factInputs[fact.Id]=input;
         }
     }
     public void Play(){
@@ -345,9 +356,9 @@ public partial class StoryGraphPanel : Control
         if(_execution==null)return;_previewGraph.Text=_execution.GraphPath;_previewGraph.Visible=_execution.CallDepth>0;Clear(_choices);var beat=_execution.Current;_portrait.Texture=beat.Character?.Portrait;_portrait.Visible=_portrait.Texture!=null&&_execution.State==StoryExecution.ExecutionState.Dialogue;
         _speaker.Text=_execution.State switch{StoryExecution.ExecutionState.Dialogue=>beat.Character!.DisplayName,StoryExecution.ExecutionState.ExternalWait=>"External action · paused",StoryExecution.ExecutionState.Choice=>"Your response",StoryExecution.ExecutionState.Condition=>"Choose condition result",StoryExecution.ExecutionState.Finished=>"Finished · "+_execution.Outcome,StoryExecution.ExecutionState.Faulted=>"Execution error",_=>"Stopped"};
         _text.Text=_execution.State switch{StoryExecution.ExecutionState.Dialogue=>_execution.RenderText(),StoryExecution.ExecutionState.ExternalWait=>"Simulated operation "+_rehearsalId+":"+_execution.OperationSequence+"\nWould call:\n"+_execution.PendingAction!.Describe()+"\n\nWaiting for completion. No game-world effect is performed.",StoryExecution.ExecutionState.Choice=>"Choose a response to follow its branch. All responses are available during rehearsal.",StoryExecution.ExecutionState.Condition=>_execution.ConditionText+"\n\nChoose which branch to rehearse. This does not change the authored condition or persistent facts.",StoryExecution.ExecutionState.Faulted=>_execution.Error,_=>"Sandbox values only. Your saved state has not changed."};
-        if(_execution.State==StoryExecution.ExecutionState.Choice)for(int i=0;i<beat.Choices.Count;i++){int index=i;var button=new Button{Text=beat.Choices[i].Text,Disabled=!_execution.ChoiceAllowed(i),AutowrapMode=TextServer.AutowrapMode.WordSmart};button.Pressed+=()=>{_execution?.Advance(index);RefreshPreview();};_choices.AddChild(button);}
+        if(_execution.State==StoryExecution.ExecutionState.Choice)for(int i=0;i<beat.Choices.Count;i++){int index=i;var button=new Button{Text=beat.Choices[i].Text,Disabled=!_execution.ChoiceAllowed(i),AutowrapMode=TextServer.AutowrapMode.WordSmart};Bind(button,BaseButton.SignalName.Pressed,Callable.From(()=>{_execution?.Advance(index);RefreshPreview();}));_choices.AddChild(button);}
         if(_execution.State==StoryExecution.ExecutionState.Condition)foreach(bool result in new[]{true,false}){
-            var button=new Button{Text=result?"TRUE →":"FALSE →"};button.Pressed+=()=>{_execution?.ChooseCondition(result);RefreshPreview();};_choices.AddChild(button);
+            var button=new Button{Text=result?"TRUE →":"FALSE →"};Bind(button,BaseButton.SignalName.Pressed,Callable.From(()=>{_execution?.ChooseCondition(result);RefreshPreview();}));_choices.AddChild(button);
         }
         _next.Disabled=_execution.State!=StoryExecution.ExecutionState.Dialogue&&_execution.State!=StoryExecution.ExecutionState.ExternalWait;
         _next.Text=_execution.State==StoryExecution.ExecutionState.ExternalWait?"Simulate completion →":"Continue →";

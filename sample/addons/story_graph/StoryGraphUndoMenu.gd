@@ -7,6 +7,7 @@ var _panel: Control
 var _menus: Array[Dictionary] = []
 
 func attach(root: Node, panel: Control) -> void:
+    detach()
     _panel = panel
     for node in _descendants(root):
         if not node is PopupMenu:
@@ -87,10 +88,12 @@ func detach() -> void:
     for menu in _menus:
         if not is_instance_valid(menu.popup):
             continue
-        menu.popup.id_pressed.disconnect(menu.route)
-        menu.popup.about_to_popup.disconnect(menu.update)
+        if menu.popup.id_pressed.is_connected(menu.route):
+            menu.popup.id_pressed.disconnect(menu.route)
+        if menu.popup.about_to_popup.is_connected(menu.update):
+            menu.popup.about_to_popup.disconnect(menu.update)
         for connection in menu.connections:
-            if connection.callable.is_valid():
+            if connection.callable.is_valid() and not menu.popup.id_pressed.is_connected(connection.callable):
                 menu.popup.id_pressed.connect(connection.callable, connection.flags)
     _menus.clear()
 
