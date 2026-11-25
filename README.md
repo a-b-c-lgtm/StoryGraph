@@ -1,0 +1,110 @@
+<p align="center">
+  <img src="docs/images/storygraph-logo.svg" alt="StoryGraph — Visual storytelling for Godot .NET" width="760">
+</p>
+
+# StoryGraph
+
+**Build branching conversations and story flows in the Godot editor.** Connect dialogue, choices, conditions, commands and reusable subgraphs; rehearse every branch without running gameplay effects.
+
+StoryGraph is an independent **Godot .NET source addon**, released under the **MIT license**. Use it in commercial or noncommercial games without publishing your game's source. Version **0.10.2** targets **Godot 4.7.2 .NET** and **.NET 8**. Godot's standard non-.NET build is not supported.
+
+![StoryGraph editor showing a branching story flow](docs/images/storygraph-editor.png)
+
+## What you can build
+
+- **Branching conversations:** shared character resources, default and dynamic portraits, choices, conditions, and typed text tokens.
+- **Reusable flows:** call another graph, pass typed inputs, and handle its declared outcomes.
+- **Scene-aware stories:** browse graphs used by the current scene, inspect their callers, drag resources into bindings, and validate references before play.
+- **Game commands:** expose annotated C# methods with typed arguments, asynchronous completion and cancellation. Select commands in the Inspector; no separate asset is needed for every call.
+- **Consistent state:** canonical facts with explicit read/write permissions, staged changes, cancellation rollback and post-commit hooks.
+- **Editor-owned presentation:** compose dialogue scenes with the supplied view and response controls, then arrange and theme native Godot controls.
+- **Safe authoring:** contextual undo for each graph, save-before-switch prompts, curved/elbow/straight connectors, reroutes and automatic layout.
+
+## Rehearse before running the game
+
+Choose either outcome at a conditional to test every route. Rehearsal describes external commands and waits instead of executing them. Test actual movement, animations and other game effects in the running scene.
+
+## Try the sample
+
+The self-contained **Signal House** project demonstrates a keeper conversation, a persistent beacon fact, a nested graph, a command provider and a customizable dialogue scene. It has no dependency on another game.
+
+1. Open `sample/project.godot` with **Godot .NET**.
+2. Build the C# project using Godot's build button, or run `dotnet build sample/SignalHouse.csproj`.
+3. Press **F5**, talk to the keeper, and choose whether to light the beacon. Talk again to see how the conversation changes.
+4. Open `scenes/SignalHouse.tscn`, select **TalkToKeeper**, and use **Open conversation in Story Graph** to edit its flow.
+
+The sample already contains a generated installation of the addon. No build or install step is required before importing it; C# compilation is required before running it. To work from a fresh canonical build:
+
+```sh
+python3 tools/package.py install sample
+dotnet build sample/SignalHouse.csproj
+```
+
+## Install in your game
+
+Run from this repository, using **Python 3.9+**:
+
+```sh
+python3 tools/package.py install /path/to/your-game
+python3 tools/package.py check /path/to/your-game
+```
+
+Then build your game's C# project, reopen Godot, and enable **Story Graph** under **Project → Project Settings → Plugins**. The main-screen tab includes the white StoryGraph icon.
+
+Alternatively, extract the addon release archive into your project so the plugin is at `addons/story_graph/plugin.cfg`. Include `addons/story_graph/**/*.cs` if your C# project uses an explicit compile list. The addon compiles into your game's assembly; it is not a native extension or a precompiled DLL.
+
+Installation records managed-file hashes in `addons/story_graph/package.json` and refuses to overwrite local edits. Make reusable changes in this repository, then reinstall into games. Generated installations are not additional sources of truth.
+
+## Author your first flow
+
+1. Create shared `CharacterDefinition` resources, including their default portraits, and a `FactCatalog` containing your `FactDefinition` resources.
+2. Open **Story Graph → File → New**. Add dialogue, choice, condition or action beats, and connect them to a Finish beat. Declare the facts each graph may read or write.
+3. Add a `StorySession` to your scene. Assign its scope, optional persistent state and dialogue view. Use `runtime/Dialogue.tscn` from the addon as a starting presentation, or create your own.
+4. Add a `StoryTrigger`, explicitly assign its Session and graph definition, and invoke `Run()` from your interaction. **On Scene Ready** and **Once** support first-entry flows.
+5. Add `StoryBindings` to connect resource identities to scene nodes. Register command-provider paths on the session for your own game effects.
+
+The editor's **Graph** selector chooses the flow. **Called by** chooses the invocation whose scene context should be validated. Scene browsing defaults to the current scene; Library mode shows all graphs. Paths, markers and animations stay in your Godot scenes.
+
+| Guide | Covers |
+| --- | --- |
+| [Conversation host and commands](CONVERSATION_HOST.md) | Sessions, adapters, providers, asynchronous commands and optional components |
+| [Dialogue presentation](DIALOGUE_PRESENTATION.md) | Dialogue scenes, reusable controls, portraits and custom layouts |
+| [Authoring rules](AUTHORING_RULES.md) | Facts, conditions, bindings, typed graph inputs and trigger policies |
+| [Changelog](CHANGELOG.md) | Release history |
+
+StoryGraph supplies the story editor and runtime contracts. Your game owns its inventory, movement, travel, save format and gameplay rules. Integrate through adapters and command providers without adding game-specific APIs to the addon.
+
+## Repository layout
+
+```text
+addons/story_graph/     Canonical addon source — edit reusable code here
+sample/                 Independent Godot .NET sample project
+  addons/story_graph/   Generated addon installation
+  content/SignalHouse/  Sample graphs, characters and facts
+  scenes/               Sample scenes
+  scripts/              Sample-only integration
+  tests/                Runtime and editor regressions
+tools/                  Packaging, installation and isolated verification
+docs/images/            Branding and actual editor screenshots
+LICENSE                 MIT license
+```
+
+The generated sample copy makes the sample independently downloadable and usable as a template. After changing the canonical addon, run `python3 tools/package.py install sample` to refresh it. Neither the addon nor the sample depends on a consuming game's repository.
+
+## Build and verify
+
+```sh
+python3 tools/test_independence.py
+python3 tools/independence.py
+python3 tools/package.py install sample
+python3 tools/verify.py --godot /path/to/Godot
+python3 tools/package.py build
+```
+
+Verification builds the addon alone and a clean sample outside this repository in **Debug** and **ExportRelease**, imports the sample, and runs native runtime/editor regressions. Independence checks reject foreign namespaces, dependency escapes, opaque binaries and game-specific additions to the core action/session schema.
+
+Packaging produces reproducible addon, sample and complete SDK archives under `dist/`. The addon license is included in every installation and archive. Generated imports, build outputs and operating-system metadata are excluded.
+
+## License
+
+[MIT](LICENSE). Commercial use, modification and redistribution are permitted. Retain the copyright and license notice when distributing StoryGraph; using it does not require publishing your game's source code.

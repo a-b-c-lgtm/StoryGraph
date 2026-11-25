@@ -1,0 +1,16 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://addons/story_graph/runtime/StorySession.cs" id="Session"]
+[ext_resource type="PackedScene" path="res://addons/story_graph/runtime/Dialogue.tscn" id="Dialogue"]
+[node name="Conversation" type="Node" node_paths=PackedStringArray("View", "ConversationParent")]
+script = ExtResource("Session")
+View = NodePath("UI/Screen/Dialogue")
+ConversationParent = NodePath("UI/Screen")
+[node name="UI" type="CanvasLayer" parent="."]
+[node name="Screen" type="Control" parent="UI"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+[node name="Dialogue" parent="UI/Screen" instance=ExtResource("Dialogue")]

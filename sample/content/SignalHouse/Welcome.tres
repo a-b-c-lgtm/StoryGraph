@@ -1,0 +1,166 @@
+[gd_resource type="Resource" script_class="StoryGraph" format=3]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryGraph.cs" id="StoryGraph"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryBeat.cs" id="StoryBeat"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryLink.cs" id="StoryLink"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryChoice.cs" id="StoryChoice"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryAction.cs" id="StoryAction"]
+[ext_resource type="Script" path="res://addons/story_graph/core/FactBinding.cs" id="FactBinding"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryCall.cs" id="StoryCall"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryArgument.cs" id="StoryArgument"]
+[ext_resource type="Resource" path="res://content/SignalHouse/Facts.tres" id="Catalog"]
+[ext_resource type="Resource" path="res://content/SignalHouse/Keeper.tres" id="Keeper"]
+[ext_resource type="Resource" path="res://content/SignalHouse/BeaconLit.tres" id="Lit"]
+[ext_resource type="Resource" path="res://content/SignalHouse/Beacon.tres" id="Beacon"]
+[ext_resource type="Resource" path="res://content/SignalHouse/LightBeacon.tres" id="Child"]
+[sub_resource type="Resource" id="access"]
+script = ExtResource("FactBinding")
+Fact = ExtResource("Lit")
+Access = 1
+
+[sub_resource type="Resource" id="yes"]
+script = ExtResource("StoryChoice")
+Id = "light"
+Text = "Light the beacon."
+
+[sub_resource type="Resource" id="no"]
+script = ExtResource("StoryChoice")
+Id = "leave"
+Text = "Leave it dark for now."
+
+[sub_resource type="Resource" id="entry"]
+script = ExtResource("StoryBeat")
+Id = "entry"
+Kind = 0
+Heading = "Signal House"
+EditorPosition = Vector2(0, 80)
+
+
+[sub_resource type="Resource" id="condition"]
+script = ExtResource("StoryBeat")
+Id = "condition"
+Kind = 3
+Heading = "Has the beacon been lit?"
+EditorPosition = Vector2(320, 80)
+Condition = ExtResource("Lit")
+
+[sub_resource type="Resource" id="welcome"]
+script = ExtResource("StoryBeat")
+Id = "welcome"
+Kind = 1
+Heading = "First arrival"
+EditorPosition = Vector2(650, 220)
+Character = ExtResource("Keeper")
+Text = "Welcome to Signal House. Would you help me light the beacon?"
+
+[sub_resource type="Resource" id="repeat"]
+script = ExtResource("StoryBeat")
+Id = "repeat"
+Kind = 1
+Heading = "Return visit"
+EditorPosition = Vector2(650, -120)
+Character = ExtResource("Keeper")
+Text = "The beacon is shining. Shall we check it once more?"
+
+[sub_resource type="Resource" id="choice"]
+script = ExtResource("StoryBeat")
+Id = "choice"
+Kind = 2
+Heading = "Your decision"
+EditorPosition = Vector2(1000, 80)
+Choices = Array[ExtResource("StoryChoice")]([SubResource("yes"), SubResource("no")])
+
+[sub_resource type="Resource" id="child"]
+script = ExtResource("StoryBeat")
+Id = "child"
+Kind = 7
+Heading = "Activate beacon"
+EditorPosition = Vector2(1340, -80)
+CalledGraph = ExtResource("Child")
+
+[sub_resource type="Resource" id="thanks"]
+script = ExtResource("StoryBeat")
+Id = "thanks"
+Kind = 1
+Heading = "Signal restored"
+EditorPosition = Vector2(1680, -80)
+Character = ExtResource("Keeper")
+Text = "A small light can guide someone home. Thank you."
+
+[sub_resource type="Resource" id="done"]
+script = ExtResource("StoryBeat")
+Id = "done"
+Kind = 5
+Heading = "Finish visit"
+EditorPosition = Vector2(2020, 160)
+
+
+[sub_resource type="Resource" id="l1"]
+script = ExtResource("StoryLink")
+From = "entry"
+To = "condition"
+Port = 0
+ResponseId = ""
+
+[sub_resource type="Resource" id="l2"]
+script = ExtResource("StoryLink")
+From = "condition"
+To = "repeat"
+Port = 0
+ResponseId = ""
+
+[sub_resource type="Resource" id="l3"]
+script = ExtResource("StoryLink")
+From = "condition"
+To = "welcome"
+Port = 1
+ResponseId = ""
+
+[sub_resource type="Resource" id="l4"]
+script = ExtResource("StoryLink")
+From = "welcome"
+To = "choice"
+Port = 0
+ResponseId = ""
+
+[sub_resource type="Resource" id="l5"]
+script = ExtResource("StoryLink")
+From = "repeat"
+To = "choice"
+Port = 0
+ResponseId = ""
+
+[sub_resource type="Resource" id="l6"]
+script = ExtResource("StoryLink")
+From = "choice"
+To = "child"
+Port = 0
+ResponseId = "light"
+
+[sub_resource type="Resource" id="l7"]
+script = ExtResource("StoryLink")
+From = "choice"
+To = "done"
+Port = 1
+ResponseId = "leave"
+
+[sub_resource type="Resource" id="l8"]
+script = ExtResource("StoryLink")
+From = "child"
+To = "thanks"
+Port = 0
+ResponseId = "done"
+
+[sub_resource type="Resource" id="l9"]
+script = ExtResource("StoryLink")
+From = "thanks"
+To = "done"
+Port = 0
+ResponseId = ""
+[resource]
+script = ExtResource("StoryGraph")
+Title = "Signal House · a new arrival"
+Catalog = ExtResource("Catalog")
+FactAccess = Array[ExtResource("FactBinding")]([SubResource("access")])
+Cast = Array[Resource]([ExtResource("Keeper")])
+Beats = Array[ExtResource("StoryBeat")]([SubResource("entry"), SubResource("condition"), SubResource("welcome"), SubResource("repeat"), SubResource("choice"), SubResource("child"), SubResource("thanks"), SubResource("done")])
+Links = Array[ExtResource("StoryLink")]([SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4"), SubResource("l5"), SubResource("l6"), SubResource("l7"), SubResource("l8"), SubResource("l9")])

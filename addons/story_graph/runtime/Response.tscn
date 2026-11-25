@@ -1,0 +1,8 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://addons/story_graph/runtime/StoryResponseButton.cs" id="Response"]
+[node name="Response" type="Button"]
+script = ExtResource("Response")
+custom_minimum_size = Vector2(0, 40)
+size_flags_horizontal = 3
+text = "Response"
+autowrap_mode = 2

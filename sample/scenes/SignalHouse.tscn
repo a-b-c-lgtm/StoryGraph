@@ -1,0 +1,119 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://scripts/SignalHouse.cs" id="Demo"]
+[ext_resource type="Script" path="res://addons/story_graph/runtime/StorySession.cs" id="Session"]
+[ext_resource type="Script" path="res://addons/story_graph/runtime/StoryState.cs" id="State"]
+[ext_resource type="Script" path="res://addons/story_graph/runtime/StoryTrigger.cs" id="Trigger"]
+[ext_resource type="Script" path="res://addons/story_graph/core/CutsceneDefinition.cs" id="Definition"]
+[ext_resource type="Script" path="res://addons/story_graph/runtime/StoryBindings.cs" id="Bindings"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StorySceneBinding.cs" id="Binding"]
+[ext_resource type="Resource" path="res://content/SignalHouse/Welcome.tres" id="Graph"]
+[ext_resource type="Resource" path="res://content/SignalHouse/Facts.tres" id="Facts"]
+[ext_resource type="Resource" path="res://content/SignalHouse/Beacon.tres" id="BeaconRef"]
+[ext_resource type="PackedScene" path="res://addons/story_graph/runtime/Dialogue.tscn" id="Dialogue"]
+[ext_resource type="PackedScene" path="res://scenes/CompactConversation.tscn" id="Compact"]
+[ext_resource type="Script" path="res://addons/story_graph/runtime/StoryHostAdapter.cs" id="Adapter"]
+[ext_resource type="Script" path="res://addons/story_graph/runtime/StoryControlScope.cs" id="Controls"]
+[ext_resource type="Script" path="res://addons/story_graph/runtime/StoryCharacterBindings.cs" id="Characters"]
+[ext_resource type="Script" path="res://addons/story_graph/runtime/StorySceneEffects.cs" id="Effects"]
+[sub_resource type="Resource" id="State"]
+script = ExtResource("State")
+Catalog = ExtResource("Facts")
+[sub_resource type="Resource" id="Definition"]
+script = ExtResource("Definition")
+Id = "signal_house.visit"
+AllowCancel = true
+Graph = ExtResource("Graph")
+Outcomes = PackedStringArray("done")
+[node name="SignalHouse" type="Node2D" node_paths=PackedStringArray("Session", "Conversation", "Talk", "Status", "ChangeLayout", "ChangeAppearance")]
+script = ExtResource("Demo")
+Session = NodePath("StorySession")
+Conversation = NodePath("TalkToKeeper")
+Talk = NodePath("UI/Screen/Header/Talk")
+Status = NodePath("UI/Screen/Header/Status")
+ChangeLayout = NodePath("UI/Screen/Header/Options/Layout")
+ChangeAppearance = NodePath("UI/Screen/Header/Options/Appearance")
+CompactView = ExtResource("Compact")
+DefaultView = ExtResource("Dialogue")
+[node name="Night" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(0,0,1152,0,1152,720,0,720)
+color = Color(0.035,0.08,0.13,1)
+[node name="Horizon" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(0,320,240,255,450,310,700,220,1152,305,1152,720,0,720)
+color = Color(0.07,0.18,0.24,1)
+[node name="Tower" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(760,150,820,150,845,410,730,410)
+color = Color(0.45,0.55,0.58,1)
+[node name="Roof" type="Polygon2D" parent="Tower"]
+polygon = PackedVector2Array(743,155,790,109,837,155)
+color = Color(0.75,0.43,0.24,1)
+[node name="Beacon" type="Polygon2D" parent="Tower"]
+visible = false
+polygon = PackedVector2Array(775,158,805,158,805,190,775,190)
+color = Color(1,0.86,0.35,1)
+[node name="StorySession" type="Node" parent="." node_paths=PackedStringArray("Scope", "Bindings", "View", "Adapter")]
+script = ExtResource("Session")
+Adapter = NodePath("Adapter")
+PersistentState = SubResource("State")
+CommandProviders = Array[NodePath]([NodePath("../Effects")])
+Scope = NodePath("..")
+Bindings = NodePath("../Bindings")
+View = NodePath("../UI/Screen/Dialogue")
+[node name="Adapter" type="Node" parent="StorySession"]
+script = ExtResource("Adapter")
+[node name="Controls" type="Node" parent="StorySession" node_paths=PackedStringArray("Session", "Targets")]
+script = ExtResource("Controls")
+Session = NodePath("..")
+Targets = [NodePath("../..")]
+[node name="Characters" type="Node" parent="StorySession" node_paths=PackedStringArray("Session", "Sources")]
+script = ExtResource("Characters")
+Session = NodePath("..")
+Sources = [NodePath("../..")]
+[node name="Bindings" type="Node" parent="." node_paths=PackedStringArray("Entries")]
+script = ExtResource("Bindings")
+Entries = [NodePath("Beacon")]
+[node name="Beacon" type="Node" parent="Bindings" node_paths=PackedStringArray("Target")]
+script = ExtResource("Binding")
+Definition = ExtResource("BeaconRef")
+Target = NodePath("../../Tower/Beacon")
+[node name="Effects" type="Node" parent="." node_paths=PackedStringArray("Bindings")]
+script = ExtResource("Effects")
+Bindings = NodePath("../Bindings")
+[node name="TalkToKeeper" type="Node" parent="." node_paths=PackedStringArray("Session")]
+script = ExtResource("Trigger")
+Definition = SubResource("Definition")
+Session = NodePath("../StorySession")
+Repeat = 0
+[node name="UI" type="CanvasLayer" parent="."]
+[node name="Screen" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+[node name="Header" type="VBoxContainer" parent="UI/Screen"]
+offset_left = 40.0
+offset_top = 36.0
+offset_right = 650.0
+offset_bottom = 230.0
+theme_override_constants/separation = 16
+[node name="Title" type="Label" parent="UI/Screen/Header"]
+text = "SIGNAL HOUSE"
+theme_override_font_sizes/font_size = 36
+[node name="Subtitle" type="Label" parent="UI/Screen/Header"]
+text = "An independent Story Graph example"
+[node name="Status" type="Label" parent="UI/Screen/Header"]
+autowrap_mode = 2
+[node name="Talk" type="Button" parent="UI/Screen/Header"]
+custom_minimum_size = Vector2(240,44)
+size_flags_horizontal = 0
+text = "Talk to the keeper"
+[node name="Options" type="HBoxContainer" parent="UI/Screen/Header"]
+[node name="Layout" type="Button" parent="UI/Screen/Header/Options"]
+custom_minimum_size = Vector2(240,40)
+text = "Portrait layout: left"
+[node name="Appearance" type="Button" parent="UI/Screen/Header/Options"]
+custom_minimum_size = Vector2(240,40)
+text = "Appearance: default"
+[node name="Dialogue" parent="UI/Screen" instance=ExtResource("Dialogue")]

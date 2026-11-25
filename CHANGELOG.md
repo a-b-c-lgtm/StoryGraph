@@ -1,0 +1,102 @@
+# Changelog
+
+## 0.10.2 — 2026-11-25
+
+- Moved the canonical SDK into its own repository with the MIT license included in every addon installation.
+- Added a white vector main-screen icon, project branding and a README screenshot placeholder.
+- Added an icon registration regression, including fresh imports.
+- Excluded operating-system metadata from source archives and installations.
+
+## 0.10.1 — 2026-11-25
+
+- Guard editor callbacks before workspace initialization and after plugin shutdown, preserving visibility requests during startup.
+- Cancel stale deferred refresh and framing work on disable/reload; make plugin teardown safe and repeatable.
+- Added isolated editor regressions for early callbacks, pending framing during disable, and re-enabling the plugin.
+
+## 0.10.0 — 2026-11-22
+
+- Added optional session components for dialogue surfaces, shared control leases, speaker registration, deferred commit effects, design-canvas layout and visibility lifecycle. Bare hosts instantiate none of them.
+- Added independent illustration content/view/provider and typed Godot.ShowImage; core action kinds and session export schema remain unchanged.
+- Added neutral capture/release events and explicit request-scoped provider contributors. Deferred batches detach before completion callbacks, and sibling components release on session exit.
+- Updated the isolated sample to compose controls/appearance with the default adapter; added lifecycle, cancellation, overlapping ownership and independent-provider tests.
+
+## 0.9.0 — 2026-11-22
+
+- Added reusable, validated conditions with canonical fact read permissions and event-driven visibility.
+- Added scoped binding discovery/lifecycle and consumer-owned scene health/command validation contracts.
+- Added typed invocation-local inputs for root and nested graphs, including sandbox input controls.
+- Added provider help/rehearsal metadata, generic trigger repeat/readiness policy and staged session completion.
+- Added optional native Godot animation, sound and visibility providers without changing the core action schema.
+- Migrated the isolated sample to the native visibility provider and expanded runtime/editor coverage.
+
+## 0.8.0
+
+- Select registered commands directly on StoryCall; IDs and typed arguments are saved with each graph call. Removed StoryCommandDefinition and the need for command assets.
+- CommandProviders is now a relative NodePath list. Adapter/runner APIs use managed provider lists, with no unused routing keys or temporary Godot dictionaries.
+- Migrated the isolated sample, and added persistence, native Inspector, provider identity and ambiguity regressions.
+
+
+## 0.7.0 — 2026-11-22
+
+- Restricted core actions to SetFact, Wait and CallCommand; removed built-in gameplay effects and domain-specific adapter methods.
+- Removed image-reveal hosting, automatic UI canvases/shields, scene layout, navigation/arrival policy and reference categories from the addon.
+- Added generic consumer-resource validation/description and resource-picker hooks.
+- Kept state transactions, generic post-commit callbacks, dialogue controls and command scheduling independent of consumer schemas.
+- Updated the isolated sample to implement its own ordinary effect providers.
+- Strengthened generic dependency/schema checks without naming consumer applications.
+
+## 0.6.0 — 2026-11-22
+
+- Added typed access to explicitly assigned adapters and canonical fact reads through the host contract.
+- Replaced the exported State field with optional PersistentState, preserving runtime State access without allocating unused game state during inspection/serialization.
+- Added reusable scene foundation, startup repeat policies, scene presentation/layout and animation playback.
+- Added adapter hooks for external transition readiness without game autoload dependencies.
+- Inspector can select the assigned adapter directly; the sample uses visible adapter composition.
+- Added independent scene-entry/transaction/readiness regression coverage.
+
+## 0.5.1 — 2026-11-22
+
+- Documented every host property and adapter hook in source comments.
+- Grouped host Inspector fields and added collapsed setup/defaults help with the effective adapter type.
+- Expanded integration guidance to distinguish direct component use, adapter injection and optional host subclassing.
+
+## 0.5.0 — 2026-11-22
+
+- Unified conversation orchestration, staged preflight, runner, cancellation and parallel-action queue in the addon.
+- Added scene-injected StoryHostAdapter hooks for game transactions, actors, services and profiling without game dependencies.
+- Moved generic image assets, scene slots and presentation commands into the package.
+- Added isolated adapter lifecycle, rollback, failure recovery and image reveal regressions.
+- CommandProviders now uses a name/path dictionary relative to the host; Run and Start share the same runner.
+
+## 0.4.0 — 2026-11-22
+
+- Shared session-independent dialogue presentation controller and scene-authored controls.
+- Scoped character name/portrait overrides, event-driven actor resolvers and explicit identity hiding.
+- Reusable conversation prefab, response templates, text reveal, input, error handling and pooled response buttons.
+- Configurable conversation PackedScenes and an alternate sample layout with generated portrait overrides.
+- Missing default portrait warnings in graph validation and isolated presentation regression coverage.
+
+## 0.3.2 — 2026-11-22
+
+- Enforced the reusable addon/sample dependency boundary in packaging, installation and verification.
+- Added 20 boundary regression tests, including game namespaces, reflected names, resource paths, external build references and symlinks.
+- Verification now builds the addon without sample code and tests the sample outside the source repository.
+- Added permanent authoring instructions documenting canonical ownership and dependency direction.
+
+## 0.3.1 — 2026-11-22
+
+- Made `sample/` a complete Godot project with its own project file, C# build and installed addon.
+- Moved every sample graph, fact, character and portrait into `sample/content/SignalHouse/`.
+- Removed sample content and example-path assumptions from the reusable addon.
+- Added a directly runnable sample archive, explicit import/F5 instructions, and sample dependency/installation checks.
+
+## 0.3.0 — 2026-11-22
+
+- Independent Godot .NET project and source-addon distribution.
+- Neutral namespaces and explicit game integration contracts.
+- Resource-bound facts, characters, scene references and graph execution.
+- Native graph editor, contextual undo, nested graph calls and isolated rehearsal.
+- Optional event-driven live session, editable dialogue view, startup triggers and scene root.
+- Transactional state and inventory-service extension points.
+- New Signal House example and standalone runtime/editor regressions.
+- Reproducible archives, dependency audit and installation verification.

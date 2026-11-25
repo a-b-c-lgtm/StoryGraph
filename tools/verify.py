@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Check independence, build the addon alone, and test a clean isolated sample."""
+import argparse,json,platform,shutil,subprocess,sys,tempfile,time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from independence import check_sdk,errors
+ROOT=Path(__file__).resolve().parents[1]
+PROJECT=ROOT/'sample'
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--godot',default='godot');parser.add_argument('--output',type=Path)
+    parser.add_argument('--project',type=Path,default=PROJECT);args=parser.parse_args()
+    source=args.project.resolve()
+    problems=check_sdk(ROOT)+errors(source)
+    if problems:raise SystemExit('Story Graph independence check failed:\n'+'\n'.join(problems))
+    out=(args.output or Path(tempfile.mkdtemp(prefix='story-graph-verification-'))).resolve();out.mkdir(parents=True,exist_ok=True)
+    workspace=Path(tempfile.mkdtemp(prefix='story-graph-isolated-')).resolve()
+    project=workspace/'sample';consumer=workspace/'addon-consumer'
+    ignore=shutil.ignore_patterns('.git','.godot','bin','obj','dist','__pycache__','*.import')
+    shutil.copytree(source,project,ignore=ignore)
+    # A separate build containing only the addon catches accidental dependencies
+    # on sample types as well as game types. It has no ancestor game MSBuild files.
+    shutil.copytree(ROOT/'addons/story_graph',consumer/'addons/story_graph',ignore=ignore)
+    original=ET.parse(source/'SignalHouse.csproj').getroot()
+    csproj=ET.Element('Project',Sdk=original.attrib['Sdk']);group=ET.SubElement(csproj,'PropertyGroup')
+    for name,value in [('TargetFramework',original.findtext('.//TargetFramework','net8.0')),('EnableDynamicLoading','true'),('Nullable','enable')]:ET.SubElement(group,name).text=value
+    ET.ElementTree(csproj).write(consumer/'StoryGraphBoundary.csproj',encoding='unicode')
+    (consumer/'project.godot').write_text('config_version=5\n[application]\nconfig/name="Story Graph isolated addon build"\n[dotnet]\nproject/assembly_name="StoryGraphBoundary"\n')
+    (out/'workspace.json').write_text(json.dumps({'source_project':str(source),'isolated_sample':str(project),'isolated_addon_consumer':str(consumer)},indent=2)+'\n')
+    godot=[args.godot,'--path',str(project),'--scene','res://tests/Regression.tscn']
+    if platform.system()=='Darwin':godot+=['-ApplePersistence','NO']
+    commands=[
+        ('boundary-tests',[sys.executable,str(ROOT/'tools/test_independence.py')],workspace),
+        ('addon-build-debug',['dotnet','build','StoryGraphBoundary.csproj','-v','minimal'],consumer),
+        ('addon-build-release',['dotnet','build','StoryGraphBoundary.csproj','-c','ExportRelease','-v','minimal'],consumer),
+        ('build-debug',['dotnet','build','SignalHouse.csproj','-v','minimal'],project),
+        ('build-release',['dotnet','build','SignalHouse.csproj','-c','ExportRelease','-v','minimal'],project),
+        ('import',godot+['--headless','--editor','--quit'],project),
+        ('runtime',godot+['--headless','--fixed-fps','60','--','--sdk-test'],project),
+        ('editor',godot+['--headless','--editor','--','--sdk-test'],project)]
+    results=[]
+    for name,command,cwd in commands:
+        start=time.monotonic();path=out/(name+'.log')
+        try:
+            with path.open('w') as log:run=subprocess.run(command,cwd=cwd,stdout=log,stderr=subprocess.STDOUT,timeout=180)
+            code=run.returncode
+        except subprocess.TimeoutExpired:code=124
+        text=path.read_text();diagnostics=[line for line in text.splitlines() if line.startswith('ERROR:') and 'resources still in use at exit' not in line]
+        passed=code==0 and not diagnostics and (name not in ('runtime','editor') or 'STORY GRAPH SDK PASSED' in text)
+        result=dict(name=name,passed=passed,exit_code=code,checks=sum(line.startswith('PASS ·') for line in text.splitlines()),errors=diagnostics,seconds=round(time.monotonic()-start,2));results.append(result)
+        (out/'results.json').write_text(json.dumps(results,indent=2)+'\n');print(json.dumps(result),flush=True)
+        if not passed:raise SystemExit('Verification failed; see '+str(path))
+    print('Verified independent addon and isolated sample. Logs: '+str(out))
+if __name__=='__main__':main()

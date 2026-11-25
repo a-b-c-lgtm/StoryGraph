@@ -1,0 +1,96 @@
+[gd_resource type="Resource" script_class="StoryGraph" format=3]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryGraph.cs" id="StoryGraph"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryBeat.cs" id="StoryBeat"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryLink.cs" id="StoryLink"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryChoice.cs" id="StoryChoice"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryAction.cs" id="StoryAction"]
+[ext_resource type="Script" path="res://addons/story_graph/core/FactBinding.cs" id="FactBinding"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryCall.cs" id="StoryCall"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryArgument.cs" id="StoryArgument"]
+[ext_resource type="Resource" path="res://content/SignalHouse/Facts.tres" id="Catalog"]
+[ext_resource type="Resource" path="res://content/SignalHouse/Keeper.tres" id="Keeper"]
+[ext_resource type="Resource" path="res://content/SignalHouse/BeaconLit.tres" id="Lit"]
+[ext_resource type="Resource" path="res://content/SignalHouse/Beacon.tres" id="Beacon"]
+[sub_resource type="Resource" id="access"]
+script = ExtResource("FactBinding")
+Fact = ExtResource("Lit")
+Access = 1
+
+[sub_resource type="Resource" id="target"]
+script = ExtResource("StoryArgument")
+Parameter = "target"
+Kind = 4
+Reference = ExtResource("Beacon")
+
+[sub_resource type="Resource" id="visible"]
+script = ExtResource("StoryArgument")
+Parameter = "visible"
+Kind = 3
+Boolean = true
+
+[sub_resource type="Resource" id="call"]
+script = ExtResource("StoryCall")
+CommandId = "Godot.SetVisible"
+Arguments = Array[ExtResource("StoryArgument")]([SubResource("target"), SubResource("visible")])
+
+[sub_resource type="Resource" id="switch"]
+script = ExtResource("StoryAction")
+Kind = 7
+Call = SubResource("call")
+
+[sub_resource type="Resource" id="lit"]
+script = ExtResource("StoryAction")
+Kind = 0
+Fact = ExtResource("Lit")
+Value = true
+
+[sub_resource type="Resource" id="wait"]
+script = ExtResource("StoryAction")
+Kind = 3
+Seconds = 0.05
+
+[sub_resource type="Resource" id="entry"]
+script = ExtResource("StoryBeat")
+Id = "entry"
+Kind = 0
+Heading = "Activate beacon"
+EditorPosition = Vector2(0, 50)
+
+
+[sub_resource type="Resource" id="actions"]
+script = ExtResource("StoryBeat")
+Id = "actions"
+Kind = 4
+Heading = "Switch on signal"
+EditorPosition = Vector2(340, 50)
+Actions = Array[ExtResource("StoryAction")]([SubResource("switch"), SubResource("wait"), SubResource("lit")])
+
+[sub_resource type="Resource" id="done"]
+script = ExtResource("StoryBeat")
+Id = "done"
+Kind = 5
+Heading = "Return"
+EditorPosition = Vector2(680, 50)
+
+
+[sub_resource type="Resource" id="l1"]
+script = ExtResource("StoryLink")
+From = "entry"
+To = "actions"
+Port = 0
+ResponseId = ""
+
+[sub_resource type="Resource" id="l2"]
+script = ExtResource("StoryLink")
+From = "actions"
+To = "done"
+Port = 0
+ResponseId = ""
+[resource]
+script = ExtResource("StoryGraph")
+Title = "Light the beacon"
+Catalog = ExtResource("Catalog")
+FactAccess = Array[ExtResource("FactBinding")]([SubResource("access")])
+Cast = Array[Resource]([ExtResource("Keeper")])
+Beats = Array[ExtResource("StoryBeat")]([SubResource("entry"), SubResource("actions"), SubResource("done")])
+Links = Array[ExtResource("StoryLink")]([SubResource("l1"), SubResource("l2")])

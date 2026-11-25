@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="220" viewBox="0 0 880 220">
+<rect width="880" height="220" rx="24" fill="#101923"/>
+<rect x="35" y="42" width="136" height="136" rx="30" fill="#176e70"/>
+<svg x="58" y="62" width="90" height="90" viewBox="0 0 32 32">
+  <g fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11 8h4a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4h-4M19 16h4"/>
+    <path fill="#fff" stroke="none" d="M3 3h9v8H8l-4 3v-3H3zM3 20h9v8H8l-4 3v-3H3zM23 12h8v8h-4l-3 3v-3h-1z"/>
+  </g>
+</svg>
+<text x="204" y="106" fill="#f3f6fa" font-family="system-ui, sans-serif" font-size="60" font-weight="700" letter-spacing="-2">StoryGraph</text>
+<text x="208" y="149" fill="#7ccec9" font-family="system-ui, sans-serif" font-size="23">Visual storytelling for Godot .NET</text>
+</svg>

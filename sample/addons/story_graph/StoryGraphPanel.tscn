@@ -1,0 +1,194 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://addons/story_graph/StoryGraphPanel.cs" id="Code"]
+[ext_resource type="Script" path="res://addons/story_graph/StoryCanvas.cs" id="Canvas"]
+[ext_resource type="Theme" path="res://addons/story_graph/StoryGraphTheme.tres" id="Theme"]
+[ext_resource type="PackedScene" path="res://addons/story_graph/StoryGraphNode.tscn" id="Beat"]
+[ext_resource type="PackedScene" path="res://addons/story_graph/StoryPort.tscn" id="Port"]
+[node name="StoryGraphPanel" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme = ExtResource("Theme")
+script = ExtResource("Code")
+BeatScene = ExtResource("Beat")
+PortScene = ExtResource("Port")
+[node name="Background" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.055, 0.08, 0.12, 1)
+mouse_filter = 2
+[node name="Margin" type="MarginContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_bottom = 6
+[node name="Rows" type="VBoxContainer" parent="Margin"]
+theme_override_constants/separation = 6
+[node name="MenuBar" type="HBoxContainer" parent="Margin/Rows"]
+theme_override_constants/separation = 2
+[node name="File" type="MenuButton" parent="Margin/Rows/MenuBar"]
+text = "File"
+flat = true
+[node name="Edit" type="MenuButton" parent="Margin/Rows/MenuBar"]
+text = "Edit"
+flat = true
+[node name="Scene" type="MenuButton" parent="Margin/Rows/MenuBar"]
+text = "Scene"
+flat = true
+tooltip_text = "Choose the graph browsing scope, refresh scene references, or validate scene bindings."
+[node name="View" type="MenuButton" parent="Margin/Rows/MenuBar"]
+text = "View"
+flat = true
+[node name="Add" type="MenuButton" parent="Margin/Rows/MenuBar"]
+text = "Add"
+flat = true
+tooltip_text = "Add a graph node. You can also right-click the canvas."
+[node name="Title" type="Label" parent="Margin/Rows/MenuBar"]
+size_flags_horizontal = 3
+text = "Story Graph"
+horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 14
+[node name="Context" type="Label" parent="Margin/Rows/MenuBar"]
+text = "Current scene"
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.38, 0.83, 0.76, 1)
+[node name="Navigation" type="HBoxContainer" parent="Margin/Rows"]
+theme_override_constants/separation = 8
+[node name="GraphLabel" type="Label" parent="Margin/Rows/Navigation"]
+text = "Graph:"
+tooltip_text = "The flow you are editing. Choose Scene → Browse all graphs / Library for other assets."
+[node name="Graphs" type="OptionButton" parent="Margin/Rows/Navigation"]
+custom_minimum_size = Vector2(180, 0)
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.8
+fit_to_longest_item = false
+text_overrun_behavior = 3
+[node name="CallerLabel" type="Label" parent="Margin/Rows/Navigation"]
+text = "Called by:"
+tooltip_text = "Triggers or external schedules that run the selected graph. Choose one to validate its scene bindings."
+[node name="Callers" type="OptionButton" parent="Margin/Rows/Navigation"]
+custom_minimum_size = Vector2(200, 0)
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.2
+fit_to_longest_item = false
+text_overrun_behavior = 3
+[node name="Locate" type="Button" parent="Margin/Rows/Navigation"]
+text = "Locate"
+flat = true
+tooltip_text = "Select the calling trigger in the scene tree and Inspector."
+[node name="Split" type="HSplitContainer" parent="Margin/Rows"]
+size_flags_vertical = 3
+split_offset = 900
+[node name="Canvas" type="GraphEdit" parent="Margin/Rows/Split"]
+custom_minimum_size = Vector2(480, 300)
+size_flags_horizontal = 3
+script = ExtResource("Canvas")
+minimap_enabled = true
+minimap_size = Vector2(170, 110)
+connection_lines_thickness = 2.5
+right_disconnects = true
+zoom = 0.75
+zoom_min = 0.03
+zoom_max = 1.5
+grid_pattern = 1
+[node name="Preview" type="PanelContainer" parent="Margin/Rows/Split"]
+custom_minimum_size = Vector2(300, 0)
+[node name="Scroll" type="ScrollContainer" parent="Margin/Rows/Split/Preview"]
+horizontal_scroll_mode = 0
+
+[node name="Rows" type="VBoxContainer" parent="Margin/Rows/Split/Preview/Scroll"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+[node name="Controls" type="HBoxContainer" parent="Margin/Rows/Split/Preview/Scroll/Rows"]
+[node name="Heading" type="Label" parent="Margin/Rows/Split/Preview/Scroll/Rows/Controls"]
+size_flags_horizontal = 3
+text = "Rehearsal"
+theme_override_font_sizes/font_size = 14
+[node name="Play" type="Button" parent="Margin/Rows/Split/Preview/Scroll/Rows/Controls"]
+text = "Play"
+tooltip_text = "Play or restart a sandbox rehearsal. Scene effects are described, never executed."
+[node name="Stop" type="Button" parent="Margin/Rows/Split/Preview/Scroll/Rows/Controls"]
+text = "Stop"
+[node name="Sandbox" type="Label" parent="Margin/Rows/Split/Preview/Scroll/Rows"]
+text = "Sandbox · scene effects are simulated"
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.38, 0.83, 0.76, 1)
+[node name="GraphPath" type="Label" parent="Margin/Rows/Split/Preview/Scroll/Rows"]
+visible = false
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.78, 0.64, 0.98, 1)
+[node name="Portrait" type="TextureRect" parent="Margin/Rows/Split/Preview/Scroll/Rows"]
+visible = false
+custom_minimum_size = Vector2(64, 64)
+size_flags_horizontal = 4
+expand_mode = 1
+stretch_mode = 5
+texture_filter = 1
+[node name="Speaker" type="Label" parent="Margin/Rows/Split/Preview/Scroll/Rows"]
+text = "Ready"
+theme_override_font_sizes/font_size = 14
+[node name="Text" type="RichTextLabel" parent="Margin/Rows/Split/Preview/Scroll/Rows"]
+custom_minimum_size = Vector2(0, 0)
+bbcode_enabled = false
+fit_content = true
+text = "Play to simulate the graph. Choose a condition branch or dialogue response to continue."
+theme_override_font_sizes/normal_font_size = 13
+[node name="Choices" type="VBoxContainer" parent="Margin/Rows/Split/Preview/Scroll/Rows"]
+theme_override_constants/separation = 6
+[node name="Next" type="Button" parent="Margin/Rows/Split/Preview/Scroll/Rows"]
+text = "Continue"
+disabled = true
+[node name="FactsFold" type="FoldableContainer" parent="Margin/Rows/Split/Preview/Scroll/Rows"]
+title = "Initial facts"
+folded = true
+tooltip_text = "Sandbox fact values for this rehearsal. These never change persistent state."
+[node name="Facts" type="VBoxContainer" parent="Margin/Rows/Split/Preview/Scroll/Rows/FactsFold"]
+[node name="TraceFold" type="FoldableContainer" parent="Margin/Rows/Split/Preview/Scroll/Rows"]
+title = "Execution trace"
+folded = true
+[node name="Trace" type="RichTextLabel" parent="Margin/Rows/Split/Preview/Scroll/Rows/TraceFold"]
+custom_minimum_size = Vector2(0, 100)
+bbcode_enabled = false
+scroll_following = true
+theme_override_font_sizes/normal_font_size = 11
+[node name="Status" type="Label" parent="Margin/Rows"]
+text = "Right-click to add nodes · select a node to edit it in the Inspector"
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.54, 0.66, 0.8, 1)
+[node name="OpenFile" type="FileDialog" parent="."]
+title = "Open story graph"
+file_mode = 0
+filters = PackedStringArray("*.tres ; Story graph resources")
+size = Vector2i(900, 600)
+[node name="SaveFile" type="FileDialog" parent="."]
+title = "Save story graph"
+file_mode = 4
+filters = PackedStringArray("*.tres ; Story graph resources")
+size = Vector2i(900, 600)
+[node name="AddContext" type="PopupMenu" parent="."]
+[node name="NodeContext" type="PopupMenu" parent="."]
+
+[node name="NewFile" type="FileDialog" parent="."]
+title = "Create Story Graph"
+file_mode = 4
+filters = PackedStringArray("*.tres ; Story graph")
+
+[node name="SwitchGraph" type="ConfirmationDialog" parent="."]
+title = "Unsaved conversation"
+exclusive = true
+transient = true
+ok_button_text = "Save"
+dialog_text = "Save changes before switching conversations?"
+dialog_hide_on_ok = false
+size = Vector2i(620, 160)

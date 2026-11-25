@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="CharacterDefinition" format=3]
+[ext_resource type="Script" path="res://addons/story_graph/core/CharacterDefinition.cs" id="Script"]
+[ext_resource type="Texture2D" path="res://content/SignalHouse/Keeper.svg" id="Portrait"]
+[resource]
+script = ExtResource("Script")
+Id = "keeper"
+DisplayName = "The Keeper"
+Portrait = ExtResource("Portrait")

@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="FactDefinition" format=3]
+[ext_resource type="Script" path="res://addons/story_graph/core/FactDefinition.cs" id="Script"]
+[resource]
+script = ExtResource("Script")
+Id = "signal_house.beacon_lit"
+Title = "Beacon lit"

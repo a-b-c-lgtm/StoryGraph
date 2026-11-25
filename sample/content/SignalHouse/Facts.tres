@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="FactCatalog" format=3]
+[ext_resource type="Script" path="res://addons/story_graph/core/FactCatalog.cs" id="Script"]
+[ext_resource type="Script" path="res://addons/story_graph/core/FactDefinition.cs" id="Fact"]
+[ext_resource type="Resource" path="res://content/SignalHouse/BeaconLit.tres" id="Lit"]
+[resource]
+script = ExtResource("Script")
+Facts = Array[ExtResource("Fact")]([ExtResource("Lit")])

@@ -1,0 +1,5 @@
+[gd_resource type="Resource" script_class="StorySceneReference" format=3]
+[ext_resource type="Script" path="res://addons/story_graph/core/StorySceneReference.cs" id="Script"]
+[resource]
+script = ExtResource("Script")
+Id = "beacon"
