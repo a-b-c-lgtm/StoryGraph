@@ -1,6 +1,6 @@
 # Hosts, commands and consumer integration
 
-StorySession runs graphs and presents dialogue through an optional StoryDialogueView. It knows facts, branches, choices, nested calls, waits, command invocation, cancellation and root transaction boundaries. It does not know gameplay operations or scene-navigation models.
+StorySession runs graphs and presents dialogue through an optional StoryDialogueView. It knows facts, branches, choices, nested calls, waits, command invocation, cancellation and durable checkpoint boundaries. It does not know gameplay operations or scene-navigation models.
 
 ## Compose a scene
 
@@ -16,7 +16,7 @@ public void SetVisible(StorySceneReference target, bool visible)
 }
 ```
 
-The graph's CallCommand action owns a StoryCall. Select its CommandId from the registered-method suggestions; the call stores that ID and its typed arguments directly, with no separate command asset. The editor creates arguments from the method signature. Commands may return Task and accept CancellationToken; queries must be synchronous and read-only. Flow.Join waits for earlier parallel actions. New application features require new providers, not new core action enum values. Instance commands resolve to exactly one compatible bound provider by declaring C# type; static commands require no provider. Duplicate references to one instance are harmless, but two distinct compatible instances are ambiguous. AddProviders and AddExecutionProviders append to managed List<GodotObject> collections.
+The graph's CallCommand action owns a StoryCall. Select its CommandId from the registered-method suggestions; the call stores that ID and its typed arguments directly, with no separate command asset. The editor creates arguments from the method signature. Commands may return Task and accept CancellationToken; queries must be synchronous and read-only. All durable actions are awaited; coordinate independent executions through host state/events. New application features require new providers, not new core action enum values. Instance commands resolve to exactly one compatible bound provider by declaring C# type; static commands require no provider. Duplicate references to one instance are harmless, but two distinct compatible instances are ambiguous. AddProviders and AddExecutionProviders append to managed List<GodotObject> collections.
 
 Core actions are limited to SetFact, Wait and CallCommand. Rehearsal describes calls and waits without invoking consumer code. Branch rehearsal can choose either conditional outcome.
 
@@ -42,13 +42,13 @@ Illustrations can use the optional SDK view/provider; weather, puzzles and speci
 
 ## State and lifecycle
 
-The default adapter isolates pending facts in StoryState and optionally coordinates a StoryServices transaction participant. StoryServices supplies only Begin, Commit and Rollback; application commands define the actual effects. No save file or world schema is imposed.
+The default adapter commits fact patches to memory-only StoryState at execution boundaries. It does not retain a loadable checkpoint or persist operation receipts. See the [basic](sample/BASIC.md) and [durable](sample/DURABLE.md) samples for the two integration paths. Optional StoryServices supplies Begin, Commit and Rollback for individual provider operations; application commands define effects. No save file or world schema is imposed.
 
-A custom adapter may replace state access and transaction ownership. Override Begin/ReadFact/WriteFact/Commit/Rollback together, along with HasFact/HasCompleted. Rollback and Release must tolerate repeated calls. Lifecycle hooks can acquire and release application-owned resources. Capture is an optional snapshot boundary; the SDK never decides what is saved.
+A custom adapter overrides ReadFact, HasFact/HasCompleted, LoadCheckpoint, CommitCheckpoint and ExecuteOperation. Atomically persist continuation/fact patches and deduplicate authoritative effects by operation ID. Rollback cleans up only an uncommitted operation; previous segments remain committed. Release must tolerate repeated calls. Capture is an optional consumer snapshot hook.
 
 AfterCommit is a generic optional callback for consumer work that must follow a successful root commit. The consumer may queue work during command execution and discard it on cancellation/failure. The SDK does not prescribe what that work does.
 
-Run(definition, completedId) returns at root completion/cancellation and presents choices as a separate step. Start(definition, caller) returns after reaching the first interactive line or root completion; true means the start was accepted. It attaches an immediately following choice to its dialogue. StartStaged yields between preparation steps. Stable IDs are required for Start/StartStaged and once-only triggers. Nested returns do not commit the root transaction.
+Run(definition, completedId) returns at root completion/cancellation and presents choices as a separate step. Start(definition, caller) returns after reaching the first interactive line or root completion; true means the start was accepted. It attaches an immediately following choice to its dialogue. StartStaged yields between preparation steps. Stable IDs are required for Start/StartStaged and once-only triggers. Nested graphs share the durable continuation; suspension boundaries commit completed segments.
 
 StoryTrigger offers an optional OnSceneReady/Once trigger. Application-specific scene-entry policies, attempts, arrivals, transitions and gameplay availability remain consumer components which call the host API.
 
@@ -71,6 +71,8 @@ A new game does not need a custom adapter to get these behaviors. Place the comp
 
 StoryCharacterBindings exposes the read-only Characters.Name command for graph text tokens. List the node in CommandProviders when using that command. An IStoryProviderSource node can contribute request-scoped command objects through the same explicit provider list, without requiring a custom state adapter.
 
-Capturing is a neutral snapshot event at the same pre-begin/pre-commit boundary as the adapter's Capture hook. Released reports actual release of input/modal ownership, including error dismissal. Failed alone does not release controls while an error panel still owns input.
+Capturing is a neutral snapshot event at the same checkpoint boundary as the adapter's Capture hook. Released reports actual release of input/modal ownership, including error dismissal. Failed alone does not release controls while an error panel still owns input.
 
 These components do not define movement, navigation, inventory categories, campaign time, save formats, scene destinations, quests or character generation. Those remain consumer systems connected through ordinary providers and a state adapter where necessary. The Signal House sample uses the default adapter with SDK control and character components; its customization/status UI remains sample code.
+
+See [Durable execution](DURABLE_EXECUTION.md) for the unified lifecycle, segment commit semantics and adapter migration.

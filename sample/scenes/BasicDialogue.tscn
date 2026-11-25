@@ -1,0 +1,47 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://scripts/BasicDialogue.cs" id="Script"]
+[ext_resource type="PackedScene" path="res://addons/story_graph/runtime/Conversation.tscn" id="Session"]
+[ext_resource type="Script" path="res://addons/story_graph/core/CutsceneDefinition.cs" id="Definition"]
+[ext_resource type="Resource" path="res://content/Basic/Conversation.tres" id="Graph"]
+[sub_resource type="Resource" id="Conversation"]
+script = ExtResource("Definition")
+Id = "basic.visit"
+AllowCancel = true
+Graph = ExtResource("Graph")
+Outcomes = PackedStringArray("done")
+[node name="BasicDialogue" type="Control" node_paths=PackedStringArray("Session", "TalkButton", "InventoryLabel")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("Script")
+Session = NodePath("StorySession")
+Conversation = SubResource("Conversation")
+TalkButton = NodePath("Layout/Talk")
+InventoryLabel = NodePath("Layout/Inventory")
+[node name="Layout" type="VBoxContainer" parent="."]
+offset_left = 36.0
+offset_top = 28.0
+offset_right = 980.0
+offset_bottom = 360.0
+theme_override_constants/separation = 16
+[node name="Title" type="Label" parent="Layout"]
+text = "BASIC DIALOGUE"
+theme_override_font_sizes/font_size = 32
+[node name="Explanation" type="Label" parent="Layout"]
+text = "Talk, receive a keepsake, then cancel and talk again. You keep one keepsake.
+This example has no disk save. Interrupted conversations restart from entry."
+[node name="Inventory" type="Label" parent="Layout"]
+text = "Keepsakes: 0"
+[node name="Talk" type="Button" parent="Layout"]
+custom_minimum_size = Vector2(0,42)
+text = "Talk to the keeper"
+[node name="Cancel" type="Button" parent="Layout"]
+custom_minimum_size = Vector2(0,42)
+text = "Cancel conversation"
+[node name="Back" type="Button" parent="Layout"]
+custom_minimum_size = Vector2(0,42)
+text = "Back to samples"
+[node name="StorySession" parent="." node_paths=PackedStringArray("Scope") instance=ExtResource("Session")]
+Scope = NodePath("..")
+CommandProviders = Array[NodePath]([NodePath("..")])

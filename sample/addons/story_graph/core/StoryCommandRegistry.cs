@@ -13,7 +13,7 @@ public static class StoryCommandRegistry
     public sealed record Signature(Type Provider,MethodInfo Method,bool Query,bool Listed,string Help="",string Preview="")
     {
         public ParameterInfo[] AllParameters {get;}=Method.GetParameters();
-        public ParameterInfo[] Arguments {get;}=Method.GetParameters().Where(p=>p.ParameterType!=typeof(CancellationToken)).ToArray();
+        public ParameterInfo[] Arguments {get;}=Method.GetParameters().Where(p=>p.ParameterType!=typeof(CancellationToken)&&p.ParameterType!=typeof(StoryInvocationContext)).ToArray();
     }
     static readonly Lazy<IReadOnlyDictionary<string,Signature>> CachedCommands=new(Build);
     static readonly Lazy<Task> Preparation=new(()=>Task.Run(()=>{
@@ -104,7 +104,7 @@ public static class StoryCommandRegistry
         }
         return errors;
     }
-    public static async Task<object?> Invoke(StoryCall call,IEnumerable<GodotObject> providers,CancellationToken cancellation=default)
+    public static async Task<object?> Invoke(StoryCall call,IEnumerable<GodotObject> providers,CancellationToken cancellation=default,StoryInvocationContext? context=null)
     {
         cancellation.ThrowIfCancellationRequested();
         var errors=Errors(call);
@@ -118,7 +118,7 @@ public static class StoryCommandRegistry
         }
         var values=new object[signature.AllParameters.Length];int argument=0;
         for(int i=0;i<values.Length;i++)
-            values[i]=signature.AllParameters[i].ParameterType==typeof(CancellationToken)?cancellation:ConvertArgument(call.Arguments[argument++],signature.AllParameters[i].ParameterType);
+            values[i]=signature.AllParameters[i].ParameterType==typeof(CancellationToken)?cancellation:signature.AllParameters[i].ParameterType==typeof(StoryInvocationContext)?context??throw new InvalidOperationException("Host invocation context is required."):ConvertArgument(call.Arguments[argument++],signature.AllParameters[i].ParameterType);
         object? result;
         try{result=signature.Method.Invoke(target,values);}
         catch(TargetInvocationException error){throw error.InnerException??error;}
@@ -129,11 +129,11 @@ public static class StoryCommandRegistry
         }
         return result;
     }
-    public static object? Evaluate(StoryCall call,IEnumerable<GodotObject> providers)
+    public static object? Evaluate(StoryCall call,IEnumerable<GodotObject> providers,StoryInvocationContext? context=null)
     {
         if(string.IsNullOrWhiteSpace(call.CommandId)||!Commands.TryGetValue(call.CommandId,out var signature)||!signature.Query)
             throw new InvalidOperationException("Only a registered read-only query may be evaluated as a condition/text value.");
-        var task=Invoke(call,providers);
+        var task=Invoke(call,providers,context:context);
         if(!task.IsCompleted)throw new InvalidOperationException("Queries must complete synchronously.");
         return task.GetAwaiter().GetResult();
     }

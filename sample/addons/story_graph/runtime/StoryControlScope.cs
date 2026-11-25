@@ -17,9 +17,9 @@ public partial class StoryControlScope : StorySessionComponent
     sealed class Lease {public int Count;public bool Before;}
     static readonly ConditionalWeakTable<Node,Lease> Leases=new();
     readonly HashSet<Node> _held=new(ReferenceEqualityComparer.Instance);
-    protected override void ConnectSession(){Host.Began+=Acquire;Host.Released+=Release;}
+    protected override void ConnectSession(){Host.Presented+=Acquire;Host.ActionBeginning+=Release;Host.Released+=Release;}
     void Hold(Node node){if(!IsInstanceValid(node)||node is not IStoryControlTarget control||!_held.Add(node))return;var lease=Leases.GetOrCreateValue(node);if(lease.Count++==0){lease.Before=control.StoryControlsEnabled;control.StoryControlsEnabled=false;}}
     void Acquire(){Release();foreach(var target in Targets)Hold(target);foreach(var source in Sources){if(!IsInstanceValid(source))continue;if(source is not IStoryControlSource controls)throw new InvalidOperationException("Control sources must implement IStoryControlSource.");foreach(var target in controls.StoryControlTargets)Hold(target);}}
     void Release(){foreach(var node in _held)if(Leases.TryGetValue(node,out var lease)&&--lease.Count==0){if(IsInstanceValid(node)&&node is IStoryControlTarget control)control.StoryControlsEnabled=lease.Before;Leases.Remove(node);}_held.Clear();}
-    protected override void DisconnectSession(){Host.Began-=Acquire;Host.Released-=Release;Release();}
+    protected override void DisconnectSession(){Host.Presented-=Acquire;Host.ActionBeginning-=Release;Host.Released-=Release;Release();}
 }

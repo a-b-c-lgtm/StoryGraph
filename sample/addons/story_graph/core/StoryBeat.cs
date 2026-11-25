@@ -16,7 +16,8 @@ public partial class StoryBeat : Resource
     [Export] public StoryPredicate? Predicate {get;set;}
     [Export] public Godot.Collections.Array<StoryTextToken> TextTokens {get;set;}=new();
     [Export] public Godot.Collections.Array<StoryAction> Actions {get;set;}=new();
-    /// <summary>Runs in the caller’s scene and transaction; Finish outcomes become return ports.</summary>
+    /// <summary>Shares the caller’s execution and context; Finish outcomes become return ports.
+    /// Completed operation segments survive later cancellation.</summary>
     [Export] public StoryGraph? CalledGraph {get;set;}
     [Export] public Godot.Collections.Array<StoryInputValue> InputValues {get;set;}=new();
     public string[] ReturnOutcomes=>CalledGraph?.Beats.Where(b=>b?.Kind==BeatKind.Finish).Select(b=>b.Outcome).Distinct().OrderBy(s=>s,System.StringComparer.Ordinal).ToArray()??System.Array.Empty<string>();

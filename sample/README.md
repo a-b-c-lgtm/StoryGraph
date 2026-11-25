@@ -1,17 +1,51 @@
-# Signal House — Story Graph sample
+# StoryGraph: basic dialogue and durable quest
 
-This directory is a complete, independent Godot 4.7.2 **.NET** project. It can be copied anywhere; it needs no files from its parent directory or another game.
+This is one independent Godot 4.7.2 **.NET** project with two playable examples.
+Copy this directory anywhere; it needs no parent SDK directory or other game.
 
-1. Import **project.godot** in the Godot .NET Project Manager.
-2. Open the project, press **Build**, then press **F5**.
-3. Click **Talk to the keeper**. Choose to light the beacon or leave it dark. Talk again to see how committed facts change the conversation. Use **Portrait layout** between conversations to switch between two scene-authored views. Use **Appearance** even during dialogue to register/remove a generated portrait and name override; the authored character defaults remain unchanged.
+1. Import `project.godot` with Godot **.NET**.
+2. Build the C# project, then press **F5**.
+3. Choose **Basic dialogue** or **Durable quest** from the launch menu.
 
-To inspect the authored flow, open `scenes/SignalHouse.tscn`, select **TalkToKeeper**, then click **Open conversation in Story Graph** in the Inspector. The nested **Activate beacon** beat calls a second graph in the same scene and transaction. Rehearsal lets you choose both condition branches and describes external effects without executing them.
+The generated addon is already installed and enabled. You can also build with
+`dotnet build SignalHouse.csproj` from this directory.
 
-- `content/SignalHouse/`: all sample graphs, canonical facts, character/portrait and beacon reference.
-- `scenes/`: native scene layout, trigger, bindings and dialogue instance.
-- `scripts/`: the sample's interaction and status adapter.
-- `addons/story_graph/`: an installed copy of the reusable addon, already enabled in Project Settings. This contains no sample assets.
-- `tests/`: independent runtime and editor regression tests.
+| | [Basic dialogue](BASIC.md) | [Durable quest](DURABLE.md) |
+| --- | --- | --- |
+| Scene | `scenes/BasicDialogue.tscn` | `scenes/DurableQuest.tscn` |
+| Integration | Session, authored graph, one command provider | Headless runner, reference host, file store, world service, UI |
+| Interrupted dialogue | Restarts at graph entry | Resumes the saved request and acknowledgements |
+| Inventory | In-memory, idempotent named reward | Reward and operation receipt stored together on disk |
+| Default save backend | None | Consumer example in `examples/DurableQuestStore.cs` |
+| Participants | Local player | Two local buttons representing authenticated player connections |
+| Intended use | Dialogues/cutscenes whose replay is acceptable | Quests requiring recovery at a saved continuation |
 
-C# can also be built with `dotnet build SignalHouse.csproj`. Automated tests use `res://tests/Regression.tscn` with the `--sdk-test` user argument; the normal F5 entry point is `res://scenes/SignalHouse.tscn`.
+Start with [the basic walkthrough](BASIC.md), then read [what durability adds](DURABLE.md).
+Both use the same checkpoint-capable StoryGraph execution engine. The basic
+example does not implement persistent checkpoint storage. StoryGraph does not
+silently supply a file/database backend. Saving inventory alone does not save a
+dialogue cursor, timer, operation identity, or multiplayer acknowledgement.
+
+The two-player controls are a local demonstration, not a network implementation.
+A real server supplies authentication, transport, authoritative world rules and
+storage appropriate to its deployment.
+
+## Additional presentation fixture
+
+`scenes/SignalHouse.tscn` remains available for advanced presentation/authoring
+regressions: nested graph calls, beacon facts, alternative dialogue layouts and
+runtime portrait overrides. Its facts are in memory, not saved across process
+restarts. Nested calls share execution/context; completed segments survive later
+cancellation. The launch menu directs onboarding to the two examples above.
+
+## Verification
+
+From the SDK root, run `python3 tools/verify.py --godot /path/to/Godot`.
+It copies this entire project outside the SDK, builds Debug/ExportRelease,
+verifies both playable scenes, and runs the durable sample's real store and graph
+in three separate processes: save a partial acknowledgement, interrupt after a
+reward is persisted, and recover without a duplicate reward. Runtime/editor and
+clean-shutdown checks remain enabled.
+
+Within a copied sample, the regression scene is `res://tests/Regression.tscn`
+with `-- --sdk-test`; normal F5 launches `res://scenes/Samples.tscn`.

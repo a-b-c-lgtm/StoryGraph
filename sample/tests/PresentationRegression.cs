@@ -58,6 +58,10 @@ public static class PresentationRegression
         var run=prefab.Run(new(){Graph=flow,Outcomes=new[]{"done"},AllowCancel=true});
         check(prefab.View!.Portrait==prefab.View.GetNode<TextureRect>("Margin/Rows/Content/Portrait")&&prefab.View.Portrait!.GetIndex()==1,"An assigned conversation scene controls portrait placement");
         check(prefab.View.SpeakerName==defaults.DisplayName,"The default conversation prefab runs with a replacement view scene");prefab.Cancel();check(!await run,"The reusable conversation prefab preserves cancellation");
+        // Native scene teardown can disconnect these delegates before _ExitTree.
+        foreach(var connection in view.ContinueButton!.GetSignalConnectionList(BaseButton.SignalName.Pressed))view.ContinueButton.Disconnect(BaseButton.SignalName.Pressed,connection["callable"].AsCallable());
+        foreach(var connection in view.GetSignalConnectionList(CanvasItem.SignalName.VisibilityChanged))view.Disconnect(CanvasItem.SignalName.VisibilityChanged,connection["callable"].AsCallable());
         view.QueueFree();prefab.QueueFree();await host.ToSignal(host.GetTree(),SceneTree.SignalName.ProcessFrame);
+        check(!GodotObject.IsInstanceValid(view),"Dialogue teardown tolerates signals already disconnected by native scene cleanup");
     }
 }

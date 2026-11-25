@@ -12,20 +12,28 @@ public partial class PackageRegression : Node
 {
     int _checks;void Check(bool ok,string message){if(!ok)throw new Exception(message);_checks++;GD.Print("PASS · "+message);}
     async Task Frame()=>await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
-    public override void _Ready(){if(OS.GetCmdlineUserArgs().Contains("--sdk-test"))Callable.From(Run).CallDeferred();}
+    public override void _Ready(){if(OS.GetCmdlineUserArgs().Contains("--sdk-test")||OS.GetCmdlineUserArgs().Contains("--sdk-durable-process")||OS.GetCmdlineUserArgs().Contains("--sample-recovery"))Callable.From(Run).CallDeferred();}
     async void Run(){try{
+        if(PlayableSamplesRegression.ProcessStage(OS.GetCmdlineUserArgs())){GetTree().Quit();return;}
+        if(DurableProcessRegression.Run(OS.GetCmdlineUserArgs())){GetTree().Quit();return;}
         if(Engine.IsEditorHint()){
 #if TOOLS
             await Editor();
 #endif
         }else await Runtime();
-        GD.Print($"STORY GRAPH SDK PASSED · {_checks} checks");GetTree().Quit();
+        Callable.From(Finish).CallDeferred();
     }catch(Exception e){GD.PushError(e.ToString());GetTree().Quit(1);}}
+    // Let async fixture locals and queued scene teardown unwind before collecting native wrappers.
+    void Finish(){GC.Collect();GC.WaitForPendingFinalizers();GC.Collect();GD.Print($"STORY GRAPH SDK PASSED · {_checks} checks");GetTree().Quit();}
     async Task Runtime(){
+        DurableRegression.Run(Check);
+        NotificationRegression.Run(Check);
+        ReferenceHostRegression.Run(Check);
         Check(Enum.GetNames<StoryAction.ActionKind>().OrderBy(x=>x).SequenceEqual(new[]{"CallCommand","SetFact","Wait"}),"Core action schema contains only graph-engine operations");
         Check(typeof(StorySceneReference).GetProperty("Kind")==null,"Binding identities do not contain application-specific categories");
         Check(typeof(StorySession).GetProperty("Images")==null&&typeof(StorySession).GetProperty("Screen")==null&&typeof(StorySession).GetProperty("BlockPointerInput")==null,"Hosts do not own image effects or modal UI policy");
         var bare=new StorySession();AddChild(bare);Check(bare.FindChild("UI",true,false)==null,"A headless graph host creates no canvas or input shield");bare.QueueFree();
+        await PlayableSamplesRegression.Run(this,Check);
         await PresentationRegression.Run(this,Check);
         await HostRegression.Run(this,Check);
         await ComponentRegression.Run(this,Check);
@@ -44,8 +52,8 @@ public partial class PackageRegression : Node
             await Frame();RenderingServer.ForceDraw();using var image=GetViewport().GetTexture().GetImage();image.SavePng("/private/tmp/story-graph-signal-house.png");
         }
         session.Advance(0);
-        for(int n=0;n<120&&session.Execution!.State!=StoryExecution.ExecutionState.Dialogue;n++)await Frame();
-        Check(beacon.Visible,"Nested graph invokes scene-bound command");Check(!session.State.Read(graph.Catalog.Facts[0]),"Child finish does not commit the parent transaction");
+        var dialogueDeadline=DateTime.UtcNow.AddSeconds(2);while(session.Execution!.State!=StoryExecution.ExecutionState.Dialogue&&DateTime.UtcNow<dialogueDeadline)await Frame();
+        Check(beacon.Visible,"Nested graph invokes scene-bound command");Check(session.State.Read(graph.Catalog.Facts[0]),"Child suspension commits its completed fact segment");
         session.Advance();Check(await run,"Root completion succeeds");Check(session.State.Read(graph.Catalog.Facts[0]),"Root finish commits the canonical fact");
         run=trigger.Run();Check(session.Execution!.Current.Text.StartsWith("The beacon is shining"),"Return visit uses committed facts");Check(session.Cancel(),"Cancelable story may be interrupted");Check(!await run&&session.State.Read(graph.Catalog.Facts[0]),"Cancellation preserves earlier committed state");
         var before=session.Bindings!.Entries[0].Target;session.Bindings.Entries[0].Target=this;Check(StorySceneValidation.Errors(graph,demo,session).Any(e=>e.Contains("out-of-scene")),"Foreign scene targets are rejected");session.Bindings.Entries[0].Target=before;
@@ -72,10 +80,10 @@ public partial class PackageRegression : Node
         var standalone=new StorySession{Scope=this};AddChild(standalone);var fact=new FactDefinition{Id="test.fact"};var catalog=new FactCatalog{Facts=new(){fact}};
         StoryGraph Linear(params StoryAction[] actions)=>new(){Title="transaction test",Catalog=catalog,FactAccess=new(){new(){Fact=fact,Access=FactBinding.Permission.ReadWrite}},Beats=new(){new(){Id="entry",Kind=StoryBeat.BeatKind.Entry},new(){Id="actions",Kind=StoryBeat.BeatKind.Actions,Actions=new(actions)},new(){Id="finish",Kind=StoryBeat.BeatKind.Finish}},Links=new(){new(){From="entry",To="actions"},new(){From="actions",To="finish"}}};
         var wait=Linear(new(){Kind=StoryAction.ActionKind.SetFact,Fact=fact},new(){Kind=StoryAction.ActionKind.Wait,Seconds=.1});
-        run=standalone.Run(new(){Graph=wait,AllowCancel=true,Outcomes=new[]{"done"}});Check(standalone.Active&&!standalone.State.Read(fact),"Pending changes are isolated");standalone.Cancel();Check(!await run&&!standalone.State.Read(fact),"Cancellation rolls back pending facts");await Frame();
+        run=standalone.Run(new(){Graph=wait,AllowCancel=true,Outcomes=new[]{"done"}});Check(standalone.Active&&standalone.State.Read(fact),"Suspension commits the preceding fact segment");standalone.Cancel();Check(!await run&&standalone.State.Read(fact),"Cancellation retains committed fact segments");await Frame();
         var services=new TestServices();AddChild(services);standalone.Services=services;standalone.CommandProviders.Add(standalone.GetPathTo(services));var item=new TestItem();var inventory=Linear(TestServices.Change(item,true,3));
         Check(await standalone.Run(new(){Graph=inventory,Outcomes=new[]{"done"}})&&services.CommittedCount==3,"Inventory is supplied by a transactional game service");
-        var cancelInventory=Linear(TestServices.Change(item,true,4),new(){Kind=StoryAction.ActionKind.Wait,Seconds=.1});run=standalone.Run(new(){Graph=cancelInventory,AllowCancel=true,Outcomes=new[]{"done"}});standalone.Cancel();Check(!await run&&services.CommittedCount==3,"Canceled inventory effects roll back through the service");await Frame();
+        var cancelInventory=Linear(TestServices.Change(item,true,4),new(){Kind=StoryAction.ActionKind.Wait,Seconds=.1});run=standalone.Run(new(){Graph=cancelInventory,AllowCancel=true,Outcomes=new[]{"done"}});standalone.Cancel();Check(!await run&&services.CommittedCount==7,"Cancellation retains completed inventory operations");await Frame();
         var once=new StoryTrigger{Session=standalone,Definition=new(){Id="once.test",Graph=Linear(),Outcomes=new[]{"done"}}};AddChild(once);Check(await once.Run()&&!await once.Run(),"Once-only startup uses stable committed IDs");
         var state=new StoryState{Catalog=catalog};state.Restore(standalone.State.Facts,standalone.State.Completed);Check(state.HasCompleted("once.test"),"Committed state can be saved and restored by the host");
         demo.QueueFree();standalone.QueueFree();services.QueueFree();once.QueueFree();await Frame();
@@ -97,7 +105,10 @@ public partial class PackageRegression : Node
         Check(panel.SceneInvocations.Count==2,"Standalone editor discovers the new sample and its nested graph");Check(panel.AllSceneErrors().Count==0,"Standalone authoring scene validates");
         Check(panel.Canvas.GetChildren().OfType<GraphNode>().Any(n=>n.GetNode<TextureRect>("Body/Speaker/Portrait").Texture==graph.Cast[0].Portrait&&n.GetNode<TextureRect>("Body/Speaker/Portrait").Visible),"Dialogue graph nodes display the authored character portrait");
         var hidden=GD.Load<PackedScene>("res://addons/story_graph/StoryGraphPanel.tscn").Instantiate<StoryGraphPanel>();hidden.Hide();AddChild(hidden);hidden.Open(graph);await Frame();
-        var connections=hidden.Canvas.GetConnectionList();using var ownedConnections=(Godot.Collections.Array)connections;Check(connections.Count==graph.Links.Count,"Connections are retained when the editor starts hidden");hidden.QueueFree();
+        var connections=hidden.Canvas.GetConnectionList();using var ownedConnections=(Godot.Collections.Array)connections;Check(connections.Count==graph.Links.Count,"Connections are retained when the editor starts hidden");
+        hidden.Play();hidden.Execution!.ChooseCondition(false);hidden.Execution.Advance();hidden.Execution.Advance(0);
+        string checkpoint=hidden.ExportRehearsalCheckpoint();long operation=hidden.Execution.OperationSequence;hidden.StopPreview();hidden.RestoreRehearsalCheckpoint(checkpoint);
+        Check(hidden.Execution!.CallDepth==1&&hidden.Execution.State==StoryExecution.ExecutionState.ExternalWait&&hidden.Execution.OperationSequence==operation,"Editor exports and restores a nested simulated wait with the same operation identity");hidden.StopPreview();hidden.QueueFree();
         var copy=GraphCopy.Of(graph);copy.Title="History probe";panel.Open(copy);int before=copy.Beats.Count;
         panel.AddBeat(StoryBeat.BeatKind.Relay);Check(copy.Beats.Count==before+1&&panel.Dirty,"Editing uses the independent graph history");panel.UndoEdit!();Check(copy.Beats.Count==before&&!panel.Dirty,"Undo restores the current graph");
         panel.Open(graph);panel.Open(copy);panel.RedoEdit!();Check(copy.Beats.Count==before+1,"Graph history survives switching conversations");panel.UndoEdit!();

@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="StoryGraph" format=3]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryGraph.cs" id="StoryGraph"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryBeat.cs" id="StoryBeat"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryLink.cs" id="StoryLink"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryAction.cs" id="StoryAction"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryCall.cs" id="StoryCall"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryArgument.cs" id="StoryArgument"]
+[ext_resource type="Script" path="res://addons/story_graph/core/FactCatalog.cs" id="FactCatalog"]
+[ext_resource type="Resource" path="res://content/SignalHouse/Keeper.tres" id="Keeper"]
+[sub_resource type="Resource" id="catalog"]
+script = ExtResource("FactCatalog")
+[sub_resource type="Resource" id="rewardCall"]
+script = ExtResource("StoryCall")
+CommandId = "Basic.CollectKeepsake"
+[sub_resource type="Resource" id="rewardAction"]
+script = ExtResource("StoryAction")
+Kind = 7
+Call = SubResource("rewardCall")
+[sub_resource type="Resource" id="entry"]
+script = ExtResource("StoryBeat")
+Id = "entry"
+Kind = 0
+EditorPosition = Vector2(0, 60)
+[sub_resource type="Resource" id="instructions"]
+script = ExtResource("StoryBeat")
+Id = "instructions"
+Kind = 1
+EditorPosition = Vector2(340, 60)
+Character = ExtResource("Keeper")
+Text = "Welcome! Continue and I will give you a keepsake."
+[sub_resource type="Resource" id="reward"]
+script = ExtResource("StoryBeat")
+Id = "reward"
+Kind = 4
+EditorPosition = Vector2(680, 60)
+Actions = Array[ExtResource("StoryAction")]([SubResource("rewardAction")])
+[sub_resource type="Resource" id="received"]
+script = ExtResource("StoryBeat")
+Id = "received"
+Kind = 1
+EditorPosition = Vector2(1020, 60)
+Character = ExtResource("Keeper")
+Text = "Keep this keepsake. Cancel now and talk again: you will still have exactly one."
+[sub_resource type="Resource" id="finish"]
+script = ExtResource("StoryBeat")
+Id = "finish"
+Kind = 5
+EditorPosition = Vector2(1360, 60)
+[sub_resource type="Resource" id="link0"]
+script = ExtResource("StoryLink")
+From = "entry"
+To = "instructions"
+[sub_resource type="Resource" id="link1"]
+script = ExtResource("StoryLink")
+From = "instructions"
+To = "reward"
+[sub_resource type="Resource" id="link2"]
+script = ExtResource("StoryLink")
+From = "reward"
+To = "received"
+[sub_resource type="Resource" id="link3"]
+script = ExtResource("StoryLink")
+From = "received"
+To = "finish"
+[resource]
+script = ExtResource("StoryGraph")
+Title = "Basic dialogue"
+Catalog = SubResource("catalog")
+Cast = Array[Resource]([ExtResource("Keeper")])
+Beats = Array[ExtResource("StoryBeat")]([SubResource("entry"), SubResource("instructions"), SubResource("reward"), SubResource("received"), SubResource("finish")])
+Links = Array[ExtResource("StoryLink")]([SubResource("link0"), SubResource("link1"), SubResource("link2"), SubResource("link3")])

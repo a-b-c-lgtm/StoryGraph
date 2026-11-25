@@ -10,13 +10,14 @@ config_version=5
 
 [application]
 
-config/name="Story Graph — Signal House Sample"
-run/main_scene="res://scenes/SignalHouse.tscn"
+config/name="Story Graph — Basic and Durable Samples"
+run/main_scene="res://scenes/Samples.tscn"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
 
 [display]
 
 window/size/viewport_height=720
+window/stretch/mode="canvas_items"
 
 [dotnet]
 

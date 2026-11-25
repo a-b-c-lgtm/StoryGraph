@@ -40,10 +40,10 @@ public partial class StorySession : Node,IStoryDialogueController
     [Export] public StoryBindings? Bindings {get;set;}
     /// <summary>
     /// Optional custom state transaction participant used by the built-in adapter. For example, a service
-    /// can snapshot currency in Begin, retain a reward in Commit, and restore it in Rollback on cancellation
+    /// can snapshot currency in Begin, retain a reward in Commit, and restore it in Rollback if that individual operation fails. Completed operation segments survive later cancellation
     /// or failure. The service implements that bookkeeping; StoryGraph cannot undo arbitrary effects.
     /// Leave empty if no extra transactional state is needed, or a custom adapter already handles it.
-    /// Custom adapters that override transaction hooks must explicitly invoke Services if they want it used.
+    /// Custom adapters that override ExecuteOperation must explicitly invoke Services if they want it used.
     /// Assigning this field does not register the service as a command provider; list it in CommandProviders
     /// as well if it exposes StoryCallable methods.
     /// </summary>
@@ -87,7 +87,7 @@ public partial class StorySession : Node,IStoryDialogueController
     public bool Active=>Runner?.Active==true;
     public bool IsBound=>EffectiveAdapter?.IsBound==true;
     public bool Faulted {get;private set;}
-    public bool InputBlocked=>!IsBound||Runner.Active||Runner.Starting||Faulted;
+    public bool InputBlocked=>!IsBound||Runner.Line!=null||Runner.Starting||Faulted;
     public bool CanAdvanceDialogue=>IsBound&&!Runner.Busy&&Runner.Line!=null&&Runner.Active;
     public bool HasDialogueFailure=>Faulted;
     public StorySpeakerPresentation ResolveSpeaker(StoryLine line)=>CharacterContext.Resolve(line.Speaker,line.Character);
@@ -97,6 +97,14 @@ public partial class StorySession : Node,IStoryDialogueController
     public void ClearDialogueFailure()=>ClearFailure();
     /// <summary>Committed or externally changed state; adapters notify after load, rollback or typed writes.</summary>
     public event Action? StateChanged;
+    public event Action<StoryDurableChange>? DurableChanged;
+    public event Action<Exception>? DurableNotificationFailed;
+    public Exception? LastDurableNotificationError=>Runner?.DurableExecution?.LastNotificationError;
+    public StoryDurableInfo DurableInfo=>Runner?.DurableExecution?.DurableInfo??default;
+    internal void NotifyDurableChanged(StoryDurableChange change){
+        if(DurableChanged is {} subscribers)foreach(Action<StoryDurableChange> observer in subscribers.GetInvocationList())try{observer(change);}catch(Exception error){Runner.DurableExecution!.ReportNotificationFailure(error);}
+    }
+    internal void NotifyDurableNotificationFailed(Exception error){if(DurableNotificationFailed is {} subscribers)foreach(Action<Exception> observer in subscribers.GetInvocationList())try{observer(error);}catch(Exception){/* Observer diagnostics cannot affect execution. */}}
     public void NotifyStateChanged()=>StateChanged?.Invoke();
     readonly Dictionary<StoryCondition,Func<bool>> _conditions=new();
     public bool Matches(StoryCondition? condition){if(condition==null)return true;if(!_conditions.TryGetValue(condition,out var match)){match=condition.Compile(ReadFact,call=>StoryCommandRegistry.Evaluate(call,CollectProviders()));EffectiveAdapter.PrepareCondition(condition);_conditions[condition]=match;}return match();}
@@ -138,6 +146,7 @@ public partial class StorySession : Node,IStoryDialogueController
     public bool HasCompleted(string id)=>IsBound&&EffectiveAdapter.HasCompleted(id);
     /// <summary>Resolve scene references and append adapter providers for one graph execution.</summary>
     public List<GodotObject> CollectProviders(){var providers=new List<GodotObject>();foreach(var path in CommandProviders){var node=GetNode(path);if(node is IStoryProviderSource source)source.CollectStoryProviders(providers);else providers.Add(node);}EffectiveAdapter.AddProviders(providers);return providers;}
+    public void CaptureCheckpointState()=>Capture();
     void Capture(){EffectiveAdapter.Capture();Capturing?.Invoke();}
     List<Func<Func<System.Threading.CancellationToken,Task>>>? _afterCommit;
     /// <summary>Register a factory that detaches one root's deferred work immediately after commit,
@@ -146,14 +155,14 @@ public partial class StorySession : Node,IStoryDialogueController
     internal Func<System.Threading.CancellationToken,Task>[] CaptureAfterCommit(){if(_afterCommit==null||_afterCommit.Count==0)return Array.Empty<Func<System.Threading.CancellationToken,Task>>();var work=new Func<System.Threading.CancellationToken,Task>[_afterCommit.Count];for(int i=0;i<work.Length;i++)work[i]=_afterCommit[i]();return work;}
     internal async Task AfterCommit(Func<System.Threading.CancellationToken,Task>[] work,System.Threading.CancellationToken cancellation){await EffectiveAdapter.AfterCommit(cancellation);foreach(var handler in work)await handler(cancellation);}
     sealed class HandlerSubscription : IDisposable {Action? _remove;public HandlerSubscription(Action remove)=>_remove=remove;public void Dispose(){_remove?.Invoke();_remove=null;}}
-    public async Task<bool> Start(CutsceneDefinition definition,object? caller=null){if(InputBlocked)return false;Runner.AttachChoices=true;CompletionId=definition.Id;var actions=CollectProviders();return await Runner.Start(definition,actions,caller);}
-    public Task<bool> StartStaged(CutsceneDefinition definition,object? caller=null){if(InputBlocked)return Task.FromResult(false);Runner.AttachChoices=true;CompletionId=definition.Id;return Runner.StartStaged(definition,CollectProviders,caller);}
+    public async Task<bool> Start(CutsceneDefinition definition,object? caller=null){if(Active||InputBlocked)return false;Runner.AttachChoices=true;CompletionId=definition.Id;var actions=CollectProviders();return await Runner.Start(definition,actions,caller);}
+    public Task<bool> StartStaged(CutsceneDefinition definition,object? caller=null){if(Active||InputBlocked)return Task.FromResult(false);Runner.AttachChoices=true;CompletionId=definition.Id;return Runner.StartStaged(definition,CollectProviders,caller);}
     public Task<bool> Run(CutsceneDefinition definition,string completedId="")=>RunCore(definition,completedId,false,null,false);
     /// <summary>Await the whole story while spreading first-use preparation over frames. No gameplay work
     /// occurs during preparation; cancel/teardown resolves false through the same host lifecycle.</summary>
     public Task<bool> RunStaged(CutsceneDefinition definition,string completedId="",object? caller=null)=>RunCore(definition,completedId,true,caller,true);
     Task<bool> RunCore(CutsceneDefinition definition,string completedId,bool staged,object? caller,bool attachChoices){
-        if(InputBlocked)throw new InvalidOperationException("A story is already running or this host is unavailable.");
+        if(Active||InputBlocked)throw new InvalidOperationException("A story is already running or this host is unavailable.");
         var graph=definition.Graph??throw new InvalidOperationException("Assign a graph.");var errors=staged?new List<string>():GraphValidator.Errors(graph);if(!staged&&errors.Count==0)errors.AddRange(ValidateBindings(graph,Scope??StorySceneValidation.ScopeFor(this)));if(errors.Count>0)throw new InvalidOperationException(string.Join("\n",errors));
         CompletionId=completedId;Runner.AttachChoices=attachChoices;EnsureView();_result=new();var result=_result.Task;
         var effective=definition;
@@ -174,7 +183,7 @@ public partial class StorySession : Node,IStoryDialogueController
     void Release(){View?.Hide();EffectiveAdapter.Release();Released?.Invoke();}
     void Complete(CutsceneDefinition definition,string outcome){EffectiveAdapter.Completed();Release();_result?.TrySetResult(true);Completed?.Invoke();Finished?.Invoke(outcome);}
     void CancelCompleted(){EffectiveAdapter.Cancelled();Release();_result?.TrySetResult(false);if(!_leaving)Cancelled?.Invoke();}
-    void Failure(string message){Faulted=true;EffectiveAdapter.Failed();View?.ShowError(message);_result?.TrySetResult(false);Failed?.Invoke(message);}
+    void Failure(string message){Faulted=true;EffectiveAdapter.Failed();View?.ShowError(message);Presented?.Invoke();_result?.TrySetResult(false);Failed?.Invoke(message);}
     public void ClearFailure(){if(!Faulted)return;Faulted=false;Release();Cancelled?.Invoke();}
     public bool CancelIfAllowed(){if(!Runner.Active||Runner.Definition?.AllowCancel!=true)return false;Runner.Cancel();return true;}
     public override string[] _GetConfigurationWarnings()=>Array.Empty<string>();

@@ -11,7 +11,7 @@ public sealed class PreviewStoryEffects : IStoryEffects
     public readonly Queue<string> Calls=new();
     public void Call(StoryAction action){if(Calls.Count>=512)Calls.Dequeue();Calls.Enqueue(action.Describe());}
 }
-public sealed class StoryExecution
+public sealed partial class StoryExecution
 {
     public enum ExecutionState {Dialogue,Choice,ExternalWait,Finished,Faulted,Stopped,Condition}
     sealed class Frame {
@@ -45,6 +45,7 @@ public sealed class StoryExecution
     readonly Dictionary<string,FactDefinition> _catalog;
     readonly Dictionary<string,bool> _values=new(),_before=new();
     readonly Queue<string> _trace=new();int _action;long _sequence;
+    public long OperationSequence {get;private set;}
     public ExecutionState State {get;private set;}=ExecutionState.Stopped;
     public StoryBeat Current {get;private set;}=null!;
     public StoryAction? PendingAction {get;private set;}
@@ -60,7 +61,7 @@ public sealed class StoryExecution
         var errors=GraphValidator.Errors(graph);if(errors.Count>0)throw new InvalidOperationException(string.Join("\n",errors));
         var arguments=(inputs??System.Array.Empty<StoryInputValue>()).ToArray();var inputErrors=StoryInputs.Errors(graph,arguments);if(inputErrors.Count>0)throw new InvalidOperationException(string.Join("\n",inputErrors));
         // Keep execution detached from editor edits and from authoritative persistent state.
-        var snapshot=GraphCopy.ForExecution(graph);foreach(var member in StoryGraphCalls.Graphs(snapshot))_frames.Add(member,new(member));
+        var snapshot=GraphCopy.ForExecution(graph);var originals=StoryGraphCalls.Graphs(graph).ToArray();var copies=StoryGraphCalls.Graphs(snapshot).ToArray();for(int i=0;i<copies.Length;i++){_frames.Add(copies[i],new(copies[i]));_sources.Add(copies[i],originals[i]);}
         _frame=_frames[snapshot];_effects=effects;_pauseAtConditions=pauseAtConditions;_readState=readState;_writeState=writeState;_query=query;
         _inputs=StoryInputs.Bind(_graph,arguments,ResolveArgument);
         _catalog=_graph.Catalog.Facts.ToDictionary(f=>f.Id);
@@ -81,7 +82,7 @@ public sealed class StoryExecution
     }
     public bool Read(FactDefinition fact){Require(fact,false);return _readState?.Invoke(fact)??_values[fact.Id];}
     void Write(FactDefinition fact,bool value){Require(fact,true);bool old=Read(fact);_values[fact.Id]=value;_writeState?.Invoke(fact,value);Log($"FACT {fact.Title}: {old} → {value} (pending)");}
-    public void Start(){if(_started||State!=ExecutionState.Stopped)throw new InvalidOperationException("Restart with a new execution session.");_started=true;foreach(var pair in _values)_before[pair.Key]=pair.Value;Current=_frame.Entry;Log(IsPreview?"START · sandbox values only":"START · live transaction");Pump();}
+    public void Start(){if(_started||State!=ExecutionState.Stopped)throw new InvalidOperationException("Restart with a new execution session.");_started=true;foreach(var pair in _values)_before[pair.Key]=pair.Value;Current=_frame.Entry;Log(IsPreview?"START · sandbox values only":"START · execution");Pump();}
     // Resolve only side-effect-free routing while preparing a dialogue's response buttons.
     public StoryBeat? FollowingChoice {
         get {
@@ -123,7 +124,7 @@ public sealed class StoryExecution
                 case StoryBeat.BeatKind.Actions:
                     while(_action<Current.Actions.Count){var action=Current.Actions[_action++];if(action.Kind==StoryAction.ActionKind.SetFact){Write(action.Fact!,action.Value);continue;}
                         if(action.Kind==StoryAction.ActionKind.CallCommand&&action.Call!=null)action=new(){Kind=action.Kind,Call=ResolveCall(action.Call),AwaitCompletion=action.AwaitCompletion,Seconds=action.Seconds};
-                        _effects.Call(action);Log((IsPreview?"WOULD CALL · ":"CALL · ")+action.Describe());
+                        OperationSequence++;_effects.Call(action);Log((IsPreview?"WOULD CALL · ":"CALL · ")+action.Describe());
                         if(action.AwaitCompletion){PendingAction=action;State=ExecutionState.ExternalWait;Log(IsPreview?"WAIT · explicitly simulate completion to continue":"WAIT · real action completion");return;}
                     }Next(0);continue;
                 case StoryBeat.BeatKind.CallGraph:
@@ -132,12 +133,12 @@ public sealed class StoryExecution
                     var childInputs=StoryInputs.Bind(Current.CalledGraph!,Current.InputValues,ResolveArgument);_stack.Add((_frame,Current,_inputs));_inputs=childInputs;_frame=_frames[Current.CalledGraph!];Current=_frame.Entry;_action=0;continue;
                 case StoryBeat.BeatKind.Finish:
                     if(_stack.Count>0){
-                        string returned=Current.Outcome;Log("RETURN · "+returned+" (transaction remains pending)");
+                        string returned=Current.Outcome;Log("RETURN · "+returned+" (caller continues)");
                         var caller=_stack[^1];_stack.RemoveAt(_stack.Count-1);_frame=caller.Frame;_inputs=caller.Inputs;Current=caller.Call;
                         if(!_frame.Returns.TryGetValue((Current.Id,returned),out int port))throw new InvalidOperationException("Unmapped graph return outcome: "+returned);
                         Next(port);continue;
                     }
-                    Outcome=Current.Outcome;State=ExecutionState.Finished;Log((IsPreview?"COMMIT SANDBOX · ":"READY TO COMMIT · ")+"outcome="+Outcome);return;
+                    Outcome=Current.Outcome;State=ExecutionState.Finished;Log((IsPreview?"COMMIT SANDBOX · ":"READY TO CHECKPOINT · ")+"outcome="+Outcome);return;
             }
         }throw new InvalidOperationException("Automatic cycle exceeded 256 steps. Add a dialogue/wait or repair the loop.");}
         catch(Exception error){Error=error.Message;Restore();State=ExecutionState.Faulted;Log("ERROR / ROLLBACK · "+Error);}

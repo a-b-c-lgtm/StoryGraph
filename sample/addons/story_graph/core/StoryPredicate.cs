@@ -14,7 +14,9 @@ public partial class StoryPredicate : Resource
     [Export] public double Number {get;set;}
     [Export] public bool PreviewBoolean {get;set;}
     [Export] public double PreviewNumber {get;set;}
-    [Export] public Godot.Collections.Array<StoryPredicate> Children {get;set;}=new();
+    Godot.Collections.Array<StoryPredicate>? _children;
+    // Avoid a typed self-array in generated script defaults: its element script retains this script.
+    [Export] public Godot.Collections.Array<StoryPredicate> Children {get=>_children??=new();set=>_children=value;}
     public string Describe()=>Describe(new System.Collections.Generic.HashSet<StoryPredicate>());
     string Describe(System.Collections.Generic.HashSet<StoryPredicate> seen){
         if(!seen.Add(this))return "<cyclic condition>";

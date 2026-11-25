@@ -6,7 +6,7 @@
 
 **Build branching conversations and story flows in the Godot editor.** Connect dialogue, choices, conditions, commands and reusable subgraphs; rehearse every branch without running gameplay effects.
 
-StoryGraph is an independent **Godot .NET source addon**, released under the **MIT license**. Use it in commercial or noncommercial games without publishing your game's source. Version **0.10.2** targets **Godot 4.7.2 .NET** and **.NET 8**. Godot's standard non-.NET build is not supported.
+StoryGraph is an independent **Godot .NET source addon**, released under the **MIT license**. Use it in commercial or noncommercial games without publishing your game's source. Version **0.11.0** targets **Godot 4.7.2 .NET** and **.NET 8**. Godot's standard non-.NET build is not supported.
 
 ![StoryGraph editor showing a branching story flow](docs/images/storygraph-editor.png)
 
@@ -16,29 +16,31 @@ StoryGraph is an independent **Godot .NET source addon**, released under the **M
 - **Reusable flows:** call another graph, pass typed inputs, and handle its declared outcomes.
 - **Scene-aware stories:** browse graphs used by the current scene, inspect their callers, drag resources into bindings, and validate references before play.
 - **Game commands:** expose annotated C# methods with typed arguments, asynchronous completion and cancellation. Select commands in the Inspector; no separate asset is needed for every call.
-- **Consistent state:** canonical facts with explicit read/write permissions, staged changes, cancellation rollback and post-commit hooks.
+- **Consistent state:** canonical facts with explicit read/write permissions, durable continuations, segment commits and resumable provider operations.
 - **Editor-owned presentation:** compose dialogue scenes with the supplied view and response controls, then arrange and theme native Godot controls.
 - **Safe authoring:** contextual undo for each graph, save-before-switch prompts, curved/elbow/straight connectors, reroutes and automatic layout.
+
+See [Durable execution and multiplayer hosts](DURABLE_EXECUTION.md) for persistence, participant policies, recovery and migration.
 
 ## Rehearse before running the game
 
 Choose either outcome at a conditional to test every route. Rehearsal describes external commands and waits instead of executing them. Test actual movement, animations and other game effects in the running scene.
 
-## Try the sample
+## Try the two samples
 
-The self-contained **Signal House** project demonstrates a keeper conversation, a persistent beacon fact, a nested graph, a command provider and a customizable dialogue scene. It has no dependency on another game.
+The self-contained [sample project](sample/README.md) opens a menu with two playable examples:
+
+- **[Basic dialogue](sample/BASIC.md):** a session, an authored graph and an idempotent game command. Interrupted conversations restart at entry. No checkpoint storage implementation is required; the example inventory is memory-only.
+- **[Durable quest](sample/DURABLE.md):** a shared offering quest using the reference host and an explicit file-backed store. Close and reopen to resume the same request, pending operation and participant acknowledgements without repeating its reward.
+
+The SDK supplies checkpoint/recovery machinery, **not a default persistent save backend**. Your existing save system can own persistence; resuming a quest requires saving its continuation and safe effect receipts as well as inventory. Both examples use the same execution engine.
 
 1. Open `sample/project.godot` with **Godot .NET**.
-2. Build the C# project using Godot's build button, or run `dotnet build sample/SignalHouse.csproj`.
-3. Press **F5**, talk to the keeper, and choose whether to light the beacon. Talk again to see how the conversation changes.
-4. Open `scenes/SignalHouse.tscn`, select **TalkToKeeper**, and use **Open conversation in Story Graph** to edit its flow.
+2. Build using Godot's build button, or run `dotnet build SignalHouse.csproj` from `sample/`.
+3. Press **F5** and choose **Basic dialogue** or **Durable quest**. Each scene can also run directly with F6.
+4. Open `content/Basic/Conversation.tres` or `content/Durable/Quest.tres` in Story Graph to inspect the authored sequence.
 
-The sample already contains a generated installation of the addon. No build or install step is required before importing it; C# compilation is required before running it. To work from a fresh canonical build:
-
-```sh
-python3 tools/package.py install sample
-dotnet build sample/SignalHouse.csproj
-```
+The sample includes a generated addon installation and has no dependency on another game. To refresh it from canonical source, run `python3 tools/package.py install sample` before building. See the [sample comparison and walkthroughs](sample/README.md) for the complete code path and restart behavior.
 
 ## Install in your game
 

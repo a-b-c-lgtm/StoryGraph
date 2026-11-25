@@ -50,7 +50,7 @@ public partial class StoryRunner : Node
                 if(errors.Count>0)throw new InvalidOperationException(string.Join("\n",errors));
             }
             if(staged){await PreparationFrame();if(!Current())return false;}
-            PreparingSave?.Invoke();_adapter.Begin(definition);
+            PreparingSave?.Invoke();
             if(staged){await PreparationFrame();if(!Current())return false;}
             Definition=definition;Caller=caller;_active=true;_faulted=false;_starting=false;
             var context=new System.Collections.Generic.List<GodotObject>(actions);
@@ -72,10 +72,12 @@ public partial class StoryRunner : Node
     }
     public void Abort(string message)
     {
+        DurableExecution?.CheckNotificationAccess();
         _faulted = true; Cancel(); Failed?.Invoke(message);
     }
     public void Cancel()
     {
+        DurableExecution?.CheckNotificationAccess();
         bool wasActive=Active||_starting;_starting=false;_startGeneration++;
         _active = false;
         CancelGraph();

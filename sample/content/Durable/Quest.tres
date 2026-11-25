@@ -1,0 +1,111 @@
+[gd_resource type="Resource" script_class="StoryGraph" format=3]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryGraph.cs" id="StoryGraph"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryBeat.cs" id="StoryBeat"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryLink.cs" id="StoryLink"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryAction.cs" id="StoryAction"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryCall.cs" id="StoryCall"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryArgument.cs" id="StoryArgument"]
+[ext_resource type="Script" path="res://addons/story_graph/core/FactCatalog.cs" id="FactCatalog"]
+[ext_resource type="Resource" path="res://content/SignalHouse/Keeper.tres" id="Keeper"]
+[ext_resource type="Script" path="res://addons/story_graph/core/FactDefinition.cs" id="Fact"]
+[ext_resource type="Script" path="res://addons/story_graph/core/FactBinding.cs" id="Access"]
+[sub_resource type="Resource" id="rewarded"]
+script = ExtResource("Fact")
+Id = "quest.rewarded"
+Title = "Quest reward committed"
+[sub_resource type="Resource" id="access"]
+script = ExtResource("Access")
+Fact = SubResource("rewarded")
+Access = 1
+[sub_resource type="Resource" id="setRewarded"]
+script = ExtResource("StoryAction")
+Kind = 0
+Fact = SubResource("rewarded")
+Value = true
+[sub_resource type="Resource" id="catalog"]
+script = ExtResource("FactCatalog")
+Facts = Array[ExtResource("Fact")]([SubResource("rewarded")])
+[sub_resource type="Resource" id="signal"]
+script = ExtResource("StoryArgument")
+Parameter = "signal"
+Kind = 0
+Text = "offering"
+[sub_resource type="Resource" id="waitCall"]
+script = ExtResource("StoryCall")
+CommandId = "Sample.AwaitSignal"
+Arguments = Array[ExtResource("StoryArgument")]([SubResource("signal")])
+[sub_resource type="Resource" id="waitAction"]
+script = ExtResource("StoryAction")
+Kind = 7
+Call = SubResource("waitCall")
+[sub_resource type="Resource" id="rewardCall"]
+script = ExtResource("StoryCall")
+CommandId = "Sample.GrantReward"
+[sub_resource type="Resource" id="rewardAction"]
+script = ExtResource("StoryAction")
+Kind = 7
+Call = SubResource("rewardCall")
+[sub_resource type="Resource" id="entry"]
+script = ExtResource("StoryBeat")
+Id = "entry"
+Kind = 0
+EditorPosition = Vector2(0, 60)
+[sub_resource type="Resource" id="instructions"]
+script = ExtResource("StoryBeat")
+Id = "instructions"
+Kind = 1
+EditorPosition = Vector2(340, 60)
+Character = ExtResource("Keeper")
+Text = "Both herders must acknowledge this request. Then place an offering."
+[sub_resource type="Resource" id="offering"]
+script = ExtResource("StoryBeat")
+Id = "offering"
+Kind = 4
+EditorPosition = Vector2(680, 60)
+Actions = Array[ExtResource("StoryAction")]([SubResource("waitAction")])
+[sub_resource type="Resource" id="reward"]
+script = ExtResource("StoryBeat")
+Id = "reward"
+Kind = 4
+EditorPosition = Vector2(1020, 60)
+Actions = Array[ExtResource("StoryAction")]([SubResource("rewardAction"), SubResource("setRewarded")])
+[sub_resource type="Resource" id="received"]
+script = ExtResource("StoryBeat")
+Id = "received"
+Kind = 1
+EditorPosition = Vector2(1360, 60)
+Character = ExtResource("Keeper")
+Text = "The offering is accepted. Your shared reward is saved. Both herders must acknowledge to finish."
+[sub_resource type="Resource" id="finish"]
+script = ExtResource("StoryBeat")
+Id = "finish"
+Kind = 5
+EditorPosition = Vector2(1700, 60)
+[sub_resource type="Resource" id="link0"]
+script = ExtResource("StoryLink")
+From = "entry"
+To = "instructions"
+[sub_resource type="Resource" id="link1"]
+script = ExtResource("StoryLink")
+From = "instructions"
+To = "offering"
+[sub_resource type="Resource" id="link2"]
+script = ExtResource("StoryLink")
+From = "offering"
+To = "reward"
+[sub_resource type="Resource" id="link3"]
+script = ExtResource("StoryLink")
+From = "reward"
+To = "received"
+[sub_resource type="Resource" id="link4"]
+script = ExtResource("StoryLink")
+From = "received"
+To = "finish"
+[resource]
+script = ExtResource("StoryGraph")
+Title = "A shared offering"
+Catalog = SubResource("catalog")
+FactAccess = Array[ExtResource("Access")]([SubResource("access")])
+Cast = Array[Resource]([ExtResource("Keeper")])
+Beats = Array[ExtResource("StoryBeat")]([SubResource("entry"), SubResource("instructions"), SubResource("offering"), SubResource("reward"), SubResource("received"), SubResource("finish")])
+Links = Array[ExtResource("StoryLink")]([SubResource("link0"), SubResource("link1"), SubResource("link2"), SubResource("link3"), SubResource("link4")])

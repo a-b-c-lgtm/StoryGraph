@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """Check independence, build the addon alone, and test a clean isolated sample."""
-import argparse,json,platform,shutil,subprocess,sys,tempfile,time
+import argparse,json,platform,re,shutil,subprocess,sys,tempfile,time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from independence import check_sdk,errors
 ROOT=Path(__file__).resolve().parents[1]
 PROJECT=ROOT/'sample'
+
+def engine_diagnostics(output):
+    """Never suppress shutdown resources, leaked instances, or script errors."""
+    lines=re.sub(r'\x1b\[[0-9;]*m','',output).splitlines()
+    return [line for line in lines if line.startswith(('ERROR:','SCRIPT ERROR:','Leaked instance:','Resource still in use:')) or re.match(r'WARNING: \d+ ObjectDB instances? (?:was|were) leaked at exit',line)]
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -28,15 +33,19 @@ def main():
     ET.ElementTree(csproj).write(consumer/'StoryGraphBoundary.csproj',encoding='unicode')
     (consumer/'project.godot').write_text('config_version=5\n[application]\nconfig/name="Story Graph isolated addon build"\n[dotnet]\nproject/assembly_name="StoryGraphBoundary"\n')
     (out/'workspace.json').write_text(json.dumps({'source_project':str(source),'isolated_sample':str(project),'isolated_addon_consumer':str(consumer)},indent=2)+'\n')
-    godot=[args.godot,'--path',str(project),'--scene','res://tests/Regression.tscn']
+    godot=[args.godot,'--path',str(project),'--scene','res://tests/Regression.tscn','--verbose']
     if platform.system()=='Darwin':godot+=['-ApplePersistence','NO']
     commands=[
         ('boundary-tests',[sys.executable,str(ROOT/'tools/test_independence.py')],workspace),
+        ('verification-tests',[sys.executable,str(ROOT/'tools/test_verification.py')],workspace),
         ('addon-build-debug',['dotnet','build','StoryGraphBoundary.csproj','-v','minimal'],consumer),
         ('addon-build-release',['dotnet','build','StoryGraphBoundary.csproj','-c','ExportRelease','-v','minimal'],consumer),
         ('build-debug',['dotnet','build','SignalHouse.csproj','-v','minimal'],project),
         ('build-release',['dotnet','build','SignalHouse.csproj','-c','ExportRelease','-v','minimal'],project),
         ('import',godot+['--headless','--editor','--quit'],project),
+        ('shutdown', [args.godot,'--path',str(project),'--scene','res://tests/ShutdownRegression.tscn','--headless','--verbose'],project),
+        *[(f'durable-{stage}',godot+['--headless','--','--sdk-durable-process',stage,str(out/'durable-checkpoint.json')],project) for stage in ('write','crash','restore')],
+        *[(f'sample-{stage}',godot+['--headless','--','--sample-recovery',stage,str(out/'playable-quest.json')],project) for stage in ('write','effect','restore')],
         ('runtime',godot+['--headless','--fixed-fps','60','--','--sdk-test'],project),
         ('editor',godot+['--headless','--editor','--','--sdk-test'],project)]
     results=[]
@@ -46,10 +55,10 @@ def main():
             with path.open('w') as log:run=subprocess.run(command,cwd=cwd,stdout=log,stderr=subprocess.STDOUT,timeout=180)
             code=run.returncode
         except subprocess.TimeoutExpired:code=124
-        text=path.read_text();diagnostics=[line for line in text.splitlines() if line.startswith('ERROR:') and 'resources still in use at exit' not in line]
+        text=path.read_text();diagnostics=engine_diagnostics(text)
         passed=code==0 and not diagnostics and (name not in ('runtime','editor') or 'STORY GRAPH SDK PASSED' in text)
         result=dict(name=name,passed=passed,exit_code=code,checks=sum(line.startswith('PASS ·') for line in text.splitlines()),errors=diagnostics,seconds=round(time.monotonic()-start,2));results.append(result)
         (out/'results.json').write_text(json.dumps(results,indent=2)+'\n');print(json.dumps(result),flush=True)
         if not passed:raise SystemExit('Verification failed; see '+str(path))
-    print('Verified independent addon and isolated sample. Logs: '+str(out))
+    print('Verified independent addon and isolated sample with clean engine shutdowns. Logs: '+str(out))
 if __name__=='__main__':main()

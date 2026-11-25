@@ -37,7 +37,7 @@ public partial class SignalHouse : Node2D,IStoryControlTarget,IStorySpeakerSourc
     async void Start(){try{await Conversation!.Run();}catch(System.Exception e){Failed(e.Message);}}
     void Began(){Status!.Text="Conversation in progress · choose a response below.";}
     void Finished(string outcome){Status!.Text=Session!.State.Facts.Count>0?"Beacon lit. Talk again to see the return-visit branch.":"The beacon remains dark. You can try again.";}
-    void Cancelled(){Status!.Text="Conversation cancelled; campaign facts were not committed.";}
+    void Cancelled(){Status!.Text="Conversation cancelled; previously committed facts remain.";}
     void Failed(string message){Status!.Text=message;}
     public override void _ExitTree(){if(Session==null)return;Session.Began-=Began;Session.Finished-=Finished;Session.Cancelled-=Cancelled;Session.Failed-=Failed;}
 }

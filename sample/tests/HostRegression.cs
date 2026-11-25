@@ -8,15 +8,15 @@ namespace StoryGraphSdkTests;
 public partial class HostTestAdapter : StoryHostAdapter
 {
     public int Begins,Commits,Rollbacks,Starts,Releases,Failures;public bool RejectEffect;
-    public override void Begin(CutsceneDefinition definition){base.Begin(definition);Begins++;}
-    public override void Commit(CutsceneDefinition definition,string outcome){base.Commit(definition,outcome);Commits++;}
     public override void Rollback(){base.Rollback();Rollbacks++;}
+    public override void CommitCheckpoint(CutsceneDefinition definition,StoryDurableCheckpoint checkpoint,System.Collections.Generic.IReadOnlyDictionary<string,bool> writes){base.CommitCheckpoint(definition,checkpoint,writes);Begins++;if(checkpoint.Interpreter.State==StoryExecution.ExecutionState.Finished)Commits++;}
     public override void Started()=>Starts++;
     public override void Release()=>Releases++;
     public override void Failed()=>Failures++;
     public override void AddProviders(System.Collections.Generic.List<GodotObject> providers){base.AddProviders(providers);providers.Add(this);}
+    public StoryInvocationContext? Invocation;
     [StoryCallable("Fixture.Effect")]
-    public Task Effect(CancellationToken cancellation)=>RejectEffect?Task.FromException(new System.InvalidOperationException("Test service rejected the change.")):Task.CompletedTask;
+    public Task Effect(StoryInvocationContext context,CancellationToken cancellation){Invocation=context;return RejectEffect?Task.FromException(new System.InvalidOperationException("Test service rejected the change.")):Task.CompletedTask;}
     public override Task AfterCommit(CancellationToken cancellation){PostCommits++;return Task.CompletedTask;}
     public int PostCommits;
 
@@ -29,7 +29,10 @@ public static class HostRegression
         StoryGraph Graph(params StoryAction[] actions)=>new(){Catalog=catalog,FactAccess=new(){new(){Fact=fact,Access=FactBinding.Permission.ReadWrite}},Beats=new(){new(){Id="entry",Kind=StoryBeat.BeatKind.Entry},new(){Id="action",Kind=StoryBeat.BeatKind.Actions,Actions=new(actions)},new(){Id="finish",Kind=StoryBeat.BeatKind.Finish}},Links=new(){new(){From="entry",To="action"},new(){From="action",To="finish"}}};
         CutsceneDefinition Definition(StoryGraph graph)=>new(){Id=Guid.NewGuid().ToString("N"),Graph=graph,Outcomes=new[]{"done"},AllowCancel=true};
         var definition=Definition(Graph(new StoryAction{Kind=StoryAction.ActionKind.SetFact,Fact=fact,Value=true}));
-        check(await session.Start(definition)&&adapter.Begins==1&&adapter.Commits==1&&adapter.Starts==1&&adapter.Releases==1,"Package host drives an injected adapter through one complete lifecycle");
+        Action<StoryDurableChange> recursiveCancel=_=>session.Runner.Cancel();int observedChanges=0;
+        session.DurableChanged+=recursiveCancel;session.DurableChanged+=_=>observedChanges++;
+        var started=await session.Start(definition);session.DurableChanged-=recursiveCancel;
+        check(observedChanges==1&&session.LastDurableNotificationError is InvalidOperationException,"Local-session notification handlers cannot cancel a committed execution during delivery");check(started&&adapter.Begins==1&&adapter.Commits==1&&adapter.Starts==1&&adapter.Releases==1,$"Package host checkpoint lifecycle: started={started} saves={adapter.Begins} commits={adapter.Commits} starts={adapter.Starts} releases={adapter.Releases} error={session.Runner.DurableExecution?.Error}");
         check(session.State.Read(fact)&&session.HasCompleted(definition.Id),"Adapter commits facts and completion identity through the shared host");
         session.Runner.Cancel();session.Runner.Cancel();check(!session.Active,"Repeated teardown after completion is safe");
         int began=adapter.Begins;var staged=session.StartStaged(definition);session.Runner.Cancel();await staged;
@@ -38,7 +41,8 @@ public static class HostRegression
         definition=Definition(Graph(new(){Kind=StoryAction.ActionKind.SetFact,Fact=fact,Value=false},new(){Kind=StoryAction.ActionKind.CallCommand,Call=new(){CommandId="Fixture.Effect"}}));
         await session.Start(definition);
         check(session.Faulted&&!session.Active&&adapter.Failures==1&&failure.Contains("rejected"),"Adapter effect failures reach the common failure lifecycle");
-        check(session.State.Read(fact)&&!session.HasCompleted(definition.Id),"Failed effects roll back pending facts without recording completion");
+        check(adapter.Invocation!=null&&adapter.Invocation.OperationId.Length>0&&adapter.Invocation.ScopeId==definition.Id&&new StoryCall{CommandId="Fixture.Effect"}.Arguments.Count==0,"Provider invocation context is injected by the host and never exposed as an authored argument");
+        check(!session.State.Read(fact)&&!session.HasCompleted(definition.Id),"Failed effects preserve facts committed at the previous segment without recording completion");
         session.ClearFailure();check(!session.Faulted&&!session.InputBlocked,"Failure recovery releases the reusable host");
         check(adapter.PostCommits==1,"Generic post-commit hooks run only after a successful transaction");
         var copy=GraphCopy.Of(definition.Graph!);check(copy.Beats[1].Actions[1].Call!.CommandId=="Fixture.Effect","Consumer command calls survive graph snapshots without core action extensions");

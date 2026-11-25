@@ -12,6 +12,9 @@ public sealed record StoryInvocation(CutsceneDefinition Definition,Node? Source,
 public class StoryHostIntegration
 {
     public static StoryHostIntegration Current {get;set;}=new();
+    /// <summary>Sandbox-only provider hook; implementations must never invoke gameplay effects.</summary>
+    public virtual IStoryEffects CreateRehearsalEffects()=>new PreviewStoryEffects();
+    public virtual IStoryCheckpointBindings CreateRehearsalBindings(StoryGraph graph)=>new StoryResourceCheckpointBindings();
     public virtual string GraphLabel(string path)=>path.TrimPrefix("res://");
     public virtual FactCatalog DefaultCatalog(){
         string path=ProjectSettings.GetSetting("story_graph/fact_catalog","").AsString();

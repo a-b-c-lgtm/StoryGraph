@@ -34,7 +34,7 @@ public static class ComponentRegression
         var held=Definition(Graph(true));int snapshots=0;host.Capturing+=()=>snapshots++;
         check(await host.Start(held)&&!actor.StoryControlsEnabled&&shield.Visible,"Optional controls/surface work with the built-in adapter");
         check(host.CharacterContext.Resolve(character).Name=="Scene name","Generic speaker registration uses a consumer source");actor.Rename("Updated name");check(host.CharacterContext.Resolve(character).Name=="Updated name","Speaker source changes refresh registered presentation");
-        check(snapshots==1,"Snapshot observers are called before a root transaction");
+        check(snapshots>=1,"Snapshot observers are called at durable checkpoint boundaries");
         var other=new StorySession{Scope=root,PersistentState=new(){Catalog=held.Graph!.Catalog}};other.AddChild(new StoryControlScope{Targets=new(){actor}});root.AddChild(other);
         // Independent state permits overlapping sessions while leases protect the same controller.
         await other.Start(held);host.Cancel();check(!actor.StoryControlsEnabled,"Releasing one overlapping story does not unlock another's target");other.Cancel();check(actor.StoryControlsEnabled&&!shield.Visible,"Last lease restores original controls and hides the input shield");

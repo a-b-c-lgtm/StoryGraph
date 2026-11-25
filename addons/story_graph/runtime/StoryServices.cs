@@ -11,11 +11,10 @@ namespace StoryGraphKit;
 [Tool,GlobalClass]
 public partial class StoryServices : Node
 {
-    /// <summary>Snapshot or stage consumer state before the root graph executes effects.</summary>
+    /// <summary>Snapshot or stage consumer state before one provider operation executes.</summary>
     public virtual void Begin(){}
-    /// <summary>Commit consumer state when the root graph completes successfully.</summary>
+    /// <summary>Commit consumer state when one provider operation completes successfully.</summary>
     public virtual void Commit(){}
     /// <summary>Restore pending state on cancellation/failure; tolerate repeated cleanup calls.</summary>
     public virtual void Rollback(){}
 }
-public interface IStoryTaskEffects : IStoryEffects {Task Join();}

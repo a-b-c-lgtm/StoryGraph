@@ -17,7 +17,7 @@ public static class AuthoringRegression
         var impostor=new FactDefinition{Id=fact.Id};condition.Predicate.Fact=impostor;
         check(Rejects(()=>condition.Evaluate(state.Read)),"A same-name replacement cannot bypass canonical fact permissions");
         condition.Predicate.Fact=fact;condition.Reads.Clear();check(Rejects(()=>condition.Evaluate(state.Read)),"Shared conditions reject undeclared fact reads");condition.Reads.Add(fact);
-        condition.Predicate.Kind=StoryPredicate.PredicateKind.Not;condition.Predicate.Children.Add(condition.Predicate);check(condition.Errors().Any(e=>e.Contains("cyclic")),"Cyclic conditions fail validation instead of recursing");condition.Predicate=new(){Fact=fact};
+        condition.Predicate.Kind=StoryPredicate.PredicateKind.Not;condition.Predicate.Children.Add(condition.Predicate);check(condition.Errors().Any(e=>e.Contains("cyclic")),"Cyclic conditions fail validation instead of recursing");condition.Predicate.Children.Clear();condition.Predicate=new(){Fact=fact};
         var host=new StorySession{PersistentState=state,Scope=root};root.AddChild(host);
         var target=new Node2D();root.AddChild(target);var visibility=new StoryConditionVisibility{Session=host,Condition=condition,Target=target};root.AddChild(visibility);
         await root.ToSignal(root.GetTree(),SceneTree.SignalName.ProcessFrame);
@@ -43,7 +43,7 @@ public static class AuthoringRegression
         check(GraphValidator.Errors(parent).Count==0,"Two calls share a typed child graph with different values: "+string.Join("; ",GraphValidator.Errors(parent)));
         var previewEffects=new PreviewStoryEffects();var execution=new StoryExecution(parent,previewEffects);execution.Start();check(previewEffects.Calls.Last().Contains("10"),"First child receives its invocation-local value");execution.Advance();check(previewEffects.Calls.Last().Contains("30"),"Second child receives its own value rather than the previous call's value");execution.Advance();check(execution.State==StoryExecution.ExecutionState.Finished&&command.Arguments[2].Input==input,"Returning restores caller context without mutating authored arguments");
         var services=new TestServices();host.AddChild(services);host.Services=services;host.CommandProviders.Add(host.GetPathTo(services));
-        check(await host.Run(new(){Id="fixture.inputs",Graph=parent,Outcomes=new[]{"done"}})&&services.CommittedCount==40,"Live nested calls resolve typed inputs before consumer validation and commit once");
+        check(await host.Run(new(){Id="fixture.inputs",Graph=parent,Outcomes=new[]{"done"}})&&services.CommittedCount==40,"Live nested calls resolve typed inputs and commit their durable operations");
         parent.Beats[1].InputValues.Clear();check(GraphValidator.Errors(parent).Any(e=>e.Contains("Missing required")),"Missing required child inputs fail preflight");
         parent.Beats[1].InputValues.Add(new(){Input=input,Value=new(){Kind=StoryArgument.ValueKind.Boolean}});check(GraphValidator.Errors(parent).Any(e=>e.Contains("incompatible")),"Mismatched input types fail preflight");
         parent.Beats[1].InputValues[0].Value=new(){Kind=StoryArgument.ValueKind.Integer,Integer=10};

@@ -53,6 +53,7 @@ public partial class StoryGraphPanel : Control
         UndoEdit=UndoCurrent;RedoEdit=RedoCurrent;
         InitializeMenus();InitializeBrowser();
         GetNode<Button>(Preview+"Controls/Play").Pressed+=Play;GetNode<Button>(Preview+"Controls/Stop").Pressed+=StopPreview;
+        InitializeCheckpointControls();
         _next.Pressed+=()=>{_execution?.Advance();RefreshPreview();};
         _canvas.ConnectionRequest+=(from,port,to,_)=>Connect(from.ToString()[1..],(int)port,to.ToString()[1..]);
         _canvas.DisconnectionRequest+=(from,port,to,_)=>Disconnect(from.ToString()[1..],(int)port,to.ToString()[1..]);
@@ -335,15 +336,15 @@ public partial class StoryGraphPanel : Control
         }
     }
     public void Play(){
-        if(Graph==null)return;StopPreview();if(!ValidateGraph())return;
-        try{_execution=new StoryExecution(Graph,new PreviewStoryEffects(),pauseAtConditions:true,inputs:PreviewArguments());foreach(var binding in StoryGraphCalls.Facts(Graph))if(_initial.TryGetValue(binding.Fact.Id,out var value))_execution.Seed(binding.Fact,value);_execution.Start();RefreshPreview();}
+        if(Graph==null)return;StopPreview();_rehearsalId=Guid.NewGuid().ToString("N");if(!ValidateGraph())return;
+        try{_execution=new StoryExecution(Graph,StoryHostIntegration.Current.CreateRehearsalEffects(),pauseAtConditions:true,inputs:PreviewArguments());foreach(var binding in StoryGraphCalls.Facts(Graph))if(_initial.TryGetValue(binding.Fact.Id,out var value))_execution.Seed(binding.Fact,value);_execution.Start();RefreshPreview();}
         catch(Exception error){_speaker.Text="Cannot start";_text.Text=error.Message;}
     }
     public void StopPreview(){_previewGraph.Hide();if(_execution!=null){_execution.Stop();_trace.Text=string.Join("\n",_execution.Trace);_execution=null;}_next.Disabled=true;Clear(_choices);BuildFacts();_speaker.Text="Ready";_text.Text="Play to simulate the graph. Choose condition branches and responses; scene effects never execute.";_portrait.Hide();foreach(var view in _views.Values)view.Modulate=Colors.White;}
     public void RefreshPreview(){
         if(_execution==null)return;_previewGraph.Text=_execution.GraphPath;_previewGraph.Visible=_execution.CallDepth>0;Clear(_choices);var beat=_execution.Current;_portrait.Texture=beat.Character?.Portrait;_portrait.Visible=_portrait.Texture!=null&&_execution.State==StoryExecution.ExecutionState.Dialogue;
         _speaker.Text=_execution.State switch{StoryExecution.ExecutionState.Dialogue=>beat.Character!.DisplayName,StoryExecution.ExecutionState.ExternalWait=>"External action · paused",StoryExecution.ExecutionState.Choice=>"Your response",StoryExecution.ExecutionState.Condition=>"Choose condition result",StoryExecution.ExecutionState.Finished=>"Finished · "+_execution.Outcome,StoryExecution.ExecutionState.Faulted=>"Execution error",_=>"Stopped"};
-        _text.Text=_execution.State switch{StoryExecution.ExecutionState.Dialogue=>_execution.RenderText(),StoryExecution.ExecutionState.ExternalWait=>"Would call:\n"+_execution.PendingAction!.Describe()+"\n\nWaiting for completion. No game-world effect is performed.",StoryExecution.ExecutionState.Choice=>"Choose a response to follow its branch. All responses are available during rehearsal.",StoryExecution.ExecutionState.Condition=>_execution.ConditionText+"\n\nChoose which branch to rehearse. This does not change the authored condition or persistent facts.",StoryExecution.ExecutionState.Faulted=>_execution.Error,_=>"Sandbox values only. Your saved state has not changed."};
+        _text.Text=_execution.State switch{StoryExecution.ExecutionState.Dialogue=>_execution.RenderText(),StoryExecution.ExecutionState.ExternalWait=>"Simulated operation "+_rehearsalId+":"+_execution.OperationSequence+"\nWould call:\n"+_execution.PendingAction!.Describe()+"\n\nWaiting for completion. No game-world effect is performed.",StoryExecution.ExecutionState.Choice=>"Choose a response to follow its branch. All responses are available during rehearsal.",StoryExecution.ExecutionState.Condition=>_execution.ConditionText+"\n\nChoose which branch to rehearse. This does not change the authored condition or persistent facts.",StoryExecution.ExecutionState.Faulted=>_execution.Error,_=>"Sandbox values only. Your saved state has not changed."};
         if(_execution.State==StoryExecution.ExecutionState.Choice)for(int i=0;i<beat.Choices.Count;i++){int index=i;var button=new Button{Text=beat.Choices[i].Text,Disabled=!_execution.ChoiceAllowed(i),AutowrapMode=TextServer.AutowrapMode.WordSmart};button.Pressed+=()=>{_execution?.Advance(index);RefreshPreview();};_choices.AddChild(button);}
         if(_execution.State==StoryExecution.ExecutionState.Condition)foreach(bool result in new[]{true,false}){
             var button=new Button{Text=result?"TRUE →":"FALSE →"};button.Pressed+=()=>{_execution?.ChooseCondition(result);RefreshPreview();};_choices.AddChild(button);

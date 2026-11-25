@@ -100,5 +100,10 @@ public partial class StoryDialogueView : Control
     public override string[] _GetConfigurationWarnings(){
         var warnings=new List<string>();if(TextArea==null)warnings.Add("Assign the dialogue RichTextLabel.");if(Responses==null)warnings.Add("Assign the response container.");if(ContinueButton==null)warnings.Add("Assign the continue Button.");if(ResponseScene==null)warnings.Add("Assign a response Button scene.");return warnings.ToArray();
     }
-    public override void _ExitTree(){Unbind();if(!Engine.IsEditorHint()){if(ContinueButton!=null)ContinueButton.Pressed-=ContinuePressed;VisibilityChanged-=VisibilityUpdated;}}
+    public override void _ExitTree(){
+        Unbind();if(Engine.IsEditorHint())return;
+        // Scene teardown may already have disconnected native signals.
+        if(GodotObject.IsInstanceValid(ContinueButton)&&ContinueButton!.IsConnected(BaseButton.SignalName.Pressed,Callable.From(ContinuePressed)))ContinueButton.Pressed-=ContinuePressed;
+        if(IsConnected(CanvasItem.SignalName.VisibilityChanged,Callable.From(VisibilityUpdated)))VisibilityChanged-=VisibilityUpdated;
+    }
 }

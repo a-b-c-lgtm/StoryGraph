@@ -5,7 +5,7 @@ from independence import check_sdk
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 ADDON=ROOT/'addons/story_graph'
-VERSION='0.10.2'
+VERSION='0.11.0'
 def files(root):
     return sorted(p for p in root.rglob('*') if p.is_file() and not any(s in p.relative_to(root).parts for s in ('.git','.godot','bin','obj','dist','__pycache__','.idea')) and p.suffix not in ('.import','.pyc') and p.name not in ('.gdignore','package.json','.DS_Store'))
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()

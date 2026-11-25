@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.11.0 — 2026-11-25
+
+- Added a two-sample launch menu, minimal restart-from-entry dialogue, and a playable file-backed shared quest using the reference host. Added walkthroughs and separate-process reward/acknowledgement recovery verification.
+
+- Added coalesced post-persistence notifications, immutable allocation-free durable metadata, isolated observer diagnostics, and local-session forwarding.
+- Make dialogue signal cleanup safe when native scene teardown has already disconnected handlers.
+- Switched the reference host/local presentation adapter to notifications and replaced per-frame UTC timer reconciliation with cancellable deadline waits.
+
+- Avoided retaining StoryPredicate.cs through an eagerly initialized exported self-typed child array; added a minimal shutdown regression and strict verifier diagnostics.
+- Clarified nested-call segment semantics and added a reference participant/presentation host with allocation guidance.
+
+- Unified local conversations and headless quests on a checkpointed durable driver.
+- Added validated interpreter restore, resumable operation identities, scoped patch commit hooks, clock domains and participant/presentation policy contracts.
+- Added host-injected invocation context, sandbox checkpoint export/restore, and separate-process crash/recovery tests.
+- Breaking: completed segments survive cancellation; removed root-wide transactions and untracked parallel/join execution. Consumers persist checkpoints and deduplicate effects through their adapters.
+
+
 ## 0.10.2 — 2026-11-25
 
 - Moved the canonical SDK into its own repository with the MIT license included in every addon installation.
