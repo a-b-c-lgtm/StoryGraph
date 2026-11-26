@@ -72,11 +72,36 @@ func _counts(panel: Control) -> Array:
 
 func _run() -> void:
     await get_tree().create_timer(2.0).timeout
+    if "--restore-session-only" in OS.get_cmdline_user_args():
+        var restored := _panel()
+        var root := EditorInterface.get_edited_scene_root()
+        if not _check(root != null and root.scene_file_path == "res://scenes/SignalHouse.tscn", "Project restart restores the previously open scene automatically"):
+            return
+        if not _check(restored != null and restored.get("Graph") != null and restored.get("ContextRoot") == root and restored.get_node(ROWS + "Navigation/Graphs").item_count == 2 and restored.get("Canvas").get_child_count() > 0, "Project restart populates StoryGraph without reopening a scene tab"):
+            return
+        _state({"phase": "done", "checks": _checks})
+        get_tree().quit()
+        return
     EditorInterface.open_scene_from_path("res://scenes/SignalHouse.tscn")
     await _frames(30)
     var panel := _panel()
     if not _check(panel != null and panel.get("WorkspaceReady"), "Editor starts with an initialized StoryGraph workspace"):
         return
+    var previous_root := EditorInterface.get_edited_scene_root().get_instance_id()
+    var graph_count: int = panel.get_node(ROWS + "Navigation/Graphs").item_count
+    EditorInterface.reload_scene_from_path("res://scenes/SignalHouse.tscn")
+    await _frames(24)
+    if not _check(EditorInterface.get_edited_scene_root().get_instance_id() != previous_root, "Reload from disk replaces the current edited scene"):
+        return
+    if not _check(panel.get("ContextRoot") == EditorInterface.get_edited_scene_root() and panel.get("Graph") != null and panel.get_node(ROWS + "Navigation/Graphs").item_count == graph_count, "Reload from disk restores the current scene's graphs without changing tabs"):
+        return
+    var refresh_probe: Node = load("res://tests/SceneRefreshProbe.cs").new()
+    add_child(refresh_probe)
+    refresh_probe.call("ReplaceCachedRoot")
+    await _frames(24)
+    if not _check(panel.get("ContextRoot") == EditorInterface.get_edited_scene_root() and panel.get("Graph") != null and panel.get_node(ROWS + "Navigation/Graphs").item_count == graph_count, "Filesystem reload recovers a replaced cached root without a scene-tab switch"):
+        return
+    refresh_probe.queue_free()
     var welcome: Resource = load("res://content/SignalHouse/Welcome.tres")
     var graph: Resource = load("res://content/SignalHouse/LightBeacon.tres")
     panel.call("Open", graph)
@@ -104,6 +129,12 @@ func _run() -> void:
         await _inspect_edit(_action(graph), 0.125 * round)
         if _failed:
             return
+        if round == 1:
+            var root_before := EditorInterface.get_edited_scene_root().get_instance_id()
+            EditorInterface.reload_scene_from_path("res://scenes/SignalHouse.tscn")
+            await _frames(24)
+            if not _check(EditorInterface.get_edited_scene_root().get_instance_id() != root_before and panel.get("Graph") == graph and panel.get("Dirty") and not panel.get_node("SwitchGraph").visible, "Disk reload preserves the open dirty graph without a tab switch or save prompt"):
+                return
         # Leave both an undo and a redo branch, with dirty authored resource state.
         var beats: int = graph.get("Beats").size()
         _menu(panel, "Add", 6)

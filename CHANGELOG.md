@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.3 — 2026-11-26
+
+- Include graphs embedded in resource containers and scenes in Browse all graphs/libraries, alongside standalone graph assets and live current-scene graphs.
+- Preserve embedded graph identities when opening them; show their titles and containing asset paths. Discover resource data without instantiating scenes.
+- Cover wrapped, dictionary-contained, binary, derived and scene-embedded graphs, unsaved scene graphs, picker selection and refresh after additions/deletions.
+
+## 0.11.2 — 2026-11-26
+
+- Reconcile editor refreshes against Godot's current edited scene after disk/project reload, including root replacement and late scene discovery, without requiring a scene-tab switch.
+- Preserve open graph edits, history and explicit Library mode when rebinding the same scene; select graphs automatically when an initially empty scene finishes loading.
+- Cover actual scene reload, stale-root recovery, late discovery and cold editor/session restoration in the regression suite.
+
 ## 0.11.1 — 2026-11-26
 
 - Release editor hooks, signals, Inspector controls and the native Undo bridge before assembly serialization; restore them idempotently using named native callbacks and workspace generation guards.

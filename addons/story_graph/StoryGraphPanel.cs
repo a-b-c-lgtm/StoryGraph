@@ -137,7 +137,7 @@ public partial class StoryGraphPanel : Control,ISerializationListener
         var finish=new StoryBeat{Kind=StoryBeat.BeatKind.Finish,Heading="Finish",Outcome=_newOutcome,EditorPosition=new(500,100)};
         graph.Beats=new(){entry,finish};graph.Links=new(){new(){From=entry.Id,To=finish.Id}};
         var error=ResourceSaver.Save(graph,path);if(error!=Error.Ok){Status("Could not create graph: "+error);return null;}
-        graph.TakeOverPath(path);_assetPaths=null;var callback=_created;_created=null;Open(graph);callback?.Invoke(graph);
+        graph.TakeOverPath(path);_libraryAssets=null;var callback=_created;_created=null;Open(graph);callback?.Invoke(graph);
         Status("Created "+path+" · Add dialogue/actions with the Add menu, declare Cast/Fact Access in the Inspector, then connect the ports.");return graph;
     }
     public void Arrange(){
@@ -167,7 +167,7 @@ public partial class StoryGraphPanel : Control,ISerializationListener
         if(Graph==null)return;
         CaptureActiveChange();var result=ResourceSaver.Save(Graph,path);
         if(result==Error.Ok){Graph.TakeOverPath(path);
-            _assetPaths=null;UpdateLibrary();_savedFingerprints[Graph]=GraphFingerprint.Of(Graph);History(Graph).MarkSaved();RefreshDirty();Status("Saved "+path);_assetPaths=null;UpdateTitle();FinishSwitch();}else Status("Save failed: "+result);
+            _libraryAssets=null;UpdateLibrary();_savedFingerprints[Graph]=GraphFingerprint.Of(Graph);History(Graph).MarkSaved();RefreshDirty();Status("Saved "+path);_libraryAssets=null;UpdateTitle();FinishSwitch();}else Status("Save failed: "+result);
     }
     internal bool SaveCopyTo(string path){
         if(Graph==null)return false;
@@ -175,7 +175,7 @@ public partial class StoryGraphPanel : Control,ISerializationListener
         if(path==Graph.ResourcePath||FileAccess.FileExists(path)){Status("Choose a new filename for the copy; the original must stay unchanged.");new Callable(this,nameof(ShowSaveCopy)).CallDeferred(_workspaceGeneration);return false;}
         var original=Graph;var copy=GraphCopy.Of(original);var result=ResourceSaver.Save(copy,path);
         if(result!=Error.Ok){Status("Copy failed: "+result);new Callable(this,nameof(ShowSaveCopy)).CallDeferred(_workspaceGeneration);return false;}
-        copy.TakeOverPath(path);_assetPaths=null;CaptureActiveChange();
+        copy.TakeOverPath(path);_libraryAssets=null;CaptureActiveChange();
         _histories[copy]=History(original).ForkSaved();_savedFingerprints[copy]=GraphFingerprint.Of(copy);
         RestoreGraphSnapshot(original,History(original).Discard());
         if(_pendingSwitch!=null)FinishSwitch();else OpenResolved(copy);

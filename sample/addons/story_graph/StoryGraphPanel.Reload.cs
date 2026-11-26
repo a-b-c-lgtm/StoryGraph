@@ -45,7 +45,7 @@ public partial class StoryGraphPanel
         _restoreInspector=state.ContainsKey("inspector")?state["inspector"].As<Resource>():null;
         Graph=state["graph"].As<StoryGraph>();_selected=state["selected"].AsString();_libraryMode=state["library"].AsBool();
         UiScale=state["scale"].AsSingle();_schedule=state["schedule"].AsGodotArray<Resource>().ToArray();
-        _sceneContext=new(state["scene"].As<Node>(),_schedule);_assetPaths=null;
+        _sceneContext=new(state["scene"].As<Node>(),_schedule);_libraryAssets=null;
         _initial.Clear();foreach(var fact in state["initial"].AsGodotDictionary())_initial[fact.Key.AsString()]=fact.Value.AsBool();
         _previewInputs.Clear();foreach(var input in state["inputs"].AsGodotDictionary())_previewInputs[input.Key.As<StoryInput>()]=input.Value.As<StoryArgument>();
         _execution=null;_views.Clear();_factInputs.Clear();_browserEntries.Clear();_activeInvocations.Clear();

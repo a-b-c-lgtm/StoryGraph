@@ -14,8 +14,8 @@ public partial class PackageRegression : Node
     async Task Frame()=>await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
     public override void _Ready(){if(OS.GetCmdlineUserArgs().Contains("--sdk-test")||OS.GetCmdlineUserArgs().Contains("--sdk-durable-process")||OS.GetCmdlineUserArgs().Contains("--sample-recovery"))Callable.From(Run).CallDeferred();}
     async void Run(){try{
-        if(PlayableSamplesRegression.ProcessStage(OS.GetCmdlineUserArgs())){GetTree().Quit();return;}
-        if(DurableProcessRegression.Run(OS.GetCmdlineUserArgs())){GetTree().Quit();return;}
+        if(PlayableSamplesRegression.ProcessStage(OS.GetCmdlineUserArgs())){Callable.From(FinishProcess).CallDeferred();return;}
+        if(DurableProcessRegression.Run(OS.GetCmdlineUserArgs())){Callable.From(FinishProcess).CallDeferred();return;}
         if(Engine.IsEditorHint()){
 #if TOOLS
             await Editor();
@@ -24,6 +24,7 @@ public partial class PackageRegression : Node
         Callable.From(Finish).CallDeferred();
     }catch(Exception e){GD.PushError(e.ToString());GetTree().Quit(1);}}
     // Let async fixture locals and queued scene teardown unwind before collecting native wrappers.
+    void FinishProcess(){GC.Collect();GC.WaitForPendingFinalizers();GC.Collect();GetTree().Quit();}
     void Finish(){GC.Collect();GC.WaitForPendingFinalizers();GC.Collect();GD.Print($"STORY GRAPH SDK PASSED · {_checks} checks");GetTree().Quit();}
     async Task Runtime(){
         DurableRegression.Run(Check);
@@ -91,6 +92,8 @@ public partial class PackageRegression : Node
 #if TOOLS
     async Task Editor(){
         await PluginLifecycleRegression.Run(this,Check);
+        await SceneRefreshProbe.Run(this,Check);
+        await LibraryDiscoveryRegression.Run(this,Check);
         var graph=GD.Load<StoryGraph>("res://content/SignalHouse/Welcome.tres");StoryGraphPanel? panel=null;
         for(int n=0;n<120&&panel==null;n++){panel=EditorInterface.Singleton.GetEditorMainScreen().GetChildren().OfType<StoryGraphPanel>().FirstOrDefault();await Frame();}
         Check(panel!=null,"Standalone editor plugin registers its workspace");

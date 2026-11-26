@@ -6,7 +6,7 @@
 
 **Build branching conversations and story flows in the Godot editor.** Connect dialogue, choices, conditions, commands and reusable subgraphs; rehearse every branch without running gameplay effects.
 
-StoryGraph is an independent **Godot .NET source addon**, released under the **MIT license**. Use it in commercial or noncommercial games without publishing your game's source. Version **0.11.1** targets **Godot 4.7.2 .NET** and **.NET 8**. Godot's standard non-.NET build is not supported.
+StoryGraph is an independent **Godot .NET source addon**, released under the **MIT license**. Use it in commercial or noncommercial games without publishing your game's source. Version **0.11.3** targets **Godot 4.7.2 .NET** and **.NET 8**. Godot's standard non-.NET build is not supported.
 
 ![StoryGraph editor showing a branching story flow](docs/images/storygraph-editor.png)
 
@@ -67,7 +67,7 @@ Installation records managed-file hashes in `addons/story_graph/package.json` an
 4. Add a `StoryTrigger`, explicitly assign its Session and graph definition, and invoke `Run()` from your interaction. **On Scene Ready** and **Once** support first-entry flows.
 5. Add `StoryBindings` to connect resource identities to scene nodes. Register command-provider paths on the session for your own game effects.
 
-The editor's **Graph** selector chooses the flow. **Called by** chooses the invocation whose scene context should be validated. Scene browsing defaults to the current scene; Library mode shows all graphs. Paths, markers and animations stay in your Godot scenes.
+The editor's **Graph** selector chooses the flow. **Called by** chooses the invocation whose scene context should be validated. Scene browsing defaults to the current scene. **Browse all graphs/libraries** includes standalone graphs and graphs embedded in resources or scenes, plus live current-scene graphs that have not been saved yet. Embedded entries show the graph title and containing asset path. Discovery reads resource data without instantiating scenes. Use **Refresh** after adding or removing assets if the browser has not refreshed automatically. Paths, markers and animations stay in your Godot scenes.
 
 | Guide | Covers |
 | --- | --- |

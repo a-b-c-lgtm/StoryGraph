@@ -66,5 +66,5 @@ public partial class StoryGraphPanel
     }
     bool CanLocateCaller()=>_browserReady&&!_libraryMode&&CurrentInvocation?.Source is {} source&&GodotObject.IsInstanceValid(source);
     void LocateCaller(){if(CanLocateCaller())LocateSource?.Invoke(CurrentInvocation!.Source!);}
-    void RefreshBrowser(){_assetPaths=null;RequestCurrentScene?.Invoke();RefreshSceneContext();}
+    void RefreshBrowser(){_libraryAssets=null;RequestCurrentScene?.Invoke();RefreshSceneContext();}
 }

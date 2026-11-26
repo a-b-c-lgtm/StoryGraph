@@ -1,6 +1,6 @@
 # Editor assembly reload
 
-StoryGraph 0.11.1 supports rebuilding the C# assembly while its editor workspace
+StoryGraph 0.11.2 supports rebuilding the C# assembly while its editor workspace
 and authored scenes remain open. The reload path retains graph resource identity,
 unsaved graph content, selection, view state, and each document's saved checkpoint,
 undo cursor and redo branch. Native Inspector undo continues to participate in the
@@ -36,6 +36,22 @@ rehearsal and dismisses pending dialogs; press Play or retry the menu command.
 The current authored document and its unsaved history are retained. No campaign
 checkpoint, game save, authored scene or graph file is rewritten merely to retain
 the editor workspace across reload.
+
+## Reloading project/scene files from disk
+
+Disk reload can replace the edited scene root or populate it after the first
+notification. Scene discovery reconciles against `GetEditedSceneRoot()` after
+loading rather than continuing to inspect a retired cached node. Relevant scene
+tree changes and resource reload notifications schedule a coalesced refresh.
+When loading initially finds no graphs, later discovery selects and draws the
+available graph automatically. No scene-tab toggle is required.
+
+Rebinding the same scene retains the open graph, dirty history and explicit
+Library selection; it does not treat scene replacement as a graph-document switch.
+The acceptance tool checks native `reload_scene_from_path`, a retired cached
+root followed by a filesystem notification, dirty document preservation, and a
+second editor process that restores its saved scene tabs without opening them
+explicitly from the probe.
 
 ## Acceptance test
 

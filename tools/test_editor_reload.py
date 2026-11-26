@@ -33,6 +33,7 @@ def main():
     shutil.copy2(ROOT/'tools/reload_probe/plugin.gd',probe/'plugin.gd')
     (probe/'plugin.cfg').write_text('[plugin]\nname="SDK live reload probe"\ndescription="Isolated verification only"\nauthor="StoryGraph"\nversion="1"\nscript="plugin.gd"\n')
     config=project/'project.godot';config.write_text(config.read_text().replace('"res://addons/story_graph/plugin.cfg")','"res://addons/story_graph/plugin.cfg", "res://addons/reload_probe/plugin.cfg")'))
+    probe_config=config.read_text()
     state=out/'state.json';last=0;deadline=time.monotonic()+420
     command=[args.godot,'--editor','--path',str(project),'--verbose','--max-fps','60']
     command+=['--windowed','--resolution','1280x800'] if args.windowed else ['--headless']
@@ -65,6 +66,19 @@ def main():
     bad=any(word in text for word in ('Failed to unload assemblies','delegate handle is null','KeyNotFoundException','InvalidCastException'))
     unloads=text.count('Assembly load context unloaded successfully.')
     result={'passed':not failure and unloads==4 and process.returncode==0 and progress.get('phase')=='done' and last==4 and not diagnostics and not bad,'rebuilds':last,'successful_unloads':unloads,'framework':args.framework or 'net8.0','checks':progress.get('checks',0),'errors':diagnostics,'failure':failure,'editor_log':str(out/'editor.log')}
+    if result['passed']:
+        # Reopen the same project as Godot does after accepting a project reload.
+        # Do not explicitly open/select any scene from the second editor process.
+        config.write_text(probe_config)
+        layout=project/'.godot/editor/editor_layout.cfg'
+        layout.write_text('[EditorNode]\nopen_scenes=PackedStringArray("res://scenes/SignalHouse.tscn")\ncurrent_scene="res://scenes/SignalHouse.tscn"\nselected_main_editor_idx=5\n')
+        session_state=out/'session-state.json'
+        session_command=command[:-3]+['--','--reload-probe',str(session_state),'--restore-session-only']
+        try:run('session-restore',session_command)
+        except Exception as error:result['passed']=False;result['failure']=str(error)
+        progress=json.loads(session_state.read_text()) if session_state.exists() else {}
+        result['session_restore']=progress
+        result['passed']=result['passed'] and progress.get('phase')=='done'
     (out/'results.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result),flush=True)
     if not result['passed']:raise SystemExit(1)
 if __name__=='__main__':main()

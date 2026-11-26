@@ -17,17 +17,15 @@ public partial class StoryGraphPlugin : EditorPlugin,ISerializationListener
     EditorInspector? _inspector;
     EditorUndoRedoManager? _history;
     bool ReadyPanel=>_active&&IsInstanceValid(_panel)&&!_panel.IsQueuedForDeletion()&&_panel.IsInsideTree()&&_panel.WorkspaceReady;
-    enum DeferredWork {Scene,UndoMenu,History,Refresh}
+    enum DeferredWork {Scene,UndoMenu,History}
     void Defer(DeferredWork work)=>new Callable(this,nameof(RunDeferred)).CallDeferred((int)work,_generation);
     void RunDeferred(int work,int generation){
         if(generation!=_generation||!ReadyPanel)return;
         switch((DeferredWork)work){
-            case DeferredWork.Scene:ChangeScene(EditorInterface.Singleton.GetEditedSceneRoot());break;
+            case DeferredWork.Scene:QueueSceneRefresh();break;
             case DeferredWork.UndoMenu:_undoMenuFrames=120;SetProcess(true);break;
             case DeferredWork.History:_panel.InspectorChanged();QueueSceneRefresh();break;
-            case DeferredWork.Refresh:
-                _sceneRefreshQueued=false;bool assets=_refreshAssets;_refreshAssets=false;
-                if(assets)_panel.ConfigureSchedule(StorySceneContext.LoadSchedule());_panel.RefreshSceneContext(assets);break;
+
         }
     }
     public static CutsceneDefinition? DefinitionFor(GodotObject obj)=>StoryHostIntegration.Current.DefinitionFor(obj);
@@ -61,6 +59,9 @@ public partial class StoryGraphPlugin : EditorPlugin,ISerializationListener
         _signals.Connect(this,SignalName.SceneClosed,new Callable(this,nameof(SceneWasClosed)));
         _filesystem=EditorInterface.Singleton.GetResourceFilesystem();
         _signals.Connect(_filesystem,EditorFileSystem.SignalName.FilesystemChanged,new Callable(this,nameof(FilesChanged)));
+        _signals.Connect(_filesystem,EditorFileSystem.SignalName.ResourcesReload,new Callable(this,nameof(ResourcesReloaded)));
+        _signals.Connect(GetTree(),SceneTree.SignalName.NodeAdded,new Callable(this,nameof(SceneNodeChanged)));
+        _signals.Connect(GetTree(),SceneTree.SignalName.NodeRemoved,new Callable(this,nameof(SceneNodeChanged)));
         // Named object/method Callables contain no old-context delegate handle.
         _inspectorHook=new Callable(this,nameof(InspectorUndoHook));
         AddUndoRedoInspectorHookCallback(_inspectorHook);_hookRegistered=true;
@@ -84,24 +85,42 @@ public partial class StoryGraphPlugin : EditorPlugin,ISerializationListener
             if(IsInstanceValid(_panel)&&_panel.WorkspaceReady){BindEditor();return;}
             return;
         }
-        if(!ReadyPanel||_undoMenuFrames--<=0){SetProcess(false);return;}
-        var menu=new StoryGraphUndoMenu(GetTree().Root,_panel);
-        if(menu.Count>0){_undoMenu?.Dispose();_undoMenu=menu;_panel.NativeUndoMenu=menu;_undoMenuFrames=0;SetProcess(false);}
-        else menu.Dispose();
+        if(!ReadyPanel){SetProcess(false);return;}
+        if(_sceneRefreshQueued){
+            var root=EditorInterface.Singleton.GetEditedSceneRoot();
+            // Scene replacement can temporarily expose no root, or an entering tree.
+            // Wait for the current editor root; never rediscover against a retired one.
+            if(root==null&&EditorInterface.Singleton.GetOpenScenes().Length>0||root!=null&&!root.IsNodeReady())return;
+            _sceneRefreshQueued=false;bool assets=_refreshAssets;_refreshAssets=false;
+            if(assets)_panel.ConfigureSchedule(StorySceneContext.LoadSchedule());
+            SynchronizeScene(root,assets);
+        }
+        if(_undoMenuFrames>0){
+            --_undoMenuFrames;var menu=new StoryGraphUndoMenu(GetTree().Root,_panel);
+            if(menu.Count>0){_undoMenu?.Dispose();_undoMenu=menu;_panel.NativeUndoMenu=menu;_undoMenuFrames=0;}
+            else menu.Dispose();
+        }
+        SetProcess(_sceneRefreshQueued||_undoMenuFrames>0);
     }
+
     void HistoryChanged()=>Defer(DeferredWork.History);
     void InspectorEdited(string property){if(!ReadyPanel)return;if(_panel.Visible)_panel.InspectorChanged();QueueSceneRefresh();}
-    void ChangeScene(Node? root){
-        if(!ReadyPanel)return;
-        if(_panel.ContextRoot==root){_panel.RefreshSceneContext();return;}
+    void ChangeScene(Node? root)=>QueueSceneRefresh();
+    void SynchronizeScene(Node? root,bool assets){
+        if(_panel.ContextRoot==root){_panel.RefreshSceneContext(assets);return;}
         string previous=_panel.ContextScenePath;
         _panel.UseScene(root,()=>{if(previous.Length>0&&ResourceLoader.Exists(previous))EditorInterface.Singleton.OpenSceneFromPath(previous);});
     }
-    void SceneWasClosed(string path)=>Defer(DeferredWork.Scene);
+    void SceneWasClosed(string path)=>QueueSceneRefresh();
     void FilesChanged(){_refreshAssets=true;QueueSceneRefresh();}
+    void ResourcesReloaded(string[] paths)=>FilesChanged();
+    void SceneNodeChanged(Node node){
+        if(!ReadyPanel)return;
+        var root=EditorInterface.Singleton.GetEditedSceneRoot();
+        if(root!=_panel.ContextRoot||node==root||node==_panel.ContextRoot||root!=null&&(root.IsAncestorOf(node)||node.Owner==root))QueueSceneRefresh();
+    }
     void QueueSceneRefresh(){
-        if(!ReadyPanel||_sceneRefreshQueued)return;_sceneRefreshQueued=true;
-        Defer(DeferredWork.Refresh);
+        if(!ReadyPanel||_sceneRefreshQueued)return;_sceneRefreshQueued=true;SetProcess(true);
     }
 
     public override bool _HasMainScreen()=>true;
