@@ -109,3 +109,17 @@ The standard headless Debug suite ran five clean processes per mode with no drop
 The 1,000-beat startup median moved between −4.0% and +3.9% across the three modes, with allocations near 53.1 MB throughout. The timings vary by mode and do not establish a consistent change in the fallback.
 
 See the [Debug summary](exported-revisions/debug/summary.json) and [comparison with the preceding capture](exported-revisions/debug/comparison.json) for all workloads.
+
+## Shared execution snapshots
+
+Five fresh headless Debug processes per graph size on Apple M2 Pro measured runners at the first dialogue after managed collection. Each process loaded one authored graph, then sampled with 0, 1, 8, and 32 runners. A fixture codec computed the graph revision once before sampling to isolate retained snapshot and runner memory. Both captures used the same fixture and default GC settings. The copy-count assertion changed to expect one shared snapshot.
+
+| Beats | 32 runners, managed heap added | 32 runners, process footprint added |
+| ---: | ---: | ---: |
+| 8 | 1.17 → 0.51 MB | 0.29 → 0.05 MB |
+| 100 | 6.73 → 0.67 MB | 5.26 → 0.15 MB |
+| 1,000 | 61.59 → 2.44 MB | 111.61 → 2.10 MB |
+
+For the 1,000-beat graph, the median managed increment between 8 and 32 runners fell from 1.93 MB to about 15 KB per additional runner. The first runner still holds one graph snapshot. The profiler counted 32 graph copies at baseline and one with sharing. When the last runner was released, the tracked copy count returned to zero. All 15 processes in each capture exited cleanly. The heap and footprint measurements overlap.
+
+The [baseline](shared-snapshots/before/summary.json) and [shared snapshot](shared-snapshots/after/summary.json) summaries include every phase and the ranges across processes. The individual trials and environment records are in the same directories.

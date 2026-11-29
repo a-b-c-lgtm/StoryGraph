@@ -7,6 +7,7 @@ namespace StoryGraphKit;
 public interface IStoryCheckpointBindings
 {
     string GraphId(StoryGraph graph);
+    /// <summary>Return a stable content revision that changes when executable graph content changes.</summary>
     string Revision(StoryGraph graph);
     string Encode(StoryArgument argument);
     StoryArgument Decode(string value);
@@ -31,7 +32,6 @@ public sealed class StoryCheckpointFrame
 }
 public sealed partial class StoryExecution
 {
-    readonly Dictionary<StoryGraph,StoryGraph> _sources=new();
     readonly Dictionary<StoryGraph,string> _checkpointIds=new();
     readonly Dictionary<string,string> _checkpointRevisions=new();
     readonly Dictionary<StoryInput,string> _checkpointInputNames=new();
@@ -59,8 +59,9 @@ public sealed partial class StoryExecution
     {
         if(_started)throw new InvalidOperationException("Restore requires a fresh execution.");
         if(checkpoint.Version!=1)throw new InvalidOperationException("Unsupported execution checkpoint version.");
-        var frames=_frames.Values.ToDictionary(f=>bindings.GraphId(_sources[f.Graph]));
-        if(checkpoint.Revisions.Count!=frames.Count||checkpoint.Revisions.Any(p=>!frames.TryGetValue(p.Key,out var f)||bindings.Revision(_sources[f.Graph])!=p.Value))throw new InvalidOperationException("Graph closure revision mismatch ("+string.Join(", ",checkpoint.Revisions.Keys)+") at "+checkpoint.Current.Graph+"/"+checkpoint.Current.Beat+"; migrate the checkpoint or restore compatible content.");
+        bool pinned = _checkpointIds.Count != 0;
+        var frames=_frames.Values.ToDictionary(f=>pinned ? _checkpointIds[f.Graph] : bindings.GraphId(_sources[f.Graph]));
+        if(checkpoint.Revisions.Count!=frames.Count||checkpoint.Revisions.Any(p=>!frames.TryGetValue(p.Key,out var f)||(pinned ? _checkpointRevisions[p.Key] : bindings.Revision(_sources[f.Graph]))!=p.Value))throw new InvalidOperationException("Graph closure revision mismatch ("+string.Join(", ",checkpoint.Revisions.Keys)+") at "+checkpoint.Current.Graph+"/"+checkpoint.Current.Beat+"; migrate the checkpoint or restore compatible content.");
         (Frame Frame,StoryBeat Beat,Dictionary<StoryInput,StoryArgument> Inputs) Decode(StoryCheckpointFrame saved){
             if(!frames.TryGetValue(saved.Graph,out var frame)||!frame.Beats.TryGetValue(saved.Beat,out var beat))throw new InvalidOperationException($"Unknown checkpoint graph/beat: {saved.Graph}/{saved.Beat}");
             if(saved.Inputs.Count!=frame.Graph.Inputs.Count)throw new InvalidOperationException("Checkpoint input bindings changed: "+saved.Graph);
@@ -77,11 +78,11 @@ public sealed partial class StoryExecution
         if(checkpoint.NextAction<0||checkpoint.NextAction>current.Beat.Actions.Count||current.Beat.Kind!=StoryBeat.BeatKind.Actions&&checkpoint.NextAction!=0)throw new InvalidOperationException("Invalid checkpoint action cursor.");
         bool valid=checkpoint.State switch{ExecutionState.Dialogue=>current.Beat.Kind==StoryBeat.BeatKind.Dialogue,ExecutionState.Choice=>current.Beat.Kind==StoryBeat.BeatKind.Choice,ExecutionState.Condition=>InteractivePreview&&current.Beat.Kind==StoryBeat.BeatKind.Condition,ExecutionState.ExternalWait=>current.Beat.Kind==StoryBeat.BeatKind.Actions&&checkpoint.NextAction>0&&current.Beat.Actions[checkpoint.NextAction-1].AwaitCompletion&&current.Beat.Actions[checkpoint.NextAction-1].Kind!=StoryAction.ActionKind.SetFact,ExecutionState.Finished=>current.Beat.Kind==StoryBeat.BeatKind.Finish&&stack.Length==0&&checkpoint.Outcome==current.Beat.Outcome,_=>false};
         if(!valid)throw new InvalidOperationException("Checkpoint suspension does not match graph/beat.");
-        _frame=current.Frame;Current=current.Beat;_inputs=current.Inputs;_action=checkpoint.NextAction;
+        _frame=current.Frame;_current=current.Beat;_inputs=current.Inputs;_action=checkpoint.NextAction;
         foreach(var frame in stack)_stack.Add((frame.Frame,frame.Beat,frame.Inputs));
         _values.Clear();_before.Clear();foreach(var pair in checkpoint.Values){_values.Add(pair.Key,pair.Value);_before.Add(pair.Key,pair.Value);}
         State=checkpoint.State;Outcome=checkpoint.Outcome;OperationSequence=checkpoint.OperationSequence;_started=true;
-        if(State==ExecutionState.ExternalWait){var action=Current.Actions[_action-1];PendingAction=action.Kind==StoryAction.ActionKind.CallCommand?new(){Kind=action.Kind,Call=ResolveCall(action.Call!),AwaitCompletion=true}:action;}
+        if(State==ExecutionState.ExternalWait){var action=_current.Actions[_action-1];_pendingAction=action.Kind==StoryAction.ActionKind.CallCommand?new(){Kind=action.Kind,Call=ResolveCall(action.Call!),AwaitCompletion=true}:action;}
         Log("RESTORED CHECKPOINT · "+State);
     }
 }

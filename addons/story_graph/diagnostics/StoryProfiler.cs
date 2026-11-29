@@ -153,11 +153,12 @@ public sealed class StoryProfiler : IDisposable
         foreach (var entry in _graphs.ToArray())
             if (!entry.Value.TryGetTarget(out var graph) || !GodotObject.IsInstanceValid(graph))
                 _graphs.Remove(entry.Key);
+        var snapshots = new HashSet<object>();
         int copies = 0, executing = 0, presentation = 0, operation = 0, terminal = 0, ready = 0;
         for (int index = _runners.Count - 1; index >= 0; index--)
         {
             if (!_runners[index].TryGetTarget(out var runner)) { _runners.RemoveAt(index); continue; }
-            copies += runner.Execution.ProfileGraphCount;
+            if (snapshots.Add(runner.Execution.ProfileSnapshot)) copies += runner.Execution.ProfileGraphCount;
             if (runner.ProfileExecuting) executing++;
             else if (!runner.Active) terminal++;
             else switch (runner.Execution.State)

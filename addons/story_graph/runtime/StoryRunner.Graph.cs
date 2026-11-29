@@ -52,7 +52,7 @@ public partial class StoryRunner
                     var deferred=GraphSession!.CaptureAfterCommit();_active=false;Line=null;Finished?.Invoke(Definition,outcome);
                     await GraphSession.AfterCommit(deferred,default);_durableHost?.Dispose();return;
                 }
-                var request=_durableRequest??throw new InvalidOperationException("No committed presentation request.");var beat=GraphExecution.Current;
+                var request=_durableRequest??throw new InvalidOperationException("No committed presentation request.");var beat=GraphExecution.ActiveBeat;
                 var line=new StoryLine{Id=request.Id,Character=request.Speaker,Speaker=beat.Character,Text=request.Text,ContinuesDialogue=beat.Kind==StoryBeat.BeatKind.Choice&&_lastDialogue!=null};
                 if(line.ContinuesDialogue){line.Text=_lastDialogue!.Text;line.Character=_lastDialogue.Character;line.Speaker=_lastDialogue.Speaker;}
                 foreach(var choice in request.Choices)line.Responses.Add(new(){Text=choice.Text,IsAllowed=choice.Available});

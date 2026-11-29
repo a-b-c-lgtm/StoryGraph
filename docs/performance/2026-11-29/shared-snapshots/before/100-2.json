@@ -1,0 +1,68 @@
+[
+  {
+    "phase": "baseline",
+    "copies": 0,
+    "waiting": 0,
+    "terminal": 0,
+    "managed": 2238632,
+    "footprint": 110904520,
+    "rss": 200523776,
+    "engine": 24604372,
+    "resources": 14
+  },
+  {
+    "phase": "paused-1",
+    "copies": 1,
+    "waiting": 1,
+    "terminal": 0,
+    "managed": 2442664,
+    "footprint": 111019208,
+    "rss": 200638464,
+    "engine": 24775932,
+    "resources": 14
+  },
+  {
+    "phase": "paused-8",
+    "copies": 8,
+    "waiting": 8,
+    "terminal": 0,
+    "managed": 4048648,
+    "footprint": 111969480,
+    "rss": 201588736,
+    "engine": 25996700,
+    "resources": 14
+  },
+  {
+    "phase": "paused-32",
+    "copies": 32,
+    "waiting": 32,
+    "terminal": 0,
+    "managed": 8967352,
+    "footprint": 116131016,
+    "rss": 205750272,
+    "engine": 30177396,
+    "resources": 14
+  },
+  {
+    "phase": "detached-retained",
+    "copies": 32,
+    "waiting": 0,
+    "terminal": 32,
+    "managed": 8967432,
+    "footprint": 116131016,
+    "rss": 205750272,
+    "engine": 30177396,
+    "resources": 14
+  },
+  {
+    "phase": "released",
+    "copies": 0,
+    "waiting": 0,
+    "terminal": 0,
+    "managed": 2619816,
+    "footprint": 116131016,
+    "rss": 205750272,
+    "engine": 25084276,
+    "resources": 14
+  }
+]

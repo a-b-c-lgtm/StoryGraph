@@ -112,7 +112,7 @@ public static class StoryPerformance
         var live = Enumerable.Range(0, 32).Select(i => Runner(small, new(), $"parallel{i}")).ToArray();
         foreach (var runner in live) runner.Start();
         var shared = Sample();
-        rows["shared_graph_runners"] = new { runners = live.Length, expected_copies = live.Length,
+        rows["shared_graph_runners"] = new { runners = live.Length, expected_copies = 1,
             observed_process_copies = shared?.ExecutionCopies };
         Array.Clear(live);
 

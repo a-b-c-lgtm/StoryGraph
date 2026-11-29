@@ -1,0 +1,11 @@
+{
+  "godot": "4.7.2.stable.mono.official.ed1daf0bf",
+  "dotnet": "9.0.302",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "hardware": "Apple M2 Pro",
+  "configuration": "Debug",
+  "gc_concurrent": "default",
+  "sdk_head": "d1f28e2279be20b7b857e227f04bbe78f6896c14",
+  "addon_manifest_sha256": "5917605f72be3f191398597392701ce3a70f66f2d859b0c4950032ddd9e536dd",
+  "samples_per_size": 5
+}

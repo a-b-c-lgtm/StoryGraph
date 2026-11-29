@@ -2,11 +2,17 @@
 
 A StoryGraph execution starts at **Entry**, resolves authored links, and advances until it needs input, waits for a host operation, or finishes. Treat the definition and its outcome as the invocation contract. Pointing a game resource at an individual StoryBeat to play it splits orchestration between the game and the graph. Authors then lose the ability to see and rehearse that sequence as a whole.
 
-Scene triggers, packed scenes, autoloads, and host caches can retain authored resources. A directly referenced child loads with its parent. Starting a runner snapshots the closure of child graphs and indexes their links. A dormant child branch still contributes to the closure. Separate independent content by stable IDs or paths if loading on demand is important. A direct call is useful for a short sequence whose result the caller needs. An independent quest is useful when its lifespan or save scope differs from its caller's.
+Scene triggers, packed scenes, autoloads, and host caches can retain authored resources. A directly referenced child loads with its parent. Durable runners using the same authored root and content version share a snapshot of the graph and its directly referenced children, including their link indexes. Each runner owns its cursor, call stack, facts, inputs, and pending work. A dormant child branch still contributes to the closure. Separate independent content by stable IDs or paths if loading on demand is important. A direct call is useful for a short sequence whose result the caller needs. An independent quest is useful when its lifespan or save scope differs from its caller's.
 
 Store facts and continuations in the game's authoritative state. Scope campaign facts deliberately and give checkpoints stable graph and execution identities. Resume from relevant events or deadlines. Once a runner's subscriptions are released and its continuation is saved, the host can release it and recreate it on demand if it can still detect the wake event. In a replicated game the host decides progress, and clients render presentation and send authenticated replies.
 
 Let graphs orchestrate gameplay while providers implement mechanics, such as opening a door or moving a camera. A logical wait can have little idle CPU cost and still retain a snapshot, scene bindings, and authored assets. Review who owns completed runners, and verify release with repeated teardown. See the SDK's `AUTHORING_RULES.md`, `CONVERSATION_HOST.md`, and `DURABLE_EXECUTION.md` for detailed contracts.
+
+## Snapshot lifetime and hot reload
+
+When an authored graph or a child changes, the next durable runner takes a new snapshot. Existing runners continue on the graph structure and child versions they started with. The snapshot cache uses weak references, so old versions can be collected once the last execution releases them. A completed or detached runner still holds its snapshot while the host holds that runner.
+
+`Current`, `CurrentGraph`, `FollowingChoice`, and `PendingAction` return detached inspection resources. Canonical fact and character definitions and consumer-owned resource references retain their host identity. Keep those shared assets stable during execution. Use inputs, facts, and commands to vary behavior between runners. Hosts with custom checkpoint bindings must return a revision that changes with executable graph content.
 
 ## Exported graph revisions
 

@@ -22,17 +22,17 @@ public static class ProfilingRegression
             var second = StoryPerformance.Runner(graph, new(), "second");
             first.Start(); second.Start(); second.Detach();
             var snapshot = profile.Sample();
-            check(snapshot.AuthoredGraphs == 1 && snapshot.ExecutionCopies == 2
+            check(snapshot.AuthoredGraphs == 1 && snapshot.ExecutionCopies == 1
                 && snapshot.WaitingForPresentation == 1 && snapshot.TerminalRetained == 1,
-                "Profiler distinguishes shared source assets, copies and retained runners");
+                "Profiler counts a shared snapshot once across active and retained runners");
             var overlay = new StoryProfileOverlay { AutoSample = false, Profiler = profile };
             owner.AddChild(overlay);
             overlay.Display(snapshot);
-            check(overlay.GetChild<PanelContainer>(0).GetChild<Label>(0).Text.Contains("copies 2"), "Overlay consumes collector snapshot");
+            check(overlay.GetChild<PanelContainer>(0).GetChild<Label>(0).Text.Contains("copies 1"), "Overlay consumes collector snapshot");
             overlay.QueueFree();
             var retired = CreateRetiredRunner(graph);
             StoryPerformance.Collect();
-            check(!retired.TryGetTarget(out _) && profile.Sample().ExecutionCopies == 2,
+            check(!retired.TryGetTarget(out _) && profile.Sample().ExecutionCopies == 1,
                 "Profiling does not keep a dropped runner or execution snapshot alive");
             GC.KeepAlive(first);
             GC.KeepAlive(second);
@@ -42,7 +42,7 @@ public static class ProfilingRegression
         {
             check(records.Any(r => r.RootElement.GetProperty("Phase").GetString() == "host persistence") &&
                 records.Any(r => r.RootElement.GetProperty("Kind").GetString() == "sample" &&
-                    r.RootElement.GetProperty("Snapshot").GetProperty("ExecutionCopies").GetInt32() == 2),
+                    r.RootElement.GetProperty("Snapshot").GetProperty("ExecutionCopies").GetInt32() == 1),
                 "File log contains versioned timing and the same copy count as the overlay");
         }
         finally { foreach (var record in records) record.Dispose(); File.Delete(logfile); }

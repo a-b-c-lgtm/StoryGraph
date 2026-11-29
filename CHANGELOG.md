@@ -4,6 +4,7 @@
 
 - Add opt-in profiling for story timings, observed authored assets, execution snapshots and runner state. The overlay and JSON Lines logger share one collector.
 - Add the searchable developer book, the playable Harbor and Lighthouse walkthrough and a repeatable benchmark runner.
+- Share graph snapshots and their indexes across durable runners on the same content version. Keep runner state independent, and let hot reload publish a new snapshot while active runs finish on the old one.
 - Bake graph revisions into exports for immutable packaged assets, with lookup enabled by default in exported games, an opt-out for runtime graph edits, and live hashing for editor reloads. Existing checkpoint revisions remain compatible.
 - Index links using existing beat lookups, reuse validated content revisions for each execution snapshot, and avoid duplicate commits while an SDK timer remains suspended.
 - Index text graph declarations without loading resources. Inspect binary assets outside the shared cache and load authored graphs on selection. Keep only paths and titles across editor reload and avoid rescanning on existing graph saves.

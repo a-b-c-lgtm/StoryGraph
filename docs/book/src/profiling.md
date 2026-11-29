@@ -8,7 +8,7 @@ Use the labels below to read the live overlay. The default overlay samples twice
 | --- | --- | --- |
 | **frame** | `FrameMs` | Godot's process-time monitor for the whole running game, shown in milliseconds. Godot 4.7.2 reports the largest process-time sample from its last roughly one-second reporting window, so consecutive overlay refreshes can show the same value. |
 | **Tracked graphs** | `AuthoredGraphs` | Observed authored graph instances whose managed wrappers are still alive, counted once per Godot instance ID. Graphs the profiler has never observed are outside this count. |
-| **copies** | `ExecutionCopies` | Graph copies held by tracked durable runners, including copies of directly referenced child graphs and copies held by terminal runners. Two runners using the same authored graph each hold their own execution copy. |
+| **copies** | `ExecutionCopies` | Graph resources in the distinct snapshots held by tracked durable runners, including directly referenced children and snapshots held by terminal runners. Runners sharing a snapshot count its graphs once. During a reload, both versions count until the older runners are released. |
 | **Running** | `Executing` | Tracked durable runners executing a step at the instant of sampling. A step often starts and ends between refreshes, so use the timing rows to see work even if this stays at zero. |
 | **dialogue** | `WaitingForPresentation` | Tracked durable runners paused at dialogue or a choice, waiting for a presentation response. |
 | **operation** | `WaitingForOperation` | Tracked durable runners paused at an external wait, such as a timer or a host operation. |
