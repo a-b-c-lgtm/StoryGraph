@@ -1,0 +1,157 @@
+[gd_resource type="Resource" script_class="StoryGraph" format=3]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryGraph.cs" id="StoryGraph"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryBeat.cs" id="StoryBeat"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryLink.cs" id="StoryLink"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryAction.cs" id="StoryAction"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryCall.cs" id="StoryCall"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryArgument.cs" id="StoryArgument"]
+[ext_resource type="Resource" path="res://content/Harbor/Facts.tres" id="Facts"]
+[ext_resource type="Resource" path="res://content/SignalHouse/Keeper.tres" id="Keeper"]
+[ext_resource type="Resource" path="res://content/Harbor/Briefing.tres" id="gbriefing"]
+[ext_resource type="Resource" path="res://content/Harbor/Inspection.tres" id="ginspection"]
+[sub_resource type="Resource" id="entry"]
+script = ExtResource("StoryBeat")
+Id = "entry"
+Heading = "Entry"
+Kind = 0
+EditorPosition = Vector2(0, 60)
+[sub_resource type="Resource" id="briefing"]
+script = ExtResource("StoryBeat")
+Id = "briefing"
+Heading = "Briefing"
+Kind = 7
+EditorPosition = Vector2(360, 60)
+CalledGraph = ExtResource("gbriefing")
+[sub_resource type="Resource" id="argcrossing"]
+script = ExtResource("StoryArgument")
+Parameter = "signal"
+Text = "arrived"
+[sub_resource type="Resource" id="callcrossing"]
+script = ExtResource("StoryCall")
+CommandId = "Sample.AwaitSignal"
+Arguments = Array[ExtResource("StoryArgument")]([SubResource("argcrossing")])
+[sub_resource type="Resource" id="actioncrossing"]
+script = ExtResource("StoryAction")
+Kind = 7
+Call = SubResource("callcrossing")
+[sub_resource type="Resource" id="crossing"]
+script = ExtResource("StoryBeat")
+Id = "crossing"
+Heading = "Crossing"
+Kind = 4
+EditorPosition = Vector2(720, 60)
+Actions = Array[ExtResource("StoryAction")]([SubResource("actioncrossing")])
+[sub_resource type="Resource" id="inspection"]
+script = ExtResource("StoryBeat")
+Id = "inspection"
+Heading = "Inspection"
+Kind = 7
+EditorPosition = Vector2(1080, 60)
+CalledGraph = ExtResource("ginspection")
+[sub_resource type="Resource" id="argrepair"]
+script = ExtResource("StoryArgument")
+Parameter = "signal"
+Text = "repaired"
+[sub_resource type="Resource" id="callrepair"]
+script = ExtResource("StoryCall")
+CommandId = "Sample.AwaitSignal"
+Arguments = Array[ExtResource("StoryArgument")]([SubResource("argrepair")])
+[sub_resource type="Resource" id="actionrepair"]
+script = ExtResource("StoryAction")
+Kind = 7
+Call = SubResource("callrepair")
+[sub_resource type="Resource" id="repair"]
+script = ExtResource("StoryBeat")
+Id = "repair"
+Heading = "Repair"
+Kind = 4
+EditorPosition = Vector2(1440, 60)
+Actions = Array[ExtResource("StoryAction")]([SubResource("actionrepair")])
+[sub_resource type="Resource" id="argreturn"]
+script = ExtResource("StoryArgument")
+Parameter = "signal"
+Text = "returned"
+[sub_resource type="Resource" id="callreturn"]
+script = ExtResource("StoryCall")
+CommandId = "Sample.AwaitSignal"
+Arguments = Array[ExtResource("StoryArgument")]([SubResource("argreturn")])
+[sub_resource type="Resource" id="actionreturn"]
+script = ExtResource("StoryAction")
+Kind = 7
+Call = SubResource("callreturn")
+[sub_resource type="Resource" id="return"]
+script = ExtResource("StoryBeat")
+Id = "return"
+Heading = "Return"
+Kind = 4
+EditorPosition = Vector2(1800, 60)
+Actions = Array[ExtResource("StoryAction")]([SubResource("actionreturn")])
+[sub_resource type="Resource" id="callreward"]
+script = ExtResource("StoryCall")
+CommandId = "Sample.GrantReward"
+[sub_resource type="Resource" id="actionreward"]
+script = ExtResource("StoryAction")
+Kind = 7
+Call = SubResource("callreward")
+[sub_resource type="Resource" id="reward"]
+script = ExtResource("StoryBeat")
+Id = "reward"
+Heading = "Reward"
+Kind = 4
+EditorPosition = Vector2(2160, 60)
+Actions = Array[ExtResource("StoryAction")]([SubResource("actionreward")])
+[sub_resource type="Resource" id="ending"]
+script = ExtResource("StoryBeat")
+Id = "ending"
+Heading = "Ending"
+Kind = 1
+EditorPosition = Vector2(2520, 60)
+Character = ExtResource("Keeper")
+Text = "The beacon shines again. Here is your harbor token."
+[sub_resource type="Resource" id="finish"]
+script = ExtResource("StoryBeat")
+Id = "finish"
+Heading = "Finish"
+Kind = 5
+EditorPosition = Vector2(2880, 60)
+[sub_resource type="Resource" id="link0"]
+script = ExtResource("StoryLink")
+From = "entry"
+To = "briefing"
+[sub_resource type="Resource" id="link1"]
+script = ExtResource("StoryLink")
+From = "briefing"
+To = "crossing"
+ResponseId = "done"
+[sub_resource type="Resource" id="link2"]
+script = ExtResource("StoryLink")
+From = "crossing"
+To = "inspection"
+[sub_resource type="Resource" id="link3"]
+script = ExtResource("StoryLink")
+From = "inspection"
+To = "repair"
+ResponseId = "done"
+[sub_resource type="Resource" id="link4"]
+script = ExtResource("StoryLink")
+From = "repair"
+To = "return"
+[sub_resource type="Resource" id="link5"]
+script = ExtResource("StoryLink")
+From = "return"
+To = "reward"
+[sub_resource type="Resource" id="link6"]
+script = ExtResource("StoryLink")
+From = "reward"
+To = "ending"
+[sub_resource type="Resource" id="link7"]
+script = ExtResource("StoryLink")
+From = "ending"
+To = "finish"
+[resource]
+script = ExtResource("StoryGraph")
+Title = "Harbor campaign (direct)"
+Catalog = ExtResource("Facts")
+Cast = [ExtResource("Keeper")]
+Beats = Array[ExtResource("StoryBeat")]([SubResource("entry"), SubResource("briefing"), SubResource("crossing"), SubResource("inspection"), SubResource("repair"), SubResource("return"), SubResource("reward"), SubResource("ending"), SubResource("finish")])
+Links = Array[ExtResource("StoryLink")]([SubResource("link0"), SubResource("link1"), SubResource("link2"), SubResource("link3"), SubResource("link4"), SubResource("link5"), SubResource("link6"), SubResource("link7")])

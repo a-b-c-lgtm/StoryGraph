@@ -1,0 +1,82 @@
+# StoryGraph performance baseline and comparison
+
+Captured 29 November 2026 on Apple M2 Pro using Godot 4.7.2.stable.mono.official.ed1daf0bf and .NET SDK 9.0.302. Both runs used the same deterministic fixtures in Debug. Each mode used five fresh Godot processes. The numbers below are medians across processes of the within-process statistic. See [before](before/summary.json), [after](after/summary.json), and [comparison](comparison.json) for per-mode summaries, and the JSON files beside them for individual trials and environment provenance. The source hashes distinguish the pre-optimization and optimized working trees.
+
+| Workload with profiling off | Before median | After median | Before p95 | After p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Warm first dialogue, 8 beats | 4.67 ms | 2.21 ms | 21.28 ms | 6.65 ms |
+| Validate 100 beats | 2.55 ms | 0.22 ms | 2.74 ms | 0.23 ms |
+| Validate 1,000 beats | 222.94 ms | 2.31 ms | 226.20 ms | 2.38 ms |
+| Warm first dialogue, 1,000 beats | 1076.66 ms | 366.62 ms | 1122.54 ms | 381.89 ms |
+| Start with 17 directly referenced graphs | 275.37 ms | 144.09 ms | 307.92 ms | 162.89 ms |
+| Restore a 200-beat dialogue | 212.46 ms | 134.72 ms | 231.17 ms | 164.66 ms |
+| Acknowledge dialogue, memory store | 0.033 ms | 0.030 ms | 0.042 ms | 0.033 ms |
+| Acknowledge dialogue, reference file store | 10.01 ms | 9.98 ms | 10.10 ms | 10.12 ms |
+
+Managed allocations on the execution owner for the 1,000-beat start went from **124.0 MB to 62.8 MB**. These are bytes allocated during startup. Managed heap size and process resident memory are independent measurements.
+
+Across 61 calls to resume a still-waiting SDK timer, commits went from **61 to 0**. The deadline and already committed intent remain available for recovery. Dialogue still uses 2 commits per acknowledgement in this fixture. The file store remains dominated by its own writes. Differences in that workload were small relative to run-to-run spread.
+
+The optimization uses the existing beat index for link validation and setup, reuses content revisions verified during initialization to pin the execution snapshot, and skips redundant writes for unchanged SDK timer waits. Restore still validates saved content revisions. Custom durable providers still reconcile using their original protocol.
+
+| Optimized capture mode | 1,000-beat startup | In-memory acknowledgement |
+| --- | ---: | ---: |
+| off | 366.62 ms | 0.030 ms |
+| log | 351.90 ms | 0.034 ms |
+| overlay | 343.02 ms | 0.037 ms |
+
+The overlay benchmark refreshes the overlay in a headless process and also writes a log. It does not measure GPU rendering cost. The modes run in groups, and compatibility tests also ran on the machine during part of the capture. Treat small differences between modes as noise. A separate native tutorial run verified the rendered overlay and file output. The tutorial started with three execution copies under direct graph references and one in the on-demand variant. Both completed with one durable reward. Copies after benchmark teardown stayed at three in each sampled capture, corresponding to the three runners intentionally kept alive by the fixture. That result checks this workload rather than ruling out leaks in arbitrary hosts.
+
+Two early baseline attempts and one optimized overlay attempt hit a Godot C# resource-handle diagnostic during repeated fingerprinting of synthetic assets. The dataset uses five clean trials per mode and the same authored-resource lifetime guard in both builds. The optimized overlay mode was rerun separately after that failure. The benchmark driver still rejects engine errors. The transient runtime diagnostic resembles the engine issue tracked in [Godot #124498](https://github.com/godotengine/godot/issues/124498). Separate live editor verification passed after keeping the previous Library resources alive across refresh and assembly reload. The final editor scan cleanup releases temporary Godot collections and variants promptly. It landed after the timed runtime dataset and is outside those measured paths.
+
+Large graph startup remains the most expensive SDK workload in this capture. The next measurement should isolate the default resource fingerprint traversal and its temporary allocations before changing serialization or checkpoint compatibility. Use independently loaded scene flows where the campaign does not need to retain a child graph. Use [the benchmark chapter](../../book/src/benchmarks.md) to reproduce the suite and compare future commits.
+
+## Compatibility verification
+
+The final isolated SDK run passed the independence checks, Debug and ExportRelease builds, 197 runtime checks, 43 editor checks, process recovery, clean shutdown, and four live C# reloads followed by editor session restoration. The campaign also completed in a clean project assembled from the tutorial's file list.
+
+## Godot resource lifetime follow-up
+
+StoryGraph now disposes temporary Godot values during fingerprinting and editor traversal, retains the authored resource instances during direct edits, and indexes text graph declarations without loading their resources. Related Godot .NET handle diagnostics are tracked in [Godot #83762](https://github.com/godotengine/godot/issues/83762) and [Godot #124498](https://github.com/godotengine/godot/issues/124498).
+
+The isolated SDK passed all 17 stages, including 197 runtime checks, 46 editor checks, and live assembly reload. Three fresh overlay benchmark processes exited cleanly. A checkpoint created before the resource lifetime changes also recovered without duplicating the reward. See [verification.json](verification.json) for the follow-up results.
+
+## Final-build benchmark
+
+The final StoryGraph 0.12.0 build completed all 15 headless Debug trials on 29 November 2026, with five fresh Godot processes per mode. The comparison tool confirmed the same hardware, platform, .NET SDK, Godot version, modes, trial count, and workloads as the original baseline. Every trial exited without engine diagnostics or dropped profiling records. The benchmark used the default GC configuration.
+
+The table uses median latency and p95 as defined above. The intermediate column preserves the first optimization pass for reference.
+
+| Profiling off | Baseline median | Intermediate median | Final median | Final change from baseline | Baseline p95 | Final p95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Cold first dialogue, 8 beats | 55.25 ms | 52.92 ms | 53.82 ms | -2.6% | 55.25 ms | 53.82 ms |
+| Warm first dialogue, 8 beats | 4.67 ms | 2.21 ms | 2.16 ms | -53.6% | 21.28 ms | 13.77 ms |
+| Validate 100 beats | 2.55 ms | 0.22 ms | 0.23 ms | -91.1% | 2.74 ms | 0.39 ms |
+| Warm first dialogue, 100 beats | 83.14 ms | 39.11 ms | 36.86 ms | -55.7% | 108.92 ms | 49.25 ms |
+| Validate 1,000 beats | 222.94 ms | 2.31 ms | 2.40 ms | -98.9% | 226.20 ms | 2.57 ms |
+| Warm first dialogue, 1,000 beats | 1076.66 ms | 366.62 ms | 326.13 ms | -69.7% | 1122.54 ms | 354.28 ms |
+| Start with 17 directly referenced graphs | 275.37 ms | 144.09 ms | 138.55 ms | -49.7% | 307.92 ms | 146.98 ms |
+| Start first child on demand | 5.87 ms | 2.94 ms | 2.89 ms | -50.8% | 23.94 ms | 13.01 ms |
+| Restore a 200-beat dialogue | 212.46 ms | 134.72 ms | 128.92 ms | -39.3% | 231.17 ms | 146.50 ms |
+| Acknowledge dialogue, memory store | 0.033 ms | 0.030 ms | 0.030 ms | -10.2% | 0.042 ms | 0.037 ms |
+| Acknowledge dialogue, reference file store | 10.01 ms | 9.98 ms | 9.93 ms | -0.7% | 10.10 ms | 10.42 ms |
+
+With profiling off, the 1,000-beat startup allocated **53.1 MB** on the execution thread, down from **124.0 MB** in the baseline and **62.8 MB** in the intermediate build. That is 57.2% less than baseline. The final warm 8-beat p95 rose from 6.65 ms to 13.77 ms relative to the intermediate capture, with a median close to the intermediate result. Both final latency measures stayed below the baseline. File-backed acknowledgement remained near 10 ms. The final build made zero commits across 61 resumes of an unchanged timer in every trial, down from 61 at baseline. Dialogue still used two commits per acknowledgement.
+
+| Mode | 1,000-beat startup baseline → final | In-memory acknowledgement baseline → final |
+| --- | ---: | ---: |
+| off | 1076.66 → 326.13 ms | 0.033 → 0.030 ms |
+| log | 1183.75 → 334.21 ms | 0.037 → 0.036 ms |
+| overlay | 1092.25 → 356.42 ms | 0.040 → 0.039 ms |
+
+Modes ran in groups. These timings describe the headless runs, so they include overlay refresh work and omit GPU rendering costs.
+
+| Mode | Managed heap after teardown baseline → final | Process resident memory baseline → final | Godot resources baseline → final |
+| --- | ---: | ---: | ---: |
+| off | 4.9 → 5.3 MB | 243.5 → 197.3 MB | 14 → 14 |
+| log | 5.2 → 5.8 MB | 190.6 → 233.6 MB | 14 → 14 |
+| overlay | 5.3 → 5.9 MB | 247.8 → 241.2 MB | 15 → 15 |
+
+The memory table uses the median of the fifth teardown cycle across processes. Final managed heap snapshots were higher in each mode, while resident memory varied by mode. With logging or the overlay enabled, every final teardown sample showed the three execution copies the fixture keeps alive. The resource counts matched the baseline in every mode. These are post-collection snapshots for this workload.
+
+The [final summary](final/summary.json), [environment metadata](final/environment.json), and per-trial JSON in the same directory retain the raw results. The [baseline-to-final comparison](baseline-to-final.json) includes all timings and allocations across all three modes.

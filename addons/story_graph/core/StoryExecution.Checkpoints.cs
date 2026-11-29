@@ -35,9 +35,17 @@ public sealed partial class StoryExecution
     readonly Dictionary<StoryGraph,string> _checkpointIds=new();
     readonly Dictionary<string,string> _checkpointRevisions=new();
     readonly Dictionary<StoryInput,string> _checkpointInputNames=new();
-    internal void PinCheckpointContent(IStoryCheckpointBindings bindings){
-        if(_checkpointIds.Count>0)return;
-        foreach(var pair in _sources){string id=bindings.GraphId(pair.Value);_checkpointIds.Add(pair.Key,id);_checkpointRevisions.Add(id,bindings.Revision(pair.Value));foreach(var input in pair.Key.Inputs)_checkpointInputNames.TryAdd(input,input.Name);}
+    internal void PinCheckpointContent(IStoryCheckpointBindings bindings,
+        IReadOnlyDictionary<StoryGraph, (string Id, string Revision)>? content = null)
+    {
+        if (_checkpointIds.Count > 0) return;
+        foreach (var (copy, source) in _sources)
+        {
+            var (id, revision) = content == null ? (bindings.GraphId(source), bindings.Revision(source)) : content[source];
+            _checkpointIds.Add(copy, id);
+            _checkpointRevisions.Add(id, revision);
+            foreach (var input in copy.Inputs) _checkpointInputNames.TryAdd(input, input.Name);
+        }
     }
     public StoryExecutionCheckpoint CaptureCheckpoint(IStoryCheckpointBindings bindings)
     {

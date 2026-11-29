@@ -6,7 +6,7 @@
 
 **Build branching conversations and story flows in the Godot editor.** Connect dialogue, choices, conditions, commands and reusable subgraphs; rehearse every branch without running gameplay effects.
 
-StoryGraph is an independent **Godot .NET source addon**, released under the **MIT license**. Use it in commercial or noncommercial games without publishing your game's source. Version **0.11.3** targets **Godot 4.7.2 .NET** and **.NET 8**. Godot's standard non-.NET build is not supported.
+StoryGraph is an independent **Godot .NET source addon**, released under the **MIT license**. Use it in commercial or noncommercial games without publishing your game's source. Version **0.12.0** targets **Godot 4.7.2 .NET** and **.NET 8**. Godot's standard non-.NET build is not supported.
 
 ![StoryGraph editor showing a branching story flow](docs/images/storygraph-editor.png)
 
@@ -28,18 +28,20 @@ See [Durable execution and multiplayer hosts](DURABLE_EXECUTION.md) for persiste
 
 Choose either outcome at a conditional to test every route. Rehearsal describes external commands and waits instead of executing them. Test actual movement, animations and other game effects in the running scene.
 
-## Try the two samples
+## Try the samples
 
-The self-contained [sample project](sample/README.md) opens a menu with two playable examples:
+The self-contained [sample project](sample/README.md) opens a menu with three playable examples:
 
 - **[Basic dialogue](sample/BASIC.md):** a session, an authored graph and an idempotent game command. Interrupted conversations restart at entry. No checkpoint storage implementation is required; the example inventory is memory-only.
 - **[Durable quest](sample/DURABLE.md):** a shared offering quest using the reference host and an explicit file-backed store. Close and reopen to resume the same request, pending operation and participant acknowledgements without repeating its reward.
 
-The SDK supplies checkpoint/recovery machinery, **not a default persistent save backend**. Your existing save system can own persistence; resuming a quest requires saving its continuation and safe effect receipts as well as inventory. Both examples use the same execution engine.
+- **Harbor and Lighthouse** is a full two-scene campaign with local conversations, durable progress and a profiling walkthrough. Start with the [developer book](docs/book/src/introduction.md). Build the searchable HTML with mdBook 0.5.3 using `mdbook build docs/book`.
+
+The SDK supplies checkpoint/recovery machinery, **not a default persistent save backend**. Your existing save system can own persistence; resuming a quest requires saving its continuation and safe effect receipts as well as inventory. All three examples use the same execution engine.
 
 1. Open `sample/project.godot` with **Godot .NET**.
 2. Build using Godot's build button, or run `dotnet build SignalHouse.csproj` from `sample/`.
-3. Press **F5** and choose **Basic dialogue** or **Durable quest**. Each scene can also run directly with F6.
+3. Press **F5** and choose a sample from the menu. Each scene can also run directly with F6.
 4. Open `content/Basic/Conversation.tres` or `content/Durable/Quest.tres` in Story Graph to inspect the authored sequence.
 
 The sample includes a generated addon installation and has no dependency on another game. To refresh it from canonical source, run `python3 tools/package.py install sample` before building. See the [sample comparison and walkthroughs](sample/README.md) for the complete code path and restart behavior.
@@ -67,13 +69,14 @@ Installation records managed-file hashes in `addons/story_graph/package.json` an
 4. Add a `StoryTrigger`, explicitly assign its Session and graph definition, and invoke `Run()` from your interaction. **On Scene Ready** and **Once** support first-entry flows.
 5. Add `StoryBindings` to connect resource identities to scene nodes. Register command-provider paths on the session for your own game effects.
 
-The editor's **Graph** selector chooses the flow. **Called by** chooses the invocation whose scene context should be validated. Scene browsing defaults to the current scene. **Browse all graphs/libraries** includes standalone graphs and graphs embedded in resources or scenes, plus live current-scene graphs that have not been saved yet. Embedded entries show the graph title and containing asset path. Discovery reads resource data without instantiating scenes. Use **Refresh** after adding or removing assets if the browser has not refreshed automatically. Paths, markers and animations stay in your Godot scenes.
+The editor's **Graph** selector chooses the flow. **Called by** chooses the invocation whose scene context should be validated. Scene browsing defaults to the current scene. **Browse all graphs/libraries** includes standalone graphs and graphs embedded in resources or scenes, plus live current-scene graphs that have not been saved yet. Embedded entries show the graph title and containing asset path. Discovery reads text declarations without loading graphs, and inspects binary resources without instantiating scenes. The picker opens the authored resource when selected. Use **Refresh** after adding or removing assets if the browser has not refreshed automatically. Paths, markers and animations stay in your Godot scenes.
 
 | Guide | Covers |
 | --- | --- |
 | [Conversation host and commands](CONVERSATION_HOST.md) | Sessions, adapters, providers, asynchronous commands and optional components |
 | [Dialogue presentation](DIALOGUE_PRESENTATION.md) | Dialogue scenes, reusable controls, portraits and custom layouts |
 | [Authoring rules](AUTHORING_RULES.md) | Facts, conditions, bindings, typed graph inputs and trigger policies |
+| [Performance baseline](docs/performance/2026-11-29/README.md) | Measured startup, durability, and capture overhead |
 | [Changelog](CHANGELOG.md) | Release history |
 
 StoryGraph supplies the story editor and runtime contracts. Your game owns its inventory, movement, travel, save format and gameplay rules. Integrate through adapters and command providers without adding game-specific APIs to the addon.

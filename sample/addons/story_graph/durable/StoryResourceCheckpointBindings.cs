@@ -16,8 +16,16 @@ public sealed class StoryResourceCheckpointBindings : IStoryCheckpointBindings
     public string Revision(StoryGraph graph){
         var seen=new Dictionary<Resource,int>();var text=new StringBuilder();
         void ResourceValue(Resource resource){if(seen.TryGetValue(resource,out int index)){text.Append("ref:").Append(index);return;}seen.Add(resource,seen.Count);text.Append(resource.GetType().FullName).Append('{');
-            foreach(var p in resource.GetPropertyList().OrderBy(p=>p["name"].AsString(),StringComparer.Ordinal)){string name=p["name"].AsString();if((p["usage"].AsInt64()&(long)PropertyUsageFlags.Storage)==0||name is "script" or "resource_path" or "resource_scene_unique_id" or "EditorPosition")continue;text.Append(name).Append('=');Value(resource.Get(name));}text.Append('}');}
-        void Value(Variant value){switch(value.VariantType){case Variant.Type.Object:if(value.AsGodotObject() is Resource r)ResourceValue(r);else if(value.AsGodotObject()!=null)throw new InvalidOperationException("Live object in durable content.");else text.Append("null");break;case Variant.Type.Array:foreach(var item in value.AsGodotArray())Value(item);break;case Variant.Type.Dictionary:var dictionary=value.AsGodotDictionary();foreach(var key in dictionary.Keys.OrderBy(k=>k.ToString(),StringComparer.Ordinal)){Value(key);Value(dictionary[key]);}break;default:text.Append((int)value.VariantType).Append(':').Append(JsonSerializer.Serialize(value.ToString()));break;}text.Append(';');}
+            foreach (string name in StoryNativeValues.StoredNames(resource).OrderBy(name => name, StringComparer.Ordinal))
+            {
+                if (name is "resource_path" or "resource_scene_unique_id" or "EditorPosition") continue;
+                using var value = resource.Get(name);
+                text.Append(name).Append('=');
+                Value(value);
+            }
+            text.Append('}');
+        }
+        void Value(Variant value){switch(value.VariantType){case Variant.Type.Object:if(value.AsGodotObject() is Resource r)ResourceValue(r);else if(value.AsGodotObject()!=null)throw new InvalidOperationException("Live object in durable content.");else text.Append("null");break;case Variant.Type.Array:foreach(var item in StoryNativeValues.Items(value))Value(item);break;case Variant.Type.Dictionary:StoryNativeValues.VisitOrderedDictionary(value,(key,item)=>{Value(key);Value(item);});break;default:text.Append((int)value.VariantType).Append(':').Append(JsonSerializer.Serialize(value.ToString()));break;}text.Append(';');}
         ResourceValue(graph);return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
     }
     public sealed class ValueData {public StoryArgument.ValueKind Kind {get;set;}public string Text {get;set;}="";public double Number {get;set;}public int Integer {get;set;}public bool Boolean {get;set;}public string Reference {get;set;}="";public double[] Components {get;set;}=Array.Empty<double>();}

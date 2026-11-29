@@ -1,0 +1,4 @@
+[gd_resource type="Resource" script_class="FactCatalog" format=3]
+[ext_resource type="Script" path="res://addons/story_graph/core/FactCatalog.cs" id="Catalog"]
+[resource]
+script = ExtResource("Catalog")

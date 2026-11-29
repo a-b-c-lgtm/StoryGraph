@@ -18,7 +18,7 @@ public partial class StoryTrigger : Node
     public bool Once {get=>Repeat==RepeatPolicy.OnceInPersistentState;set=>Repeat=value?RepeatPolicy.OnceInPersistentState:RepeatPolicy.EveryActivation;}
     public Func<CancellationToken,Task<bool>>? ReadyGate {get;set;}
     CancellationTokenSource? _lifetime;bool _running,_completed;
-    public override void _Ready(){if(Engine.IsEditorHint())return;_lifetime=new();if(OnSceneReady)Callable.From(StartWhenReady).CallDeferred();}
+    public override void _Ready(){if(Engine.IsEditorHint())return;_lifetime=new();if(Definition?.Graph is {} graph)Diagnostics.StoryProfiler.Current?.ObserveGraph(graph);if(OnSceneReady)Callable.From(StartWhenReady).CallDeferred();}
     async void StartWhenReady(){try{await Run();}catch(OperationCanceledException){}catch(Exception e){GD.PushError(e.Message);}}
     public async Task<bool> Run(){
         var definition=Definition??throw new InvalidOperationException("Assign a story definition.");

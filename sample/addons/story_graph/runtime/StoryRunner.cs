@@ -39,12 +39,14 @@ public partial class StoryRunner : Node
             if(staged){await StoryGraphKit.StoryCommandRegistry.PrepareAsync();if(!Current())return false;await PreparationFrame();if(!Current())return false;}
             if(definition.Graph==null||string.IsNullOrWhiteSpace(definition.Id)||definition.Outcomes.Length==0)throw new InvalidOperationException("Incomplete cutscene definition.");
             System.Collections.Generic.List<string> errors;
+            using(var profile=Diagnostics.StoryProfiler.Measure("preflight", definition.Graph))
             using(var timing=_adapter.Measure("StoryPreflight")){
                 errors=StoryGraphKit.GraphValidator.Errors(definition.Graph);
                 errors.AddRange(StoryInputs.Errors(definition.Graph,definition.InputValues));
                 foreach(var beat in definition.Graph.Beats)if(beat?.Kind==StoryGraphKit.StoryBeat.BeatKind.Finish&&Array.IndexOf(definition.Outcomes,beat.Outcome)<0)errors.Add("Undeclared graph outcome: "+beat.Outcome);
             }
             if(staged){await PreparationFrame();if(!Current())return false;}
+            using(var profile=Diagnostics.StoryProfiler.Measure("preflight", definition.Graph))
             using(var timing=_adapter.Measure("StoryPreflight")){
                 if(GraphSession!=null)errors.AddRange(StoryGraphKit.StorySceneValidation.Errors(definition.Graph,StoryGraphKit.StorySceneValidation.ScopeFor(GraphSession),GraphSession,actions));
                 if(errors.Count>0)throw new InvalidOperationException(string.Join("\n",errors));

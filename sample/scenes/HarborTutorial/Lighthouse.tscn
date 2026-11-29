@@ -1,0 +1,33 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://addons/story_graph/core/CutsceneDefinition.cs" id="Definition"]
+[ext_resource type="Script" path="res://addons/story_graph/runtime/StoryTrigger.cs" id="Trigger"]
+[ext_resource type="PackedScene" path="res://addons/story_graph/runtime/Conversation.tscn" id="Session"]
+[ext_resource type="Resource" path="res://content/Harbor/LighthouseTalk.tres" id="Graph"]
+[ext_resource type="Resource" path="res://content/Harbor/Inspection.tres" id="Chapter"]
+[ext_resource type="Script" path="res://scripts/HarborBackdrop.cs" id="Backdrop"]
+[sub_resource type="Resource" id="Talk"]
+script = ExtResource("Definition")
+Id = "tutorial.lighthouse.talk"
+Graph = ExtResource("Graph")
+Outcomes = PackedStringArray("done")
+[sub_resource type="Resource" id="ChapterFlow"]
+script = ExtResource("Definition")
+Id = "tutorial.inspection"
+Graph = ExtResource("Chapter")
+Outcomes = PackedStringArray("done")
+[node name="Lighthouse" type="Node"]
+[node name="Session" parent="." instance=ExtResource("Session")]
+[node name="Talk" type="Node" parent="." node_paths=PackedStringArray("Session")]
+script = ExtResource("Trigger")
+Definition = SubResource("Talk")
+Session = NodePath("../Session")
+Repeat = 0
+[node name="Chapter" type="Node" parent="." node_paths=PackedStringArray("Session")]
+script = ExtResource("Trigger")
+Definition = SubResource("ChapterFlow")
+Session = NodePath("../Session")
+Repeat = 0
+[node name="Backdrop" type="Node2D" parent="."]
+position = Vector2(790, 32)
+script = ExtResource("Backdrop")
+Lighthouse = true

@@ -20,7 +20,7 @@ public static class PlayableSamplesRegression
     }
     public static async Task Run(Node parent,Action<bool,string> check){
         var menu=GD.Load<PackedScene>("res://scenes/Samples.tscn").Instantiate();parent.AddChild(menu);
-        check(menu.GetChildren().SelectMany(node=>node.GetChildren()).OfType<Button>().Count()==2,"Sample launcher offers the basic and durable examples");
+        check(menu.GetChildren().SelectMany(node=>node.GetChildren()).OfType<Button>().Count()==3,"Sample launcher offers basic, durable and campaign examples");
         await Capture(parent,"menu");menu.QueueFree();await parent.ToSignal(parent.GetTree(),SceneTree.SignalName.ProcessFrame);
         foreach(string path in new[]{"res://content/Basic/Conversation.tres","res://content/Durable/Quest.tres"})
             check(GraphValidator.Errors(GD.Load<StoryGraph>(path)).Count==0,"Playable sample graph validates: "+path);

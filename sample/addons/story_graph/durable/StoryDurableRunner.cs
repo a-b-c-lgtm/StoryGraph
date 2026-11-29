@@ -19,6 +19,30 @@ public sealed class StoryDurableRunner : IStoryEffects
     public Exception? LastNotificationError {get;private set;}
     public StoryDurableInfo DurableInfo {get;private set;}
     public StoryExecution Execution {get;private set;}
+    WeakReference<Diagnostics.StoryProfiler>? _profile;
+    long _profileWaitStarted;
+    internal bool ProfileExecuting => _entered;
+    internal void ObserveProfile()
+    {
+        if (Diagnostics.StoryProfiler.Current is not {} profiler ||
+            _profile != null && _profile.TryGetTarget(out var previous) && previous == profiler) return;
+        _profile = new(profiler);
+        _profileWaitStarted = 0;
+        profiler.ObserveRunner(this, Execution.ProfileSources);
+    }
+    void ProfileWait()
+    {
+        if (Diagnostics.StoryProfiler.Current != null && _profileWaitStarted == 0)
+            _profileWaitStarted = System.Diagnostics.Stopwatch.GetTimestamp();
+    }
+
+    void ProfileWaitCompleted()
+    {
+        if (_profileWaitStarted == 0) return;
+        Diagnostics.StoryProfiler.Current?.RecordWait(_graph, _checkpoint.Execution, _profileWaitStarted);
+        _profileWaitStarted = 0;
+    }
+
     public string Error {get;private set;}="";
     public bool AttachChoices {get;set;}
     public StoryDurableCheckpoint? LastDurable=>_last==null?null:Copy(_last);
@@ -31,21 +55,38 @@ public sealed class StoryDurableRunner : IStoryEffects
     {
         if(string.IsNullOrWhiteSpace(execution)||string.IsNullOrWhiteSpace(scope))throw new InvalidOperationException("Durable execution and scope identities are required.");
         _graph=graph;_bindings=bindings;_store=store;_host=host;
-        Validate(graph,bindings,host,inputs??Array.Empty<StoryInputValue>());
+        // Keep the identities already verified during durable validation for this snapshot only.
+        Dictionary<StoryGraph, (string Id, string Revision)> content;
+        using (Diagnostics.StoryProfiler.Measure("durable validation", graph, execution))
+            content=Validate(graph,bindings,host,inputs??Array.Empty<StoryInputValue>());
         _checkpoint=new(){Execution=execution,Scope=scope,Context=Copy(context??new())};
         DurableInfo=new(execution,scope,0,StoryExecution.ExecutionState.Stopped,"",false,"","",null,"",null,false);
-        Execution=Create(inputs);Execution.PinCheckpointContent(bindings);
+        using (Diagnostics.StoryProfiler.Measure("execution preparation", graph, execution))
+        {
+            Execution=Create(inputs);
+            Execution.ProfileExecution=execution;
+            Execution.PinCheckpointContent(bindings, content);
+        }
+        ObserveProfile();
     }
     public static StoryDurableRunner FromCheckpoint(StoryGraph graph,IStoryCheckpointBindings bindings,IStoryDurableStore store,IStoryDurableHost host,StoryDurableCheckpoint checkpoint){
         var root=checkpoint.Interpreter.Stack.FirstOrDefault()??checkpoint.Interpreter.Current;
         var inputs=graph.Inputs.Select(input=>new StoryInputValue{Input=input,Value=bindings.Decode(root.Inputs.TryGetValue(input.Name,out var value)?value:throw new InvalidOperationException("Missing saved root input: "+input.Name))}).ToArray();
         var runner=new StoryDurableRunner(graph,bindings,store,host,checkpoint.Execution,checkpoint.Scope,checkpoint.Context,inputs);runner.Restore(checkpoint);return runner;
     }
-    static void Validate(StoryGraph graph,IStoryCheckpointBindings bindings,IStoryDurableHost host,IEnumerable<StoryInputValue> inputs)
+    static Dictionary<StoryGraph, (string Id, string Revision)> Validate(StoryGraph graph,
+        IStoryCheckpointBindings bindings, IStoryDurableHost host, IEnumerable<StoryInputValue> inputs)
     {
-        var ids=new HashSet<string>();
+        var ids = new HashSet<string>();
+        var content = new Dictionary<StoryGraph, (string Id, string Revision)>();
         foreach(var member in StoryGraphCalls.Graphs(graph)){
-            if(string.IsNullOrWhiteSpace(bindings.GraphId(member))||!ids.Add(bindings.GraphId(member))||string.IsNullOrWhiteSpace(bindings.Revision(member)))throw new InvalidOperationException("Graphs require unique stable identities and content revisions.");
+            string id = bindings.GraphId(member);
+            if (string.IsNullOrWhiteSpace(id) || !ids.Add(id))
+                throw new InvalidOperationException("Graphs require unique stable identities and content revisions.");
+            string revision = bindings.Revision(member);
+            if (string.IsNullOrWhiteSpace(revision))
+                throw new InvalidOperationException("Graphs require unique stable identities and content revisions.");
+            content.Add(member, (id, revision));
             if(member.Inputs.Select(i=>i.Name).Distinct().Count()!=member.Inputs.Count)throw new InvalidOperationException("Durable input names must be unique.");
             foreach(var input in member.Inputs)if(input.DefaultValue!=null&&input.DefaultValue.Input==null)bindings.Decode(bindings.Encode(input.DefaultValue));
             foreach(var beat in member.Beats){
@@ -59,6 +100,7 @@ public sealed class StoryDurableRunner : IStoryEffects
             }
         }
         foreach(var input in inputs)if(input.Value.Input==null)bindings.Decode(bindings.Encode(input.Value));
+        return content;
     }
     StoryExecution Create(IEnumerable<StoryInputValue>? inputs)=>new(_graph,this,Read,(f,v)=>{Read(f);_writes[f.Id]=v;},call=>_host.Query(call,Copy(_checkpoint.Context)),inputs:inputs);
     bool Read(FactDefinition fact){if(_writes.TryGetValue(fact.Id,out var value))return value;var read=_store.Read(_checkpoint.Scope,fact);if(_reads.TryGetValue(fact.Id,out var version)&&version!=read.Version)throw new InvalidOperationException("Fact changed during execution segment: "+fact.Id);_reads[fact.Id]=read.Version;return read.Value;}
@@ -68,6 +110,7 @@ public sealed class StoryDurableRunner : IStoryEffects
         CheckNotificationAccess();
         if(_entered)throw new InvalidOperationException("Queue completions on the execution owner; reentrant delivery is unsupported.");
         if(_frozen)throw new InvalidOperationException("Execution is frozen; restore its last durable checkpoint. "+Error);
+        ObserveProfile();
         _entered=true;
         try{work();}catch(Exception e){_frozen=true;Error=e.Message;throw;}
         finally{_entered=false;DeliverChange();}
@@ -89,7 +132,27 @@ public sealed class StoryDurableRunner : IStoryEffects
         LastNotificationError=error;
         if(NotificationFailed is {} subscribers)foreach(Action<Exception> observer in subscribers.GetInvocationList())try{observer(error);}catch(Exception diagnosticError){LastNotificationError=diagnosticError;}
     }
-    void Save(){if(Execution.State==StoryExecution.ExecutionState.Faulted)throw new InvalidOperationException(Execution.Error);_checkpoint.Interpreter=Execution.CaptureCheckpoint(_bindings);long previous=_checkpoint.Revision;var next=Copy(_checkpoint);next.Revision=previous+1;_store.Commit(previous,Copy(next),new Dictionary<string,long>(_reads),new Dictionary<string,bool>(_writes));_checkpoint=next;_last=Copy(next);CaptureDurableInfo(StoryDurableChangeKind.Committed);_reads.Clear();_writes.Clear();}
+    void Save()
+    {
+        if (Execution.State == StoryExecution.ExecutionState.Faulted) throw new InvalidOperationException(Execution.Error);
+        long previous = _checkpoint.Revision;
+        StoryDurableCheckpoint next, forStore;
+        using (Diagnostics.StoryProfiler.Measure("checkpoint encoding", _graph, _checkpoint.Execution))
+        {
+            _checkpoint.Interpreter = Execution.CaptureCheckpoint(_bindings);
+            next = Copy(_checkpoint);
+            next.Revision = previous + 1;
+            forStore = Copy(next);
+        }
+        using (Diagnostics.StoryProfiler.Measure("host persistence", _graph, _checkpoint.Execution))
+            _store.Commit(previous, forStore, new Dictionary<string,long>(_reads), new Dictionary<string,bool>(_writes));
+        using (Diagnostics.StoryProfiler.Measure("checkpoint encoding", _graph, _checkpoint.Execution))
+            _last = Copy(next);
+        _checkpoint = next;
+        CaptureDurableInfo(StoryDurableChangeKind.Committed);
+        _reads.Clear();
+        _writes.Clear();
+    }
     public void Start()=>Guard(()=>{Execution.Start();Drive();});
     public void Restore(StoryDurableCheckpoint checkpoint)=>Guard(()=>{
         if(checkpoint.Version!=1||checkpoint.Execution!=_checkpoint.Execution||checkpoint.Scope!=_checkpoint.Scope||checkpoint.Revision<1)throw new InvalidOperationException("Checkpoint identity/version mismatch.");
@@ -117,11 +180,21 @@ public sealed class StoryDurableRunner : IStoryEffects
                     var pending=_checkpoint.Operation;
                     if(pending.Status==StoryOperationStatus.Failed)throw new InvalidOperationException("Operation "+pending.Id+": "+pending.Error);
                     if(pending.Status!=StoryOperationStatus.Completed){
-                        var result=pending.Command=="$timer"?new StoryOperationResult(_host.Now(pending.Clock)>=pending.Deadline?StoryOperationStatus.Completed:StoryOperationStatus.Suspended):_host.Reconcile(Copy(pending),Copy(_checkpoint.Context));
+                        StoryOperationResult result;
+                        using (Diagnostics.StoryProfiler.Measure("host operation", _graph, _checkpoint.Execution))
+                            result=pending.Command=="$timer"?new StoryOperationResult(_host.Now(pending.Clock)>=pending.Deadline?StoryOperationStatus.Completed:StoryOperationStatus.Suspended):_host.Reconcile(Copy(pending),Copy(_checkpoint.Context));
+                        // An SDK timer has no provider work or fact changes while it waits.
+                        if (pending.Command == "$timer" && pending.Status == StoryOperationStatus.Suspended &&
+                            result.Status == StoryOperationStatus.Suspended)
+                        {
+                            ProfileWait();
+                            return;
+                        }
                         pending.Status=result.Status;pending.Descriptor=result.Descriptor;pending.Result=result.Result;pending.Error=result.Error;Save();pending=_checkpoint.Operation!;
                         if(pending.Status==StoryOperationStatus.Failed)throw new InvalidOperationException("Operation "+pending.Id+": "+pending.Error);
-                        if(pending.Status==StoryOperationStatus.Suspended)return;
+                        if (pending.Status == StoryOperationStatus.Suspended) { ProfileWait(); return; }
                     }
+                    ProfileWaitCompleted();
                     _host.ReleaseOperation(Copy(pending),false);_checkpoint.LastResult=pending.Result;_checkpoint.Operation=null;Execution.Advance();continue;
                 case StoryExecution.ExecutionState.Dialogue:case StoryExecution.ExecutionState.Choice:
                     if(_checkpoint.Presentation==null){var beat=Execution.Current;var request=new StoryPresentationRequest{Id=NextId(),Execution=_checkpoint.Execution,Scope=_checkpoint.Scope,Speaker=beat.Character?.Id??"",Text=Execution.State==StoryExecution.ExecutionState.Dialogue?Execution.RenderText():"",Context=Copy(_checkpoint.Context)};

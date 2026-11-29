@@ -76,7 +76,7 @@ public partial class StoryGraphPanel : Control,ISerializationListener
         if(_nodeContext.GetItemIndex(0)<0)_nodeContext.AddItem("Delete selected beat(s)",0);Bind(_nodeContext,PopupMenu.SignalName.IdPressed,Callable.From<long>(_=>DeleteSelected()));
         Bind(_canvas,GraphEdit.SignalName.PopupRequest,Callable.From<Vector2>(ShowContext));
         Bind(_canvas,GraphEdit.SignalName.BeginNodeMove,Callable.From(()=>{if(_arranging)return;if(Graph!=null)_dragBefore=GraphCopy.Of(Graph);}));
-        Bind(_canvas,GraphEdit.SignalName.EndNodeMove,Callable.From(()=>{if(_arranging)return;if(Graph==null||_dragBefore==null)return;foreach(var beat in Graph.Beats)if(beat!=null&&_views.TryGetValue(beat.Id,out var view))beat.EditorPosition=view.PositionOffset/UiScale;var after=GraphCopy.Of(Graph);Record("Move story beats",_dragBefore,after);_dragBefore=null;}));
+        Bind(_canvas,GraphEdit.SignalName.EndNodeMove,Callable.From(()=>{if(_arranging)return;if(Graph==null||_dragBefore==null)return;foreach(var beat in Graph.Beats)if(beat!=null&&_views.TryGetValue(beat.Id,out var view))beat.EditorPosition=view.PositionOffset/UiScale;Record("Move story beats",_dragBefore);_dragBefore=null;}));
         _workspaceReady=true;
     }
     void Status(string message){_status.Text=message;_status.TooltipText=message;}
@@ -137,7 +137,7 @@ public partial class StoryGraphPanel : Control,ISerializationListener
         var finish=new StoryBeat{Kind=StoryBeat.BeatKind.Finish,Heading="Finish",Outcome=_newOutcome,EditorPosition=new(500,100)};
         graph.Beats=new(){entry,finish};graph.Links=new(){new(){From=entry.Id,To=finish.Id}};
         var error=ResourceSaver.Save(graph,path);if(error!=Error.Ok){Status("Could not create graph: "+error);return null;}
-        graph.TakeOverPath(path);_libraryAssets=null;var callback=_created;_created=null;Open(graph);callback?.Invoke(graph);
+        graph.TakeOverPath(path);if(path.StartsWith("res://",StringComparison.Ordinal))InvalidateLibrary();var callback=_created;_created=null;Open(graph);callback?.Invoke(graph);
         Status("Created "+path+" · Add dialogue/actions with the Add menu, declare Cast/Fact Access in the Inspector, then connect the ports.");return graph;
     }
     public void Arrange(){
@@ -154,7 +154,7 @@ public partial class StoryGraphPanel : Control,ISerializationListener
             _canvas.ArrangeNodes();foreach(var beat in Graph.Beats)if(beat!=null&&_views.TryGetValue(beat.Id,out var view))beat.EditorPosition=view.PositionOffset/UiScale;
         }
         finally{_arranging=false;Reconnect();}
-        Record("Arrange story graph",before,GraphCopy.Of(Graph));FrameAll();
+        Record("Arrange story graph",before);FrameAll();
     }
     public void FrameAll(){
         if(Graph==null||_views.Count==0)return;
@@ -163,11 +163,25 @@ public partial class StoryGraphPanel : Control,ISerializationListener
         _canvas.Zoom=zoom;_canvas.ScrollOffset=bounds.GetCenter()*zoom-_canvas.Size/2;
     }
     public void Save(){if(Graph==null)return;if(Graph.ResourcePath.Length==0){_switchDialog.Hide();ShowSaveFile(false);return;}SaveTo(Graph.ResourcePath);}
-    public void SaveTo(string path){
-        if(Graph==null)return;
-        CaptureActiveChange();var result=ResourceSaver.Save(Graph,path);
-        if(result==Error.Ok){Graph.TakeOverPath(path);
-            _libraryAssets=null;UpdateLibrary();_savedFingerprints[Graph]=GraphFingerprint.Of(Graph);History(Graph).MarkSaved();RefreshDirty();Status("Saved "+path);_libraryAssets=null;UpdateTitle();FinishSwitch();}else Status("Save failed: "+result);
+    public void SaveTo(string path)
+    {
+        if (Graph == null) return;
+        bool newProjectPath = path.StartsWith("res://", StringComparison.Ordinal) && Graph.ResourcePath != path;
+        CaptureActiveChange();
+        var result = ResourceSaver.Save(Graph, path);
+        if (result != Error.Ok) { Status("Save failed: " + result); return; }
+
+        Graph.TakeOverPath(path);
+        // The current graph is already overlaid onto the Library. Only a new
+        // project path changes membership immediately. File-system refresh
+        // still discovers changed embedded resources and external edits.
+        if (newProjectPath) InvalidateLibrary();
+        UpdateLibrary();
+        _savedFingerprints[Graph] = GraphFingerprint.Of(Graph);
+        History(Graph).MarkSaved();
+        RefreshDirty();
+        Status("Saved " + path);
+        FinishSwitch();
     }
     internal bool SaveCopyTo(string path){
         if(Graph==null)return false;
@@ -175,7 +189,7 @@ public partial class StoryGraphPanel : Control,ISerializationListener
         if(path==Graph.ResourcePath||FileAccess.FileExists(path)){Status("Choose a new filename for the copy; the original must stay unchanged.");new Callable(this,nameof(ShowSaveCopy)).CallDeferred(_workspaceGeneration);return false;}
         var original=Graph;var copy=GraphCopy.Of(original);var result=ResourceSaver.Save(copy,path);
         if(result!=Error.Ok){Status("Copy failed: "+result);new Callable(this,nameof(ShowSaveCopy)).CallDeferred(_workspaceGeneration);return false;}
-        copy.TakeOverPath(path);_libraryAssets=null;CaptureActiveChange();
+        copy.TakeOverPath(path);if(path.StartsWith("res://",StringComparison.Ordinal))InvalidateLibrary();CaptureActiveChange();
         _histories[copy]=History(original).ForkSaved();_savedFingerprints[copy]=GraphFingerprint.Of(copy);
         RestoreGraphSnapshot(original,History(original).Discard());
         if(_pendingSwitch!=null)FinishSwitch();else OpenResolved(copy);
@@ -223,11 +237,19 @@ public partial class StoryGraphPanel : Control,ISerializationListener
                 if(r!=Graph&&r.ResourcePath.Length>0&&!r.ResourcePath.Contains("::"))return false;
                 if(r==target)return true;
                 if(!seen.Add(r.GetInstanceId()))return false;
-                foreach(var p in r.GetPropertyList())if((p["usage"].AsInt64()&(long)PropertyUsageFlags.Storage)!=0&&p["name"].AsString()!="script"&&Visit(r.Get(p["name"].AsString())))return true;
-            }else if(value.VariantType==Variant.Type.Array){foreach(var entry in value.AsGodotArray())if(Visit(entry))return true;}
+                foreach (string name in StoryNativeValues.StoredNames(r))
+                {
+                    using var property = r.Get(name);
+                    if (Visit(property)) return true;
+                }
+            }
+            else if (value.VariantType == Variant.Type.Array)
+                foreach (var entry in StoryNativeValues.Items(value)) if (Visit(entry)) return true;
             return false;
         }
-        return Graph!=null&&Visit(Graph);
+        if (Graph == null) return false;
+        using var root = Variant.From(Graph);
+        return Visit(root);
     }
     public void RestoreSnapshot(StoryGraph snapshot){
         if(Graph!=null)RestoreGraphSnapshot(Graph,snapshot);
@@ -236,12 +258,23 @@ public partial class StoryGraphPanel : Control,ISerializationListener
     public void RestoreGraphSnapshot(StoryGraph target,StoryGraph snapshot){
         var copy=GraphCopy.Of(snapshot);
         target.ResourceName=copy.ResourceName;target.ResourceLocalToScene=copy.ResourceLocalToScene;target.Title=copy.Title;target.Description=copy.Description;target.Catalog=copy.Catalog;target.Inputs=copy.Inputs;target.FactAccess=copy.FactAccess;target.Cast=copy.Cast;target.Beats=copy.Beats;target.Links=copy.Links;
+        RefreshEditedDocument(target);
+    }
+    void RefreshEditedDocument(StoryGraph target)
+    {
         target.EmitChanged();RefreshDirty();if(target!=Graph)return;
         InvalidatePreview();Rebuild();
         if(_selected.Length>0&&Graph.Beats.FirstOrDefault(b=>b?.Id==_selected) is {} selected)Inspect?.Invoke(selected);
     }
-    void Record(string label,StoryGraph before,StoryGraph after){if(Graph==null)return;History(Graph).Capture("Inspector edit",before);History(Graph).Capture(label,after);RestoreSnapshot(after);}
-    void Change(string label,Action change){if(Graph==null)return;var before=GraphCopy.Of(Graph);change();Record(label,before,GraphCopy.Of(Graph));}
+    void Record(string label, StoryGraph before)
+    {
+        if (Graph is not {} graph) return;
+        var history = History(graph);
+        history.Capture("Inspector edit", before);
+        history.Capture(label, graph);
+        RefreshEditedDocument(graph);
+    }
+    void Change(string label,Action change){if(Graph==null)return;var before=GraphCopy.Of(Graph);change();Record(label,before);}
     public void InspectorChanged(){
         if(Graph==null||_inspectorQueued)return;_inspectorQueued=true;
         new Callable(this,nameof(FinishInspectorChange)).CallDeferred(_workspaceGeneration);
@@ -270,7 +303,15 @@ public partial class StoryGraphPanel : Control,ISerializationListener
     void InvalidatePreview(){_previewGraph.Hide();if(_execution!=null){_execution.Stop();_trace.Text=string.Join("\n",_execution.Trace);_execution=null;}_next.Disabled=true;Clear(_choices);_speaker.Text="Content changed";_text.Text="Press Play to rehearse the current graph.";_portrait.Hide();}
     void UpdateTitle(){_title.Text=(Graph?.Title??"Story Graph")+(Dirty?" *":"");_title.TooltipText=Graph?.ResourcePath.Length>0?Graph.ResourcePath:"New graph · File → Save as copy…";}
     static Color Accent(StoryBeat.BeatKind kind)=>kind switch{StoryBeat.BeatKind.Dialogue=>new(.4f,.69f,.98f),StoryBeat.BeatKind.Choice=>new(.77f,.57f,.98f),StoryBeat.BeatKind.Condition=>new(.97f,.75f,.36f),StoryBeat.BeatKind.Actions=>new(.35f,.82f,.73f),StoryBeat.BeatKind.Finish=>new(.54f,.83f,.5f),StoryBeat.BeatKind.CallGraph=>new(.78f,.64f,.98f),_=>new(.6f,.67f,.78f)};
-    static void Clear(Node parent){foreach(var child in parent.GetChildren()){parent.RemoveChild(child);child.QueueFree();}}
+    static void Clear(Node parent)
+    {
+        for (int i = parent.GetChildCount() - 1; i >= 0; i--)
+        {
+            var child = parent.GetChild(i);
+            parent.RemoveChild(child);
+            child.QueueFree();
+        }
+    }
     void ObserveCommands(){
         foreach(var call in _observedCalls)_signals.Disconnect(call,Resource.SignalName.Changed,new Callable(this,nameof(InspectorChanged)));_observedCalls.Clear();
         void Observe(StoryCall? call){if(call!=null&&_observedCalls.Add(call))Bind(call,Resource.SignalName.Changed,new Callable(this,nameof(InspectorChanged)));}

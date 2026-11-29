@@ -16,6 +16,8 @@ public sealed class DurableQuestStore : IStoryDurableStore
         public Dictionary<string,bool> Facts {get;set;}=new();
         public long FactVersion {get;set;}
         public bool Offering {get;set;}
+        public string Location {get;set;}="Harbor";
+        public HashSet<string> Signals {get;set;}=new();
         public int Rewards {get;set;}
         public HashSet<string> RewardOperations {get;set;}=new();
     }
@@ -28,6 +30,16 @@ public sealed class DurableQuestStore : IStoryDurableStore
     static T Copy<T>(T value)=>JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(value))!;
     public StoryDurableCheckpoint? Saved=>_data.Checkpoint==null?null:Copy(_data.Checkpoint);
     public bool Offering=>_data.Offering;
+    public string Location => _data.Location;
+    public bool HasSignal(string signal) => _data.Signals.Contains(signal);
+    public void RecordSignal(string signal, string? location)
+    {
+        if (HasSignal(signal) && (location == null || location == Location)) return;
+        var next = Copy(_data);
+        next.Signals.Add(signal);
+        if (location != null) next.Location = location;
+        Persist(next);
+    }
     public int Rewards=>_data.Rewards;
     public int RewardOperationCount=>_data.RewardOperations.Count;
     public StoryVersionedFact Read(string scope,FactDefinition fact)=>new(_data.Facts.GetValueOrDefault(fact.Id,fact.DefaultValue),_data.FactVersion);

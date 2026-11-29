@@ -47,77 +47,168 @@ internal sealed class StorySceneContext
     public static Resource[] LoadSchedule()=>StoryHostIntegration.Current.LoadSchedule();
 
 }
-internal sealed record StoryGraphAsset(string Path,StoryGraph Graph,Resource? Owner=null);
+internal sealed record StoryGraphAsset(string Path, string Title, StoryGraph? Graph = null);
 internal static class StoryGraphAssets
 {
-    const string GraphScript="res://addons/story_graph/core/StoryGraph.cs";
-    public static StoryGraphAsset[] Find(){
-        var found=new Dictionary<string,StoryGraphAsset>(StringComparer.Ordinal);
-        var scripts=new Dictionary<string,bool>(StringComparer.Ordinal);
-        bool GraphType(string path){
-            if(scripts.TryGetValue(path,out bool result))return result;
-            result=false;
-            if(path==GraphScript)result=true;
-            else if(ResourceLoader.Load(path) is Script script){
-                var seen=new HashSet<ulong>();
-                for(Script? current=script;current!=null&&seen.Add(current.GetInstanceId());current=current.GetBaseScript())
-                    if(current.ResourcePath==GraphScript){result=true;break;}
+    const string GraphScript = "res://addons/story_graph/core/StoryGraph.cs";
+
+    public static StoryGraphAsset[] Find()
+    {
+        var found = new Dictionary<string, StoryGraphAsset>(StringComparer.Ordinal);
+        var scripts = new Dictionary<string, bool>(StringComparer.Ordinal);
+        bool GraphType(string path)
+        {
+            if (scripts.TryGetValue(path, out bool result)) return result;
+            result = path == GraphScript;
+            if (!result && ResourceLoader.Exists(path) && ResourceLoader.Load(path) is Script script)
+            {
+                var seen = new HashSet<ulong>();
+                for (Script? current = script; current != null && seen.Add(current.GetInstanceId()); current = current.GetBaseScript())
+                    if (current.ResourcePath == GraphScript) { result = true; break; }
             }
-            scripts[path]=result;return result;
+            scripts[path] = result;
+            return result;
         }
-        string DependencyPath(string dependency){
-            int index=dependency.LastIndexOf("res://",StringComparison.Ordinal);
-            if(index>=0)return dependency[index..];
-            string identity=dependency.Split("::")[0];
-            if(identity.StartsWith("uid://",StringComparison.Ordinal)){
-                long id=ResourceUid.TextToId(identity);if(ResourceUid.HasId(id))return ResourceUid.GetIdPath(id);
+        static string DependencyPath(string dependency)
+        {
+            int index = dependency.LastIndexOf("res://", StringComparison.Ordinal);
+            if (index >= 0) return dependency[index..];
+            string identity = dependency.Split("::")[0];
+            if (identity.StartsWith("uid://", StringComparison.Ordinal))
+            {
+                long id = ResourceUid.TextToId(identity);
+                if (ResourceUid.HasId(id)) return ResourceUid.GetIdPath(id);
             }
             return identity;
         }
-        bool Candidate(string path)=>ResourceLoader.GetDependencies(path).Select(DependencyPath)
-            .Any(dependency=>dependency.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)||dependency.EndsWith(".gd",StringComparison.OrdinalIgnoreCase)?GraphType(dependency):false);
-        void LoadGraphs(string path){
-            // Load resource data only; never instantiate a scene or execute its _Ready.
-            var owner=ResourceLoader.Load(path);if(owner==null)return;
-            var seen=new HashSet<ulong>();
-            void Value(Variant value){
-                if(value.VariantType==Variant.Type.Object&&value.AsGodotObject() is Resource resource)Visit(resource);
-                else if(value.VariantType==Variant.Type.Array)foreach(var item in value.AsGodotArray())Value(item);
-                else if(value.VariantType==Variant.Type.Dictionary)foreach(var item in value.AsGodotDictionary()){Value(item.Key);Value(item.Value);}
-            }
-            void Visit(Resource resource){
-                if(!seen.Add(resource.GetInstanceId())||resource is Script)return;
-                if(resource is StoryGraph graph){var asset=new StoryGraphAsset(graph.ResourcePath,graph,owner);found.TryAdd(Key(graph),asset);}
-                if(resource is PackedScene scene){
-                    var state=scene.GetState();
-                    for(int node=0;node<state.GetNodeCount();node++){
-                        if(state.GetNodeInstance(node) is {} instance)Visit(instance);
-                        for(int property=0;property<state.GetNodePropertyCount(node);property++)Value(state.GetNodePropertyValue(node,property));
-                    }
-                    return;
-                }
-                foreach(var property in resource.GetPropertyList()){
-                    string name=property["name"].AsString();
-                    if(name!="script"&&(property["usage"].AsInt64()&(long)PropertyUsageFlags.Storage)!=0)Value(resource.Get(name));
-                }
-            }
-            Visit(owner);
+        bool Candidate(string path)
+        {
+            var dependencies = ResourceLoader.GetDependencies(path).Select(DependencyPath).ToArray();
+            return dependencies.Contains(GraphScript, StringComparer.Ordinal) || dependencies.Any(dependency =>
+                (dependency.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) ||
+                 dependency.EndsWith(".gd", StringComparison.OrdinalIgnoreCase)) && GraphType(dependency));
         }
-        void Scan(string path){
-            if(path!="res://"&&FileAccess.FileExists(path+"/.gdignore"))return;
-            string prefix=path.EndsWith('/')?path:path+"/";
-            foreach(string file in DirAccess.GetFilesAt(path)){
-                string extension=file.GetExtension().ToLowerInvariant();
-                if(extension is not ("tres" or "res" or "tscn" or "scn"))continue;
-                string resource=prefix+file;if(Candidate(resource))LoadGraphs(resource);
+        void Scan(string path)
+        {
+            if (path != "res://" && FileAccess.FileExists(path + "/.gdignore")) return;
+            string prefix = path.EndsWith('/') ? path : path + "/";
+            foreach (string file in DirAccess.GetFilesAt(path))
+            {
+                string extension = file.GetExtension().ToLowerInvariant();
+                if (extension is not ("tres" or "res" or "tscn" or "scn")) continue;
+                string resource = prefix + file;
+                if (!Candidate(resource)) continue;
+
+                if (extension is "tres" or "tscn" && StoryGraphTextCatalog.Read(resource, GraphType) is {} declarations)
+                {
+                    foreach (var asset in declarations) found.TryAdd(asset.Path, asset);
+                    continue;
+                }
+
+                // Never acquire a cached authored graph merely to list its name.
+                // A watched resource may be between its last managed reference
+                // and Godot's RefCounted finalizer (Godot #83762 / #124498).
+                if (ResourceLoader.Load(resource, cacheMode: ResourceLoader.CacheMode.IgnoreDeep) is not {} owner) continue;
+                Walk(owner, resource, graph =>
+                {
+                    if (graph.ResourcePath.Length > 0)
+                        found.TryAdd(graph.ResourcePath, new(graph.ResourcePath, graph.Title));
+                    return false;
+                });
             }
-            foreach(string dir in DirAccess.GetDirectoriesAt(path))if(!dir.StartsWith('.'))Scan(prefix+dir);
+            foreach (string dir in DirAccess.GetDirectoriesAt(path))
+                if (!dir.StartsWith('.')) Scan(prefix + dir);
         }
-        Scan("res://");return found.Values.OrderBy(asset=>asset.Path,StringComparer.Ordinal).ToArray();
+        Scan("res://");
+        return found.Values.OrderBy(asset => asset.Path, StringComparer.Ordinal).ToArray();
     }
-    internal static string Key(StoryGraph graph)=>graph.ResourcePath.Length>0?graph.ResourcePath:"instance:"+graph.GetInstanceId();
-    public static string Label(StoryGraphAsset asset){
-        string path=StoryHostIntegration.Current.GraphLabel(asset.Path);
-        return asset.Path.Contains("::",StringComparison.Ordinal)?asset.Graph.Title+" — "+path:asset.Path.Length==0?asset.Graph.Title+" (unsaved)":path;
+
+    public static StoryGraph? Open(string path)
+    {
+        int subresource = path.IndexOf("::", StringComparison.Ordinal);
+        string ownerPath = subresource < 0 ? path : path[..subresource];
+        if (!ResourceLoader.Exists(ownerPath) || ResourceLoader.Load(ownerPath) is not {} owner) return null;
+        if (subresource < 0) return owner as StoryGraph;
+
+        // Godot can't load an uncached subresource by path. Load its containing
+        // resource normally so selection retrieves the authored object.
+        StoryGraph? result = null;
+        Walk(owner, ownerPath, graph =>
+        {
+            if (graph.ResourcePath != path) return false;
+            result = graph;
+            return true;
+        });
+        return result;
+    }
+
+    static void Walk(Resource owner, string path, Func<StoryGraph, bool> visitGraph)
+    {
+        string prefix = path + "::";
+        var visited = new HashSet<Resource>();
+        Visit(owner);
+
+        bool Value(Variant value)
+        {
+            switch (value.VariantType)
+            {
+                case Variant.Type.Object when value.AsGodotObject() is Resource resource:
+                    return Visit(resource);
+                case Variant.Type.Array:
+                    foreach (var entry in StoryNativeValues.Items(value))
+                        if (Value(entry)) return true;
+                    return false;
+                case Variant.Type.Dictionary:
+                    using (var dictionary = value.AsGodotDictionary())
+                        foreach (var pair in dictionary)
+                        {
+                            using var key = pair.Key;
+                            using var item = pair.Value;
+                            if (Value(key) || Value(item)) return true;
+                        }
+                    return false;
+                default: return false;
+            }
+        }
+
+        bool Visit(Resource resource)
+        {
+            if (resource is Script || !visited.Add(resource)) return false;
+            string resourcePath = resource.ResourcePath;
+            // External assets are indexed as their own files.
+            if (resourcePath.Length > 0 && resourcePath != path && !resourcePath.StartsWith(prefix, StringComparison.Ordinal))
+                return false;
+            if (resource is StoryGraph graph && visitGraph(graph)) return true;
+            if (resource is PackedScene scene)
+            {
+                var state = scene.GetState();
+                for (int node = 0; node < state.GetNodeCount(); node++)
+                {
+                    if (state.GetNodeInstance(node) is {} instance && Visit(instance)) return true;
+                    for (int property = 0; property < state.GetNodePropertyCount(node); property++)
+                    {
+                        using var value = state.GetNodePropertyValue(node, property);
+                        if (Value(value)) return true;
+                    }
+                }
+                return false;
+            }
+            foreach (string name in StoryNativeValues.StoredNames(resource))
+            {
+                using var value = resource.Get(name);
+                if (Value(value)) return true;
+            }
+            return false;
+        }
+    }
+
+    internal static string Key(StoryGraph graph) =>
+        graph.ResourcePath.Length > 0 ? graph.ResourcePath : "instance:" + graph.GetInstanceId();
+
+    public static string Label(StoryGraphAsset asset)
+    {
+        if (asset.Path.Length == 0) return asset.Title + " (unsaved)";
+        string path = StoryHostIntegration.Current.GraphLabel(asset.Path);
+        return asset.Path.Contains("::", StringComparison.Ordinal) ? asset.Title + " — " + path : path;
     }
 }

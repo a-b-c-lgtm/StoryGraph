@@ -70,7 +70,7 @@ public static class GraphValidator
         var outputs=new HashSet<(string,int)>();
         foreach(var link in graph.Links){
             if(link==null||!beats.TryGetValue(link.From,out var from)||!beats.TryGetValue(link.To,out var to)){errors.Add("Connection references a missing beat.");continue;}
-            int port=graph.OutputPort(link);
+            int port=StoryGraph.OutputPort(link,from);
             if(to.Kind==StoryBeat.BeatKind.Entry||port<0||port>=from.OutputCount||!outputs.Add((link.From,port)))errors.Add(from.Heading+": invalid or duplicate output connection.");
         }
         foreach(var beat in beats.Values)for(int port=0;port<beat.OutputCount;port++)if(!outputs.Contains((beat.Id,port)))errors.Add(beat.Heading+": connect output "+(port+1)+".");

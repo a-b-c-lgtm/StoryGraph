@@ -27,7 +27,7 @@ public sealed partial class StoryExecution
             }
             Access=graph.FactAccess.ToDictionary(b=>b.Fact.Id,b=>b.Access);
             Beats=graph.Beats.ToDictionary(b=>b.Id);
-            Links=graph.Links.ToDictionary(l=>(l.From,graph.OutputPort(l)),l=>l.To);
+            Links=graph.Links.ToDictionary(l=>(l.From,StoryGraph.OutputPort(l,Beats[l.From])),l=>l.To);
         }
     }
     readonly IStoryEffects _effects;
@@ -38,6 +38,9 @@ public sealed partial class StoryExecution
     Dictionary<string,FactBinding.Permission> _access=>_frame.Access;
     Dictionary<string,StoryBeat> _beats=>_frame.Beats;
     Dictionary<(string,int),string> _links=>_frame.Links;
+    internal string? ProfileExecution { get; set; }
+    internal int ProfileGraphCount => _frames.Count;
+    internal IEnumerable<StoryGraph> ProfileSources => _sources.Values;
     public StoryGraph CurrentGraph=>_graph;
     public int CallDepth=>_stack.Count;
     public string GraphPath=>string.Join(" → ",_stack.Select(f=>f.Frame.Graph.Title).Append(_graph.Title));
@@ -115,6 +118,8 @@ public sealed partial class StoryExecution
     public string ConditionText=>Current.Predicate?.Describe()??$"{Current.Condition?.Title??"Missing fact"} = {Current.Expected}";
     void Next(int port){Current=_beats[_links[(Current.Id,port)]];_action=0;}
     void Pump(){
+        using var timing = Diagnostics.StoryProfiler.Current == null ? default : Diagnostics.StoryProfiler.Measure("interpreter", _sources[_graph], ProfileExecution);
+
         try{for(int steps=0;steps<256;steps++){
             switch(Current.Kind){
                 case StoryBeat.BeatKind.Entry:case StoryBeat.BeatKind.Relay:Next(0);continue;

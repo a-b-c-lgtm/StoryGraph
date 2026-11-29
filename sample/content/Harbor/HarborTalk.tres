@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="StoryGraph" format=3]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryGraph.cs" id="StoryGraph"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryBeat.cs" id="StoryBeat"]
+[ext_resource type="Script" path="res://addons/story_graph/core/StoryLink.cs" id="StoryLink"]
+[ext_resource type="Resource" path="res://content/Harbor/Facts.tres" id="Facts"]
+[ext_resource type="Resource" path="res://content/SignalHouse/Keeper.tres" id="Keeper"]
+[sub_resource type="Resource" id="entry"]
+script = ExtResource("StoryBeat")
+Id = "entry"
+Heading = "Entry"
+Kind = 0
+EditorPosition = Vector2(0, 60)
+[sub_resource type="Resource" id="line"]
+script = ExtResource("StoryBeat")
+Id = "line"
+Heading = "Line"
+Kind = 1
+EditorPosition = Vector2(360, 60)
+Character = ExtResource("Keeper")
+Text = "The tide is turning. The ferry will run until sunset."
+[sub_resource type="Resource" id="finish"]
+script = ExtResource("StoryBeat")
+Id = "finish"
+Heading = "Finish"
+Kind = 5
+EditorPosition = Vector2(720, 60)
+[sub_resource type="Resource" id="link0"]
+script = ExtResource("StoryLink")
+From = "entry"
+To = "line"
+[sub_resource type="Resource" id="link1"]
+script = ExtResource("StoryLink")
+From = "line"
+To = "finish"
+[resource]
+script = ExtResource("StoryGraph")
+Title = "Harbor conversation"
+Catalog = ExtResource("Facts")
+Cast = [ExtResource("Keeper")]
+Beats = Array[ExtResource("StoryBeat")]([SubResource("entry"), SubResource("line"), SubResource("finish")])
+Links = Array[ExtResource("StoryLink")]([SubResource("link0"), SubResource("link1")])

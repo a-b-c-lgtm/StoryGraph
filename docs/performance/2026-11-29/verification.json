@@ -1,0 +1,285 @@
+{
+  "sdk": [
+    {
+      "name": "boundary-tests",
+      "passed": true,
+      "exit_code": 0,
+      "checks": 0,
+      "errors": [],
+      "seconds": 0.45
+    },
+    {
+      "name": "verification-tests",
+      "passed": true,
+      "exit_code": 0,
+      "checks": 0,
+      "errors": [],
+      "seconds": 0.07
+    },
+    {
+      "name": "addon-build-debug",
+      "passed": true,
+      "exit_code": 0,
+      "checks": 0,
+      "errors": [],
+      "seconds": 1.46
+    },
+    {
+      "name": "addon-build-release",
+      "passed": true,
+      "exit_code": 0,
+      "checks": 0,
+      "errors": [],
+      "seconds": 1.22
+    },
+    {
+      "name": "build-debug",
+      "passed": true,
+      "exit_code": 0,
+      "checks": 0,
+      "errors": [],
+      "seconds": 1.38
+    },
+    {
+      "name": "build-release",
+      "passed": true,
+      "exit_code": 0,
+      "checks": 0,
+      "errors": [],
+      "seconds": 1.32
+    },
+    {
+      "name": "import",
+      "passed": true,
+      "exit_code": 0,
+      "checks": 0,
+      "errors": [],
+      "seconds": 2.17
+    },
+    {
+      "name": "shutdown",
+      "passed": true,
+      "exit_code": 0,
+      "checks": 1,
+      "errors": [],
+      "seconds": 0.39
+    },
+    {
+      "name": "durable-write",
+      "passed": true,
+      "exit_code": 0,
+      "checks": 1,
+      "errors": [],
+      "seconds": 0.46
+    },
+    {
+      "name": "durable-crash",
+      "passed": true,
+      "exit_code": 0,
+      "checks": 1,
+      "errors": [],
+      "seconds": 0.46
+    },
+    {
+      "name": "durable-restore",
+      "passed": true,
+      "exit_code": 0,
+      "checks": 1,
+      "errors": [],
+      "seconds": 0.46
+    },
+    {
+      "name": "sample-write",
+      "passed": true,
+      "exit_code": 0,
+      "checks": 1,
+      "errors": [],
+      "seconds": 0.45
+    },
+    {
+      "name": "sample-effect",
+      "passed": true,
+      "exit_code": 0,
+      "checks": 2,
+      "errors": [],
+      "seconds": 0.46
+    },
+    {
+      "name": "sample-restore",
+      "passed": true,
+      "exit_code": 0,
+      "checks": 3,
+      "errors": [],
+      "seconds": 0.56
+    },
+    {
+      "name": "runtime",
+      "passed": true,
+      "exit_code": 0,
+      "checks": 197,
+      "errors": [],
+      "seconds": 1.53
+    },
+    {
+      "name": "editor",
+      "passed": true,
+      "exit_code": 0,
+      "checks": 43,
+      "errors": [],
+      "seconds": 3.78
+    },
+    {
+      "name": "live-reload",
+      "passed": true,
+      "exit_code": 0,
+      "checks": 0,
+      "errors": [],
+      "seconds": 27.64
+    }
+  ],
+  "resource_lifetime_followup": {
+    "sdk": [
+      {
+        "name": "boundary-tests",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 0,
+        "errors": [],
+        "seconds": 0.4
+      },
+      {
+        "name": "verification-tests",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 0,
+        "errors": [],
+        "seconds": 0.08
+      },
+      {
+        "name": "addon-build-debug",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 0,
+        "errors": [],
+        "seconds": 1.31
+      },
+      {
+        "name": "addon-build-release",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 0,
+        "errors": [],
+        "seconds": 1.2
+      },
+      {
+        "name": "build-debug",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 0,
+        "errors": [],
+        "seconds": 1.37
+      },
+      {
+        "name": "build-release",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 0,
+        "errors": [],
+        "seconds": 1.25
+      },
+      {
+        "name": "import",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 0,
+        "errors": [],
+        "seconds": 2.43
+      },
+      {
+        "name": "shutdown",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 1,
+        "errors": [],
+        "seconds": 0.39
+      },
+      {
+        "name": "durable-write",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 1,
+        "errors": [],
+        "seconds": 0.45
+      },
+      {
+        "name": "durable-crash",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 1,
+        "errors": [],
+        "seconds": 0.45
+      },
+      {
+        "name": "durable-restore",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 1,
+        "errors": [],
+        "seconds": 0.45
+      },
+      {
+        "name": "sample-write",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 1,
+        "errors": [],
+        "seconds": 0.5
+      },
+      {
+        "name": "sample-effect",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 2,
+        "errors": [],
+        "seconds": 0.45
+      },
+      {
+        "name": "sample-restore",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 3,
+        "errors": [],
+        "seconds": 0.57
+      },
+      {
+        "name": "runtime",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 197,
+        "errors": [],
+        "seconds": 1.48
+      },
+      {
+        "name": "editor",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 46,
+        "errors": [],
+        "seconds": 3.61
+      },
+      {
+        "name": "live-reload",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 0,
+        "errors": [],
+        "seconds": 24.91
+      }
+    ],
+    "overlay_benchmark_processes": {
+      "total": 3,
+      "passed": 3
+    },
+    "previous_checkpoint_recovery_passed": true
+  }
+}

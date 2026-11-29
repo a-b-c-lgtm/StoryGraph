@@ -8,6 +8,8 @@ public partial class StoryGraphPanel
 {
     StorySceneContext _sceneContext=new(null);
     Resource[] _schedule=Array.Empty<Resource>();StoryGraphAsset[]? _libraryAssets;
+    bool _libraryInvalid = true;
+    void InvalidateLibrary() => _libraryInvalid = true;
     OptionButton _invocations=null!;Label _contextLabel=null!;
     Button _locate=null!,_playControl=null!;
     readonly List<(string Path,StoryGraph? Graph)> _browserEntries=new();
@@ -18,12 +20,12 @@ public partial class StoryGraphPanel
     internal Node? ContextRoot=>_sceneContext.Available?_sceneContext.Root:null;
     internal bool LibraryMode=>_libraryMode;
     internal IReadOnlyList<StoryInvocation> SceneInvocations=>_sceneContext.Invocations;
-    internal void ConfigureSchedule(Resource[] schedule){_schedule=schedule;_libraryAssets=null;}
+    internal void ConfigureSchedule(Resource[] schedule){_schedule=schedule;InvalidateLibrary();}
     void InitializeBrowser(bool restoring=false){
         _library=GetNode<OptionButton>(Rows+"Navigation/Graphs");
         _contextLabel=GetNode<Label>(Rows+"MenuBar/Context");_invocations=GetNode<OptionButton>(Rows+"Navigation/Callers");
         _locate=GetNode<Button>(Rows+"Navigation/Locate");
-        Bind(_library,OptionButton.SignalName.ItemSelected,Callable.From<long>(index=>{var item=_browserEntries[(int)index];var graph=item.Graph??GD.Load<StoryGraph>(item.Path);if(graph!=null)Open(graph);else{_libraryAssets=null;UpdateLibrary();Status("Graph asset no longer exists. Refresh the library.");}}));
+        Bind(_library,OptionButton.SignalName.ItemSelected,Callable.From<long>(index=>{var item=_browserEntries[(int)index];var graph=item.Graph??StoryGraphAssets.Open(item.Path);if(graph!=null)Open(graph);else{InvalidateLibrary();UpdateLibrary();Status("Graph asset no longer exists. Refresh the library.");}}));
         Bind(_invocations,OptionButton.SignalName.ItemSelected,Callable.From<long>(_=>UpdateContextLabel()));
         Bind(_locate,BaseButton.SignalName.Pressed,new Callable(this,nameof(LocateCaller)));
         if(!restoring)_libraryMode=!Engine.IsEditorHint();_browserReady=true;UpdateLibrary();
@@ -49,7 +51,7 @@ public partial class StoryGraphPanel
         if(target==Graph)Apply();else RequestSwitch(Apply,canceled);
     }
     internal void RefreshSceneContext(bool assets=false){
-        if(!_browserReady)return;if(assets)_libraryAssets=null;
+        if(!_browserReady)return;if(assets)InvalidateLibrary();
         _sceneContext=new(_sceneContext.Available?_sceneContext.Root:null,_schedule);
         if(!_libraryMode&&Graph==null&&_sceneContext.Invocations.Select(i=>i.Graph).FirstOrDefault(g=>g!=null) is {} discovered){SelectContextGraph(discovered);return;}
         if(Graph!=null&&!_sceneContext.Invocations.Any(i=>i.Graph==Graph))_libraryMode=true;
@@ -85,17 +87,22 @@ public partial class StoryGraphPanel
         var previous=CurrentInvocation;
         _library.Clear();_browserEntries.Clear();
         if(_libraryMode){
-            var assets=(_libraryAssets??=StoryGraphAssets.Find()).ToDictionary(asset=>StoryGraphAssets.Key(asset.Graph),StringComparer.Ordinal);
+            if (_libraryInvalid || _libraryAssets == null)
+            {
+                _libraryAssets = StoryGraphAssets.Find();
+                _libraryInvalid = false;
+            }
+            var assets=_libraryAssets.ToDictionary(asset=>asset.Path,StringComparer.Ordinal);
             // Include live/unsaved graphs and prefer the current document instance over a disk copy.
-            foreach(var graph in SceneGraphs())assets[StoryGraphAssets.Key(graph)]=new(graph.ResourcePath,graph);
-            if(Graph!=null)assets[StoryGraphAssets.Key(Graph)]=new(Graph.ResourcePath,Graph);
+            foreach(var graph in SceneGraphs())assets[StoryGraphAssets.Key(graph)]=new(graph.ResourcePath,graph.Title,graph);
+            if(Graph!=null)assets[StoryGraphAssets.Key(Graph)]=new(Graph.ResourcePath,Graph.Title,Graph);
             foreach(var asset in assets.Values.OrderBy(asset=>StoryGraphAssets.Label(asset),StringComparer.Ordinal)){
                 _library.AddItem(StoryGraphAssets.Label(asset));_library.SetItemMetadata(_library.ItemCount-1,asset.Path);_browserEntries.Add((asset.Path,asset.Graph));
             }
         }else foreach(var graph in SceneGraphs()){
             _library.AddItem(graph.Title.Length>0?graph.Title:graph.ResourcePath.GetFile());_library.SetItemMetadata(_library.ItemCount-1,graph.ResourcePath);_browserEntries.Add((graph.ResourcePath,graph));
         }
-        int match=_browserEntries.FindIndex(i=>i.Graph==Graph||Graph?.ResourcePath.Length>0&&i.Path==Graph.ResourcePath);
+        int match=Graph==null?-1:_browserEntries.FindIndex(i=>i.Graph==Graph||Graph.ResourcePath.Length>0&&i.Path==Graph.ResourcePath);
         _library.Select(match);_library.Disabled=_library.ItemCount==0;
         if(match<0)_library.Text=Graph?.Title??"No graphs in this scene";
         _activeInvocations=_libraryMode?new():_sceneContext.Invocations.Where(i=>i.Graph==Graph).ToList();

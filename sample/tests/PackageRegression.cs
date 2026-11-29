@@ -12,8 +12,15 @@ public partial class PackageRegression : Node
 {
     int _checks;void Check(bool ok,string message){if(!ok)throw new Exception(message);_checks++;GD.Print("PASS · "+message);}
     async Task Frame()=>await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
-    public override void _Ready(){if(OS.GetCmdlineUserArgs().Contains("--sdk-test")||OS.GetCmdlineUserArgs().Contains("--sdk-durable-process")||OS.GetCmdlineUserArgs().Contains("--sample-recovery"))Callable.From(Run).CallDeferred();}
+    public override void _Ready(){if(OS.GetCmdlineUserArgs().Contains("--sdk-test")||OS.GetCmdlineUserArgs().Contains("--sdk-durable-process")||OS.GetCmdlineUserArgs().Contains("--sample-recovery")||OS.GetCmdlineUserArgs().Contains("--story-benchmark"))Callable.From(Run).CallDeferred();}
     async void Run(){try{
+        var args = OS.GetCmdlineUserArgs();
+        int benchmark = Array.IndexOf(args, "--story-benchmark");
+        if (benchmark >= 0) {
+            await StoryPerformance.Run(this, args[benchmark+1], args[benchmark+2]);
+            Callable.From(FinishProcess).CallDeferred();
+            return;
+        }
         if(PlayableSamplesRegression.ProcessStage(OS.GetCmdlineUserArgs())){Callable.From(FinishProcess).CallDeferred();return;}
         if(DurableProcessRegression.Run(OS.GetCmdlineUserArgs())){Callable.From(FinishProcess).CallDeferred();return;}
         if(Engine.IsEditorHint()){
@@ -35,6 +42,7 @@ public partial class PackageRegression : Node
         Check(typeof(StorySession).GetProperty("Images")==null&&typeof(StorySession).GetProperty("Screen")==null&&typeof(StorySession).GetProperty("BlockPointerInput")==null,"Hosts do not own image effects or modal UI policy");
         var bare=new StorySession();AddChild(bare);Check(bare.FindChild("UI",true,false)==null,"A headless graph host creates no canvas or input shield");bare.QueueFree();
         await PlayableSamplesRegression.Run(this,Check);
+        await ProfilingRegression.Run(this,Check);
         await PresentationRegression.Run(this,Check);
         await HostRegression.Run(this,Check);
         await ComponentRegression.Run(this,Check);

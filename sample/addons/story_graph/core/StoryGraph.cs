@@ -13,6 +13,11 @@ public partial class StoryGraph : Resource
     [Export] public Godot.Collections.Array<StoryLink> Links {get;set;}=new();
     public int OutputPort(StoryLink link){
         StoryBeat? source=null;foreach(var beat in Beats)if(beat?.Id==link.From){source=beat;break;}
+        return OutputPort(link, source);
+    }
+
+    internal static int OutputPort(StoryLink link, StoryBeat? source)
+    {
         if(source?.Kind==StoryBeat.BeatKind.CallGraph)return System.Array.IndexOf(source.ReturnOutcomes,link.ResponseId);
         if(source?.Kind!=StoryBeat.BeatKind.Choice)return link.Port;
         for(int i=0;i<source.Choices.Count;i++)if(source.Choices[i]?.Id==link.ResponseId)return i;

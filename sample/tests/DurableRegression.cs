@@ -59,7 +59,10 @@ public static class DurableRegression
         var layoutCheckpoint=recovery.LastDurable!;root.Beats[0].EditorPosition=new(321,456);check(!Rejects(()=>Runner().Restore(layoutCheckpoint)),"Editor layout changes preserve durable content compatibility");
         child.Beats[1].Heading="changed content";check(Rejects(()=>Runner().Restore(saved)),"Referenced graph revision changes reject restore before effects");child.Beats[1].Heading="New beat";
         var timer=Linear("timer",new StoryAction{Kind=StoryAction.ActionKind.Wait,Seconds=10});resources["timer"]=timer;
-        var timeRun=new StoryDurableRunner(timer,bindings,store,host,"timer-run","campaign");timeRun.Start();host.Time=9;timeRun.Resume();check(timeRun.Operation!.Clock=="campaign"&&timeRun.Operation.Deadline==10,"Timers persist their clock domain and deadline");host.Time=10;timeRun.Resume();check(timeRun.Execution.State==StoryExecution.ExecutionState.Finished,"Campaign timer resumes only when its supplied clock reaches the deadline");
+        var timeRun=new StoryDurableRunner(timer,bindings,store,host,"timer-run","campaign");timeRun.Start();long timerRevision=timeRun.DurableInfo.Revision;host.Time=9;timeRun.Resume();
+        check(timeRun.DurableInfo.Revision==timerRevision && store.Saved["timer-run"].Revision==timerRevision,
+            "An unchanged timer wait does not write a checkpoint");
+        check(timeRun.Operation!.Clock=="campaign"&&timeRun.Operation.Deadline==10,"Timers persist their clock domain and deadline");host.Time=10;timeRun.Resume();check(timeRun.Execution.State==StoryExecution.ExecutionState.Finished,"Campaign timer resumes only when its supplied clock reaches the deadline");
         var speaker=new CharacterDefinition{Id="speaker",DisplayName="Speaker"};var dialogue=Linear("dialogue");resources["dialogue"]=dialogue;dialogue.Cast.Add(speaker);dialogue.Beats[1].Kind=StoryBeat.BeatKind.Dialogue;dialogue.Beats[1].Character=speaker;dialogue.Beats[1].Text="Together";
         var talk=new StoryDurableRunner(dialogue,bindings,store,host,"talk","campaign");talk.Start();string request=talk.Presentation!.Id;
         check(talk.Respond(request,new("a"))&&!talk.Respond(request,new("a"))&&talk.Active,"Repeated acknowledgement cannot count as another participant");

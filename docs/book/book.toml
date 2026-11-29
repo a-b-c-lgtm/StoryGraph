@@ -1,0 +1,11 @@
+[book]
+title = "StoryGraph Developer Guide"
+language = "en"
+src = "src"
+
+[build]
+build-dir = "dist"
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "navy"

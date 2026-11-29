@@ -1,11 +1,11 @@
-# StoryGraph: basic dialogue and durable quest
+# StoryGraph playable samples
 
-This is one independent Godot 4.7.2 **.NET** project with two playable examples.
+This is one independent Godot 4.7.2 **.NET** project with three playable examples.
 Copy this directory anywhere; it needs no parent SDK directory or other game.
 
 1. Import `project.godot` with Godot **.NET**.
 2. Build the C# project, then press **F5**.
-3. Choose **Basic dialogue** or **Durable quest** from the launch menu.
+3. Choose **Basic dialogue**, **Durable quest**, or **Harbor and Lighthouse** from the launch menu.
 
 The generated addon is already installed and enabled. You can also build with
 `dotnet build SignalHouse.csproj` from this directory.
@@ -30,19 +30,23 @@ The two-player controls are a local demonstration, not a network implementation.
 A real server supplies authentication, transport, authoritative world rules and
 storage appropriate to its deployment.
 
+## Harbor and Lighthouse
+
+Start at `scenes/HarborTutorial/Campaign.tscn`. Complete the harbor briefing, travel to the lighthouse, repair the beacon and return for one saved reward. Both locations have optional conversations. Use F8 to show the profiler and the capture button to save timing and residency samples. Pass `-- --direct --profile-log --profile-overlay` to try the directly referenced graph variant and capture its startup. The default variant starts location graphs independently. Each variant has its own save.
+
 ## Additional presentation fixture
 
 `scenes/SignalHouse.tscn` remains available for advanced presentation/authoring
 regressions: nested graph calls, beacon facts, alternative dialogue layouts and
 runtime portrait overrides. Its facts are in memory, not saved across process
 restarts. Nested calls share execution/context; completed segments survive later
-cancellation. The launch menu directs onboarding to the two examples above.
+cancellation. The launch menu opens the playable samples above.
 
 ## Verification
 
 From the SDK root, run `python3 tools/verify.py --godot /path/to/Godot`.
 It copies this entire project outside the SDK, builds Debug/ExportRelease,
-verifies both playable scenes, and runs the durable sample's real store and graph
+verifies the playable samples, and runs the durable sample's real store and graph
 in three separate processes: save a partial acknowledgement, interrupt after a
 reward is persisted, and recover without a duplicate reward. Runtime/editor and
 clean-shutdown checks remain enabled.

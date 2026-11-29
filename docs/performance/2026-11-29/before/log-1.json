@@ -1,0 +1,138 @@
+{
+  "cold_first_dialogue_8": {
+    "repetitions": 1,
+    "median_ms": 45.7848,
+    "p95_ms": 45.7848,
+    "median_allocated_bytes": 2658432,
+    "max_ms": 45.7848
+  },
+  "validate_8": {
+    "repetitions": 12,
+    "median_ms": 0.0365,
+    "p95_ms": 0.0402,
+    "median_allocated_bytes": 3760,
+    "max_ms": 0.0402
+  },
+  "first_dialogue_8": {
+    "repetitions": 16,
+    "median_ms": 4.392,
+    "p95_ms": 19.097,
+    "median_allocated_bytes": 1090928,
+    "max_ms": 19.097
+  },
+  "validate_100": {
+    "repetitions": 12,
+    "median_ms": 2.5495,
+    "p95_ms": 2.7295,
+    "median_allocated_bytes": 31520,
+    "max_ms": 2.7295
+  },
+  "first_dialogue_100": {
+    "repetitions": 16,
+    "median_ms": 83.5512,
+    "p95_ms": 100.2465,
+    "median_allocated_bytes": 12508768,
+    "max_ms": 100.2465
+  },
+  "validate_1000": {
+    "repetitions": 12,
+    "median_ms": 225.8583,
+    "p95_ms": 228.1765,
+    "median_allocated_bytes": 301968,
+    "max_ms": 228.1765
+  },
+  "first_dialogue_1000": {
+    "repetitions": 8,
+    "median_ms": 1183.7507,
+    "p95_ms": 2574.4995,
+    "median_allocated_bytes": 124045008,
+    "max_ms": 2574.4995
+  },
+  "direct_closure_17": {
+    "repetitions": 12,
+    "median_ms": 278.976,
+    "p95_ms": 317.6883,
+    "median_allocated_bytes": 51724816,
+    "max_ms": 317.6883
+  },
+  "on_demand_first_child": {
+    "repetitions": 12,
+    "median_ms": 5.6307,
+    "p95_ms": 25.1326,
+    "median_allocated_bytes": 1594112,
+    "max_ms": 25.1326
+  },
+  "shared_graph_runners": {
+    "runners": 32,
+    "expected_copies": 32,
+    "observed_process_copies": 83
+  },
+  "pending_timer_resume": {
+    "repetitions": 60,
+    "median_ms": 0.0127,
+    "p95_ms": 0.0131,
+    "median_allocated_bytes": 14568,
+    "max_ms": 0.0136
+  },
+  "pending_timer_commit_count_61_calls": 61,
+  "dialogue_ack": {
+    "repetitions": 80,
+    "median_ms": 0.0364,
+    "p95_ms": 0.0425,
+    "median_allocated_bytes": 37088,
+    "max_ms": 0.086
+  },
+  "commits_per_ack": 2,
+  "restore_dialogue_200": {
+    "repetitions": 12,
+    "median_ms": 221.3017,
+    "p95_ms": 246.8289,
+    "median_allocated_bytes": 37094248,
+    "max_ms": 246.8289
+  },
+  "file_dialogue_ack": {
+    "repetitions": 24,
+    "median_ms": 10.1513,
+    "p95_ms": 11.6559,
+    "median_allocated_bytes": 70808,
+    "max_ms": 12.265
+  },
+  "teardown": [
+    {
+      "cycle": 0,
+      "managed_bytes": 7032752,
+      "resources": 14,
+      "process_bytes": 174145536,
+      "copies": 3
+    },
+    {
+      "cycle": 1,
+      "managed_bytes": 5237648,
+      "resources": 14,
+      "process_bytes": 179830784,
+      "copies": 3
+    },
+    {
+      "cycle": 2,
+      "managed_bytes": 5237736,
+      "resources": 14,
+      "process_bytes": 177586176,
+      "copies": 3
+    },
+    {
+      "cycle": 3,
+      "managed_bytes": 5237848,
+      "resources": 14,
+      "process_bytes": 177717248,
+      "copies": 3
+    },
+    {
+      "cycle": 4,
+      "managed_bytes": 5238984,
+      "resources": 14,
+      "process_bytes": 183484416,
+      "copies": 3
+    }
+  ],
+  "dropped": 0
+}
