@@ -123,3 +123,22 @@ Five fresh headless Debug processes per graph size on Apple M2 Pro measured runn
 For the 1,000-beat graph, the median managed increment between 8 and 32 runners fell from 1.93 MB to about 15 KB per additional runner. The first runner still holds one graph snapshot. The profiler counted 32 graph copies at baseline and one with sharing. When the last runner was released, the tracked copy count returned to zero. All 15 processes in each capture exited cleanly. The heap and footprint measurements overlap.
 
 The [baseline](shared-snapshots/before/summary.json) and [shared snapshot](shared-snapshots/after/summary.json) summaries include every phase and the ranges across processes. The individual trials and environment records are in the same directories.
+
+## Checkpoint copy optimization
+
+The benchmark advances all active quests sequentially on the same owner frame. Each quest commits its dialogue acknowledgement and the next continuation. The file-backed fixture times host JSON serialization separately from file write, flush, and atomic replacement. It rewrites the full campaign document per commit. The in-memory fixture uses the same checkpoint workload. Both captures used headless Debug on Apple M2 Pro, with five fresh processes per fixture and mode and 20 measured batches per process after warmup. The numbers are medians across each process’s medians.
+
+| Quests | Store | Full save | SDK encoding before → after | Total before → after |
+| ---: | --- | ---: | ---: | ---: |
+| 1 | memory | 2.5 KB | 0.30 → 0.08 ms | 0.35 → 0.11 ms |
+| 1 | file | 2.5 KB | 0.35 → 0.09 ms | 9.95 → 9.81 ms |
+| 8 | memory | 211.0 KB | 8.25 → 0.78 ms | 8.40 → 0.87 ms |
+| 8 | file | 211.0 KB | 17.63 → 1.54 ms | 107.13 → 87.03 ms |
+| 16 | memory | 1.11 MB | 51.44 → 2.98 ms | 51.86 → 3.61 ms |
+| 16 | file | 1.11 MB | 34.49 → 3.79 ms | 238.13 → 193.91 ms |
+
+The 16-quest case uses 1,024 facts and eight nested calls per quest. Each batch still makes 32 commits, and the file-backed fixture writes 35.6 MB per batch in both captures. Host serialization in that case measured 37.32 ms before and 34.05 ms after. File I/O measured 164.88 ms before and 155.98 ms after. File persistence still dominates that batch. The in-memory batch allocated 34.1 MB on the owner thread before and 4.35 MB after.
+
+Each run retained the same checkpoint sizes and commit counts. All 30 optimized processes exited cleanly. The SDK tests exercise store and public-object mutation, failure after an acknowledgement commits, and recovery after an interrupted effect.
+
+See the [baseline](checkpoint-copy/before/summary.json) and [optimized](checkpoint-copy/after/summary.json) summaries for p95 and spread. Individual trials and environment metadata are in the same directories.

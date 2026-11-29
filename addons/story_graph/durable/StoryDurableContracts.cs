@@ -21,6 +21,8 @@ public sealed class StoryParticipantContext
     public string Policy {get;set;}="";
     public string PolicyRevision {get;set;}="";
     public string Data {get;set;}="";
+
+    internal StoryParticipantContext Copy() => (StoryParticipantContext)MemberwiseClone();
 }
 public sealed class StoryDurableOperation
 {
@@ -33,6 +35,13 @@ public sealed class StoryDurableOperation
     public string Error {get;set;}="";
     public string Clock {get;set;}="";
     public double Deadline {get;set;}
+
+    internal StoryDurableOperation Copy()
+    {
+        var copy = (StoryDurableOperation)MemberwiseClone();
+        copy.Arguments = Arguments == null ? null! : new(Arguments);
+        return copy;
+    }
 }
 public sealed record StoryDurableChoice(string Id,string Text,bool Available);
 public sealed class StoryPresentationRequest
@@ -50,6 +59,17 @@ public sealed class StoryPresentationRequest
     public string PolicyState {get;set;}="";
     public bool Completed {get;set;}
     public string Choice {get;set;}="";
+
+    internal StoryPresentationRequest Copy()
+    {
+        var copy = (StoryPresentationRequest)MemberwiseClone();
+        copy.Context = Context?.Copy()!;
+        copy.Choices = Choices == null ? null! : new(Choices);
+        copy.Audience = Audience == null ? null! : new(Audience);
+        copy.RequiredParticipants = RequiredParticipants == null ? null! : new(RequiredParticipants);
+        copy.ControlParticipants = ControlParticipants == null ? null! : new(ControlParticipants);
+        return copy;
+    }
 }
 public sealed record StoryParticipantResponse(string Participant,string Choice="",string Data="");
 public sealed record StoryPresentationDecision(bool Accepted,bool Completed,string Choice="",string PolicyState="");
@@ -82,4 +102,18 @@ public sealed class StoryDurableCheckpoint
     public StoryPresentationRequest? Presentation {get;set;}
     public string LastResult {get;set;}="";
     public bool Abandoned {get;set;}
+
+    internal StoryDurableCheckpoint Copy() => CopyWithInterpreter(Interpreter?.Copy()!, Revision);
+
+    // The interpreter state is freshly captured or already detached by the caller.
+    internal StoryDurableCheckpoint CopyWithInterpreter(StoryExecutionCheckpoint interpreter, long revision)
+    {
+        var copy = (StoryDurableCheckpoint)MemberwiseClone();
+        copy.Revision = revision;
+        copy.Interpreter = interpreter;
+        copy.Context = Context?.Copy()!;
+        copy.Operation = Operation?.Copy();
+        copy.Presentation = Presentation?.Copy();
+        return copy;
+    }
 }

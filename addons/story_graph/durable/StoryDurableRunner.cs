@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 namespace StoryGraphKit;
 
 /// <summary>Single-owner synchronous durable driver of StoryExecution. It never owns a scene or transport.
@@ -45,12 +44,11 @@ public sealed class StoryDurableRunner : IStoryEffects
 
     public string Error {get;private set;}="";
     public bool AttachChoices {get;set;}
-    public StoryDurableCheckpoint? LastDurable=>_last==null?null:Copy(_last);
-    public StoryPresentationRequest? Presentation=>_last?.Presentation==null?null:Copy(_last.Presentation);
-    public StoryDurableOperation? Operation=>_last?.Operation==null?null:Copy(_last.Operation);
+    public StoryDurableCheckpoint? LastDurable=>_last?.Copy();
+    public StoryPresentationRequest? Presentation=>_last?.Presentation?.Copy();
+    public StoryDurableOperation? Operation=>_last?.Operation?.Copy();
     public string LastResult=>_checkpoint.LastResult;
     public bool Active=>!_frozen&&!_checkpoint.Abandoned&&Execution.State!=StoryExecution.ExecutionState.Finished;
-    static T Copy<T>(T value)=>JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(value))!;
     public StoryDurableRunner(StoryGraph graph,IStoryCheckpointBindings bindings,IStoryDurableStore store,IStoryDurableHost host,string execution,string scope,StoryParticipantContext? context=null,IEnumerable<StoryInputValue>? inputs=null)
     {
         if(string.IsNullOrWhiteSpace(execution)||string.IsNullOrWhiteSpace(scope))throw new InvalidOperationException("Durable execution and scope identities are required.");
@@ -59,7 +57,7 @@ public sealed class StoryDurableRunner : IStoryEffects
         Dictionary<StoryGraph, (string Id, string Revision)> content;
         using (Diagnostics.StoryProfiler.Measure("durable validation", graph, execution))
             content=Validate(graph,bindings,host,inputs??Array.Empty<StoryInputValue>());
-        _checkpoint=new(){Execution=execution,Scope=scope,Context=Copy(context??new())};
+        _checkpoint=new(){Execution=execution,Scope=scope,Context=context?.Copy()??new()};
         DurableInfo=new(execution,scope,0,StoryExecution.ExecutionState.Stopped,"",false,"","",null,"",null,false);
         using (Diagnostics.StoryProfiler.Measure("execution preparation", graph, execution))
         {
@@ -103,7 +101,7 @@ public sealed class StoryDurableRunner : IStoryEffects
         return content;
     }
     StoryExecution Create(IEnumerable<StoryInputValue>? inputs, IReadOnlyDictionary<StoryGraph, (string Id, string Revision)> content) =>
-        new(_graph,this,Read,(f,v)=>{Read(f);_writes[f.Id]=v;},call=>_host.Query(call,Copy(_checkpoint.Context)),
+        new(_graph,this,Read,(f,v)=>{Read(f);_writes[f.Id]=v;},call=>_host.Query(call,_checkpoint.Context?.Copy()!),
             pauseAtConditions:false,inputs:inputs,content:content);
     bool Read(FactDefinition fact){if(_writes.TryGetValue(fact.Id,out var value))return value;var read=_store.Read(_checkpoint.Scope,fact);if(_reads.TryGetValue(fact.Id,out var version)&&version!=read.Version)throw new InvalidOperationException("Fact changed during execution segment: "+fact.Id);_reads[fact.Id]=read.Version;return read.Value;}
     void IStoryEffects.Call(StoryAction action){} // Dispatch occurs only after the interpreter suspends and intent is saved.
@@ -141,16 +139,17 @@ public sealed class StoryDurableRunner : IStoryEffects
         StoryDurableCheckpoint next, forStore;
         using (Diagnostics.StoryProfiler.Measure("checkpoint encoding", _graph, _checkpoint.Execution))
         {
-            _checkpoint.Interpreter = Execution.CaptureCheckpoint(_bindings);
-            next = Copy(_checkpoint);
-            next.Revision = previous + 1;
-            forStore = Copy(next);
+            var interpreter = Execution.CaptureCheckpoint(_bindings, shareRevisions: true);
+            next = _checkpoint.CopyWithInterpreter(interpreter, previous + 1);
+            forStore = next.Copy();
         }
         using (Diagnostics.StoryProfiler.Measure("host persistence", _graph, _checkpoint.Execution))
             _store.Commit(previous, forStore, new Dictionary<string,long>(_reads), new Dictionary<string,bool>(_writes));
-        using (Diagnostics.StoryProfiler.Measure("checkpoint encoding", _graph, _checkpoint.Execution))
-            _last = Copy(next);
-        _checkpoint = next;
+
+        // The store owns forStore. The candidate is private and remains
+        // untouched by future updates to the working envelopes.
+        _last = next;
+        _checkpoint.Revision = next.Revision;
         CaptureDurableInfo(StoryDurableChangeKind.Committed);
         _reads.Clear();
         _writes.Clear();
@@ -158,14 +157,15 @@ public sealed class StoryDurableRunner : IStoryEffects
     public void Start()=>Guard(()=>{Execution.Start();Drive();});
     public void Restore(StoryDurableCheckpoint checkpoint)=>Guard(()=>{
         if(checkpoint.Version!=1||checkpoint.Execution!=_checkpoint.Execution||checkpoint.Scope!=_checkpoint.Scope||checkpoint.Revision<1)throw new InvalidOperationException("Checkpoint identity/version mismatch.");
-        var saved=Copy(checkpoint);Execution.RestoreCheckpoint(saved.Interpreter,_bindings);
+        if(checkpoint.Operation is {} pending && !double.IsFinite(pending.Deadline))throw new InvalidOperationException("Pending operation deadline is nonfinite.");
+        var saved=checkpoint.Copy();Execution.RestoreCheckpoint(saved.Interpreter,_bindings);
         if((Execution.State==StoryExecution.ExecutionState.ExternalWait)!=(saved.Operation!=null)||((Execution.State is StoryExecution.ExecutionState.Dialogue or StoryExecution.ExecutionState.Choice)!=(saved.Presentation!=null)))throw new InvalidOperationException("Checkpoint suspension envelope is inconsistent.");
         if(saved.Operation is {} operation){
             var action=Execution.ActiveAction!;string command=action.Call?.CommandId??"$timer";
             if(operation.Id!=saved.Execution+":"+saved.Sequence||operation.Command!=command||!Enum.IsDefined(operation.Status)||!(action.Call?.Arguments.Select(argument => _bindings.Encode(argument.Copy()))??Enumerable.Empty<string>()).SequenceEqual(operation.Arguments)||command=="$timer"&&(string.IsNullOrEmpty(operation.Clock)||!double.IsFinite(operation.Deadline)))throw new InvalidOperationException("Pending operation does not match checkpoint graph/beat.");
         }
         if(saved.Presentation is {} request&&(request.Id!=saved.Execution+":"+saved.Sequence||request.Execution!=saved.Execution||request.Scope!=saved.Scope))throw new InvalidOperationException("Presentation request identity does not match checkpoint.");
-        _checkpoint=saved;_last=Copy(saved);CaptureDurableInfo(StoryDurableChangeKind.Restored); // Restore validates only; explicit Resume reattaches providers/presentation.
+        _checkpoint=saved.CopyWithInterpreter(new(), saved.Revision);_last=saved;CaptureDurableInfo(StoryDurableChangeKind.Restored); // Restore validates only; explicit Resume reattaches providers/presentation.
     });
     public void Resume()=>Guard(Drive);
     string NextId()=>_checkpoint.Execution+":"+(++_checkpoint.Sequence).ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -184,7 +184,7 @@ public sealed class StoryDurableRunner : IStoryEffects
                     if(pending.Status!=StoryOperationStatus.Completed){
                         StoryOperationResult result;
                         using (Diagnostics.StoryProfiler.Measure("host operation", _graph, _checkpoint.Execution))
-                            result=pending.Command=="$timer"?new StoryOperationResult(_host.Now(pending.Clock)>=pending.Deadline?StoryOperationStatus.Completed:StoryOperationStatus.Suspended):_host.Reconcile(Copy(pending),Copy(_checkpoint.Context));
+                            result=pending.Command=="$timer"?new StoryOperationResult(_host.Now(pending.Clock)>=pending.Deadline?StoryOperationStatus.Completed:StoryOperationStatus.Suspended):_host.Reconcile(pending.Copy(),_checkpoint.Context?.Copy()!);
                         // An SDK timer has no provider work or fact changes while it waits.
                         if (pending.Command == "$timer" && pending.Status == StoryOperationStatus.Suspended &&
                             result.Status == StoryOperationStatus.Suspended)
@@ -197,12 +197,14 @@ public sealed class StoryDurableRunner : IStoryEffects
                         if (pending.Status == StoryOperationStatus.Suspended) { ProfileWait(); return; }
                     }
                     ProfileWaitCompleted();
-                    _host.ReleaseOperation(Copy(pending),false);_checkpoint.LastResult=pending.Result;_checkpoint.Operation=null;Execution.Advance();continue;
+                    _host.ReleaseOperation(pending.Copy(),false);_checkpoint.LastResult=pending.Result;_checkpoint.Operation=null;Execution.Advance();continue;
                 case StoryExecution.ExecutionState.Dialogue:case StoryExecution.ExecutionState.Choice:
-                    if(_checkpoint.Presentation==null){var beat=Execution.ActiveBeat;var request=new StoryPresentationRequest{Id=NextId(),Execution=_checkpoint.Execution,Scope=_checkpoint.Scope,Speaker=beat.Character?.Id??"",Text=Execution.State==StoryExecution.ExecutionState.Dialogue?Execution.RenderText():"",Context=Copy(_checkpoint.Context)};
+                    if(_checkpoint.Presentation==null){var beat=Execution.ActiveBeat;var request=new StoryPresentationRequest{Id=NextId(),Execution=_checkpoint.Execution,Scope=_checkpoint.Scope,Speaker=beat.Character?.Id??"",Text=Execution.State==StoryExecution.ExecutionState.Dialogue?Execution.RenderText():"",Context=_checkpoint.Context?.Copy()!};
                         var choiceBeat=Execution.State==StoryExecution.ExecutionState.Choice?beat:AttachChoices?Execution.FindFollowingChoice():null;
                         if(choiceBeat!=null)request.Choices=choiceBeat.Choices.Select(c=>new StoryDurableChoice(c.Id,c.Text,c.Condition==null||Execution.Read(c.Condition)==c.Expected)).ToList();
-                        _host.ConfigurePresentation(request);_checkpoint.Presentation=request;Save();
+                        _host.ConfigurePresentation(request);
+                        // The host can retain the request and any lists it assigned.
+                        _checkpoint.Presentation=request.Copy();Save();
                     }
                     if(!_checkpoint.Presentation.Completed)return;
                     var presentation=_checkpoint.Presentation;int choice=-1;
@@ -224,7 +226,7 @@ public sealed class StoryDurableRunner : IStoryEffects
         if(_frozen||_checkpoint.Abandoned||_checkpoint.Presentation is not {} request||request.Id!=requestId||request.Completed)return false;
         bool accepted=false;Guard(()=>{
             if(request.Choices.Count>0){var beat=Execution.State==StoryExecution.ExecutionState.Choice?Execution.ActiveBeat:Execution.FindFollowingChoice();if(beat==null)return;var choice=beat.Choices.FirstOrDefault(c=>c.Id==response.Choice);if(choice==null||!request.Choices.Any(c=>c.Id==response.Choice&&c.Available)||choice.Condition!=null&&Execution.Read(choice.Condition)!=choice.Expected)return;}
-            var decision=_host.Respond(Copy(request),response);if(!decision.Accepted)return;
+            var decision=_host.Respond(request.Copy(),response);if(!decision.Accepted)return;
             if(decision.Completed&&request.Choices.Count>0&&!request.Choices.Any(c=>c.Id==decision.Choice&&c.Available))throw new InvalidOperationException("Presentation policy returned an unavailable choice.");
             accepted=true;request.PolicyState=decision.PolicyState;request.Completed=decision.Completed;request.Choice=decision.Choice;Save();if(decision.Completed)Drive();
         });if(!accepted)_reads.Clear();return accepted;
@@ -234,8 +236,8 @@ public sealed class StoryDurableRunner : IStoryEffects
     public void Detach(){
         CheckNotificationAccess();
         if(_entered)throw new InvalidOperationException("Queue detach on the execution owner.");
-        if(_checkpoint.Operation is {} operation)_host.ReleaseOperation(Copy(operation),false);
+        if(_checkpoint.Operation is {} operation)_host.ReleaseOperation(operation.Copy(),false);
         ReleasePresentation();_frozen=true;Error="Execution detached; restore its saved continuation to resume.";
     }
-    public void Abandon()=>Guard(()=>{_checkpoint.Abandoned=true;Save();if(_checkpoint.Operation is {} operation)_host.ReleaseOperation(Copy(operation),true);ReleasePresentation();});
+    public void Abandon()=>Guard(()=>{_checkpoint.Abandoned=true;Save();if(_checkpoint.Operation is {} operation)_host.ReleaseOperation(operation.Copy(),true);ReleasePresentation();});
 }

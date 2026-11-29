@@ -29,8 +29,8 @@ Each row summarizes one phase across the current capture. In `interpreter: 0.42 
 | **durable validation** | Checks on the authored graph and its durable bindings before execution is prepared. |
 | **execution preparation** | Building the execution snapshot and pinning content revisions. |
 | **interpreter** | Time spent advancing the graph to its next suspension or outcome. Synchronous host queries called by the interpreter contribute to this time. |
-| **checkpoint encoding** | Building or copying checkpoint data. A commit can involve multiple encoding measurements. |
-| **host persistence** | Time spent inside the host's commit call, including any synchronous save it performs. |
+| **checkpoint encoding** | Capturing interpreter state and preparing the detached checkpoint for the store. |
+| **host persistence** | Time spent inside the host's commit call, including its serialization and synchronous save I/O. |
 | **host operation** | Time spent in the host's synchronous operation reconciliation call. |
 | **operation wait (elapsed)** | Wall-clock time from observed suspension to completion in this capture. It can span many frames and excludes time before the profiler observed the wait. Read it as wait duration, separate from CPU work. |
 

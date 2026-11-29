@@ -23,12 +23,29 @@ public sealed class StoryExecutionCheckpoint
     public StoryExecution.ExecutionState State {get;set;}
     public Dictionary<string,bool> Values {get;set;}=new();
     public string Outcome {get;set;}="";
+
+    internal StoryExecutionCheckpoint Copy()
+    {
+        var copy = (StoryExecutionCheckpoint)MemberwiseClone();
+        copy.Revisions = Revisions == null ? null! : new(Revisions);
+        copy.Stack = Stack?.Select(frame => frame?.Copy()!).ToList()!;
+        copy.Current = Current?.Copy()!;
+        copy.Values = Values == null ? null! : new(Values);
+        return copy;
+    }
 }
 public sealed class StoryCheckpointFrame
 {
     public string Graph {get;set;}="";
     public string Beat {get;set;}="";
     public Dictionary<string,string> Inputs {get;set;}=new();
+
+    internal StoryCheckpointFrame Copy()
+    {
+        var copy = (StoryCheckpointFrame)MemberwiseClone();
+        copy.Inputs = Inputs == null ? null! : new(Inputs);
+        return copy;
+    }
 }
 public sealed partial class StoryExecution
 {
@@ -47,12 +64,17 @@ public sealed partial class StoryExecution
             foreach (var input in copy.Inputs) _checkpointInputNames.TryAdd(input, input.Name);
         }
     }
-    public StoryExecutionCheckpoint CaptureCheckpoint(IStoryCheckpointBindings bindings)
+    public StoryExecutionCheckpoint CaptureCheckpoint(IStoryCheckpointBindings bindings) =>
+        CaptureCheckpoint(bindings, shareRevisions: false);
+
+    // Pinned revisions are private and never change. Only runner-owned
+    // checkpoints may share them. Store and public copies own their dictionaries.
+    internal StoryExecutionCheckpoint CaptureCheckpoint(IStoryCheckpointBindings bindings, bool shareRevisions)
     {
         if(!_started||State is ExecutionState.Stopped or ExecutionState.Faulted)throw new InvalidOperationException("Checkpoint requires a suspended or completed execution.");
         PinCheckpointContent(bindings);
         StoryCheckpointFrame Capture(Frame frame,StoryBeat beat,Dictionary<StoryInput,StoryArgument> inputs)=>new(){Graph=_checkpointIds[frame.Graph],Beat=beat.Id,Inputs=inputs.ToDictionary(p=>_checkpointInputNames[p.Key],p=>bindings.Encode(p.Value))};
-        return new(){Revisions=new(_checkpointRevisions),Stack=_stack.Select(f=>Capture(f.Frame,f.Call,f.Inputs)).ToList(),Current=Capture(_frame,Current,_inputs),NextAction=_action,OperationSequence=OperationSequence,State=State,Values=new(_values),Outcome=Outcome};
+        return new(){Revisions=shareRevisions?_checkpointRevisions:new(_checkpointRevisions),Stack=_stack.Select(f=>Capture(f.Frame,f.Call,f.Inputs)).ToList(),Current=Capture(_frame,Current,_inputs),NextAction=_action,OperationSequence=OperationSequence,State=State,Values=new(_values),Outcome=Outcome};
     }
     /// <summary>Validates the entire checkpoint before replacing state; never dispatches effects.</summary>
     public void RestoreCheckpoint(StoryExecutionCheckpoint checkpoint,IStoryCheckpointBindings bindings)

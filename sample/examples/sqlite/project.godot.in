@@ -1,0 +1,11 @@
+config_version=5
+
+[application]
+config/name="StoryGraph SQLite Checkpoints"
+run/main_scene="res://CheckpointExample.tscn"
+
+[dotnet]
+project/assembly_name="SqliteCheckpoint"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"

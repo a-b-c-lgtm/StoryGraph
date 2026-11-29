@@ -50,6 +50,7 @@ public partial class PackageRegression : Node
     void Finish(){GC.Collect();GC.WaitForPendingFinalizers();GC.Collect();GD.Print($"STORY GRAPH SDK PASSED · {_checks} checks");GetTree().Quit();}
     async Task Runtime(){
         DurableRegression.Run(Check);
+        CheckpointOwnershipRegression.Run(Check);
         SnapshotRegression.Run(Check);
         ExportedRevisionRegression.VerifyLiveChanges(Check);
         NotificationRegression.Run(Check);
