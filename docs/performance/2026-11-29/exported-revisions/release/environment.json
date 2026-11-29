@@ -1,0 +1,9 @@
+{
+  "source_sha256": "abb202805fe6f29a37c80ad917ae8ece017f544a9d2d1690ede85be9ea7ee6c4",
+  "godot": "4.7.2.stable.mono.official.ed1daf0bf",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "hardware": "Apple M2 Pro",
+  "dotnet": "9.0.302",
+  "configuration": "ExportRelease",
+  "repeats": 5
+}

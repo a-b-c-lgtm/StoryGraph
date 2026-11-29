@@ -8,3 +8,5 @@ The tutorial's `DurableQuestStore` is a small file-backed host store for campaig
 4. Quit at the lighthouse after the local inspection, while the campaign waits at repair. Reopen the sample and choose the same variant. The scene should be Lighthouse and the campaign should wait at repair. Finish the campaign and restart again. You should still have one token.
 
 A game with its own save system can restart short replayable conversations at Entry. Use a durable continuation where resuming the exact wait, dialogue, or operation matters. A production multiplayer host supplies its own authoritative store, participant authentication, clock, and subscription cleanup. See `DURABLE_EXECUTION.md` in the SDK for the host contracts.
+
+For packaged games, see [Exported graph revisions](runtime.md#exported-graph-revisions) for the default lookup and when to opt out.

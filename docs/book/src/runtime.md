@@ -7,3 +7,18 @@ Scene triggers, packed scenes, autoloads, and host caches can retain authored re
 Store facts and continuations in the game's authoritative state. Scope campaign facts deliberately and give checkpoints stable graph and execution identities. Resume from relevant events or deadlines. Once a runner's subscriptions are released and its continuation is saved, the host can release it and recreate it on demand if it can still detect the wake event. In a replicated game the host decides progress, and clients render presentation and send authenticated replies.
 
 Let graphs orchestrate gameplay while providers implement mechanics, such as opening a door or moving a camera. A logical wait can have little idle CPU cost and still retain a snapshot, scene bindings, and authored assets. Review who owns completed runners, and verify release with repeated teardown. See the SDK's `AUTHORING_RULES.md`, `CONVERSATION_HOST.md`, and `DURABLE_EXECUTION.md` for detailed contracts.
+
+## Exported graph revisions
+
+A durable checkpoint records a content revision for the root graph and each graph it calls. On restore, StoryGraph compares those revisions before applying the saved continuation. With the editor plugin enabled, Godot exports include revisions computed from the saved graph assets and their dependencies. Exported games use those baked revisions by default, saving a resource traversal at startup and restore. Runtime checks still validate the inputs, host command support, and saved execution position where applicable.
+
+Editor play and hot reload compute revisions from the current resources. In exported games, generated or detached graphs and assets without a usable baked revision also use live hashing. Re-export after saving changes to packaged graph content or its dependencies.
+
+Leave the default enabled if the game changes quest state through inputs, facts, and commands. If it modifies or replaces packaged graph resources or their referenced resources at runtime, turn off baked lookup in `project.godot`. Add the key to the existing `[story_graph]` section if you already have one.
+
+```ini
+[story_graph]
+durability/use_exported_revisions=false
+```
+
+A custom host can override the setting for a particular set of bindings with `new StoryResourceCheckpointBindings(useExportedRevisions: false)`. This lets it use live hashing for modded content while using baked revisions for the base game.

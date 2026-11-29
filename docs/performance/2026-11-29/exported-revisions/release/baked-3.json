@@ -1,0 +1,12 @@
+{
+  "start": {
+    "median_ms": 7.2127,
+    "p95_ms": 12.9758,
+    "median_allocated_bytes": 1601240
+  },
+  "restore": {
+    "median_ms": 6.5688,
+    "p95_ms": 8.6766,
+    "median_allocated_bytes": 1597728
+  }
+}

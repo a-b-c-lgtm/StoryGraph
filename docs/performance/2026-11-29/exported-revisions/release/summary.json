@@ -1,0 +1,26 @@
+{
+  "live": {
+    "start": {
+      "median_ms": 217.8802,
+      "p95_ms": 286.1935,
+      "median_allocated_bytes": 55169320
+    },
+    "restore": {
+      "median_ms": 451.2834,
+      "p95_ms": 486.5383,
+      "median_allocated_bytes": 108787656
+    }
+  },
+  "baked": {
+    "start": {
+      "median_ms": 6.7507,
+      "p95_ms": 12.9758,
+      "median_allocated_bytes": 1601240
+    },
+    "restore": {
+      "median_ms": 6.6569,
+      "p95_ms": 7.8168,
+      "median_allocated_bytes": 1597728
+    }
+  }
+}

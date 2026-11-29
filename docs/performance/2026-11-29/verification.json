@@ -281,5 +281,170 @@
       "passed": 3
     },
     "previous_checkpoint_recovery_passed": true
+  },
+  "exported_revisions": {
+    "sdk": [
+      {
+        "name": "boundary-tests",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 0,
+        "errors": [],
+        "seconds": 0.4
+      },
+      {
+        "name": "verification-tests",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 0,
+        "errors": [],
+        "seconds": 0.07
+      },
+      {
+        "name": "addon-build-debug",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 0,
+        "errors": [],
+        "seconds": 1.35
+      },
+      {
+        "name": "addon-build-release",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 0,
+        "errors": [],
+        "seconds": 1.15
+      },
+      {
+        "name": "build-debug",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 0,
+        "errors": [],
+        "seconds": 1.32
+      },
+      {
+        "name": "build-release",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 0,
+        "errors": [],
+        "seconds": 1.33
+      },
+      {
+        "name": "import",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 0,
+        "errors": [],
+        "seconds": 2.23
+      },
+      {
+        "name": "shutdown",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 1,
+        "errors": [],
+        "seconds": 0.35
+      },
+      {
+        "name": "durable-write",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 1,
+        "errors": [],
+        "seconds": 0.45
+      },
+      {
+        "name": "durable-crash",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 1,
+        "errors": [],
+        "seconds": 0.45
+      },
+      {
+        "name": "durable-restore",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 1,
+        "errors": [],
+        "seconds": 0.46
+      },
+      {
+        "name": "sample-write",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 1,
+        "errors": [],
+        "seconds": 0.45
+      },
+      {
+        "name": "sample-effect",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 2,
+        "errors": [],
+        "seconds": 0.46
+      },
+      {
+        "name": "sample-restore",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 3,
+        "errors": [],
+        "seconds": 0.46
+      },
+      {
+        "name": "runtime",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 201,
+        "errors": [],
+        "seconds": 1.52
+      },
+      {
+        "name": "editor",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 46,
+        "errors": [],
+        "seconds": 3.24
+      },
+      {
+        "name": "live-reload",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 0,
+        "errors": [],
+        "seconds": 23.97
+      }
+    ],
+    "exported_regression_checks": [
+      "Run the revision regression in an exported game",
+      "Export contains the legacy content revision for res://tests/ExportRevisionLarge.tres",
+      "Baked bindings preserve the checkpoint revision",
+      "Export contains the legacy content revision for res://tests/ExportRevisionEmbedded.tres::Resource_0pkux",
+      "Baked bindings preserve the checkpoint revision",
+      "Export contains the legacy content revision for res://content/Harbor/CampaignDirect.tres",
+      "Baked bindings preserve the checkpoint revision",
+      "Export contains the legacy content revision for res://content/Harbor/Inspection.tres",
+      "Baked bindings preserve the checkpoint revision",
+      "Export contains the legacy content revision for res://content/Harbor/Briefing.tres",
+      "Baked bindings preserve the checkpoint revision",
+      "A detached, changed graph falls back even when an index exists for its original path",
+      "An in-memory graph uses live revision calculation",
+      "An exported runner resumes an existing checkpoint written using live revisions"
+    ],
+    "debug_benchmark": {
+      "processes": 15,
+      "clean": 15
+    },
+    "release_benchmark": {
+      "processes": 10,
+      "clean": 10
+    },
+    "previous_checkpoint_recovery_passed": true
   }
 }

@@ -14,6 +14,19 @@ Implement `IStoryDurableStore`, `IStoryDurableHost`, and `IStoryCheckpointBindin
 
 Durable actions must be awaited. Untracked parallel actions and commands without a durable provider are rejected during preflight. Coordinate independent executions through provider state/events. Core actions remain SetFact, Wait and CallCommand.
 
+## Exported graph revisions
+
+When the Story Graph editor plugin is enabled, exporting a game adds a revision index for its saved graph assets. In exported games, the built-in scene runner and default `StoryResourceCheckpointBindings` use that index automatically. Set `story_graph/durability/use_exported_revisions` to `false` to opt out. A host can pass `useExportedRevisions: true` or `false` to its bindings to override the project setting. To opt out through `project.godot`, add this key to its `[story_graph]` section.
+
+```ini
+[story_graph]
+durability/use_exported_revisions=false
+```
+
+Baked revisions assume that packaged graphs and their referenced resources stay immutable in the running game. Use live revisions for a host that edits cached graph resources, overrides or remaps them at runtime, or uses an export transform that changes their fingerprinted properties. For example, a host can use live bindings for modded graph packs. The index records the same content hash as live validation. Checkpoint fields, graph IDs and compatibility checks still use the existing format and rules.
+
+Editor play and hot reload always compute live revisions from the current resources. The next export rebuilds the index from saved assets and dependencies. Graphs created in code, detached loads, scene-local graph copies, and graphs without a usable index fall back to live calculation. Host command support, input validation and checkpoint cursor checks still run at runtime.
+
 ## Recovery protocol
 
 1. Route side-effect-free graph steps and stage fact changes.

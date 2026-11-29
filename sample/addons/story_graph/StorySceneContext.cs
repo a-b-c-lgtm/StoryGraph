@@ -52,42 +52,43 @@ internal static class StoryGraphAssets
 {
     const string GraphScript = "res://addons/story_graph/core/StoryGraph.cs";
 
+    static bool GraphType(string path, Dictionary<string, bool> scripts)
+    {
+        if (scripts.TryGetValue(path, out bool result)) return result;
+        result = path == GraphScript;
+        if (!result && ResourceLoader.Exists(path) && ResourceLoader.Load(path) is Script script)
+        {
+            var seen = new HashSet<ulong>();
+            for (Script? current = script; current != null && seen.Add(current.GetInstanceId()); current = current.GetBaseScript())
+                if (current.ResourcePath == GraphScript) { result = true; break; }
+        }
+        scripts[path] = result;
+        return result;
+    }
+    static string DependencyPath(string dependency)
+    {
+        int index = dependency.LastIndexOf("res://", StringComparison.Ordinal);
+        if (index >= 0) return dependency[index..];
+        string identity = dependency.Split("::")[0];
+        if (identity.StartsWith("uid://", StringComparison.Ordinal))
+        {
+            long id = ResourceUid.TextToId(identity);
+            if (ResourceUid.HasId(id)) return ResourceUid.GetIdPath(id);
+        }
+        return identity;
+    }
+    internal static bool Candidate(string path, Dictionary<string, bool> scripts)
+    {
+        var dependencies = ResourceLoader.GetDependencies(path).Select(DependencyPath).ToArray();
+        return dependencies.Contains(GraphScript, StringComparer.Ordinal) || dependencies.Any(dependency =>
+            (dependency.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) ||
+             dependency.EndsWith(".gd", StringComparison.OrdinalIgnoreCase)) && GraphType(dependency, scripts));
+    }
+
     public static StoryGraphAsset[] Find()
     {
         var found = new Dictionary<string, StoryGraphAsset>(StringComparer.Ordinal);
         var scripts = new Dictionary<string, bool>(StringComparer.Ordinal);
-        bool GraphType(string path)
-        {
-            if (scripts.TryGetValue(path, out bool result)) return result;
-            result = path == GraphScript;
-            if (!result && ResourceLoader.Exists(path) && ResourceLoader.Load(path) is Script script)
-            {
-                var seen = new HashSet<ulong>();
-                for (Script? current = script; current != null && seen.Add(current.GetInstanceId()); current = current.GetBaseScript())
-                    if (current.ResourcePath == GraphScript) { result = true; break; }
-            }
-            scripts[path] = result;
-            return result;
-        }
-        static string DependencyPath(string dependency)
-        {
-            int index = dependency.LastIndexOf("res://", StringComparison.Ordinal);
-            if (index >= 0) return dependency[index..];
-            string identity = dependency.Split("::")[0];
-            if (identity.StartsWith("uid://", StringComparison.Ordinal))
-            {
-                long id = ResourceUid.TextToId(identity);
-                if (ResourceUid.HasId(id)) return ResourceUid.GetIdPath(id);
-            }
-            return identity;
-        }
-        bool Candidate(string path)
-        {
-            var dependencies = ResourceLoader.GetDependencies(path).Select(DependencyPath).ToArray();
-            return dependencies.Contains(GraphScript, StringComparer.Ordinal) || dependencies.Any(dependency =>
-                (dependency.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) ||
-                 dependency.EndsWith(".gd", StringComparison.OrdinalIgnoreCase)) && GraphType(dependency));
-        }
         void Scan(string path)
         {
             if (path != "res://" && FileAccess.FileExists(path + "/.gdignore")) return;
@@ -97,9 +98,9 @@ internal static class StoryGraphAssets
                 string extension = file.GetExtension().ToLowerInvariant();
                 if (extension is not ("tres" or "res" or "tscn" or "scn")) continue;
                 string resource = prefix + file;
-                if (!Candidate(resource)) continue;
+                if (!Candidate(resource, scripts)) continue;
 
-                if (extension is "tres" or "tscn" && StoryGraphTextCatalog.Read(resource, GraphType) is {} declarations)
+                if (extension is "tres" or "tscn" && StoryGraphTextCatalog.Read(resource, script => GraphType(script, scripts)) is {} declarations)
                 {
                     foreach (var asset in declarations) found.TryAdd(asset.Path, asset);
                     continue;
@@ -142,7 +143,7 @@ internal static class StoryGraphAssets
         return result;
     }
 
-    static void Walk(Resource owner, string path, Func<StoryGraph, bool> visitGraph)
+    internal static void Walk(Resource owner, string path, Func<StoryGraph, bool> visitGraph)
     {
         string prefix = path + "::";
         var visited = new HashSet<Resource>();

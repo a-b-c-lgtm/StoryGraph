@@ -80,3 +80,32 @@ Modes ran in groups. These timings describe the headless runs, so they include o
 The memory table uses the median of the fifth teardown cycle across processes. Final managed heap snapshots were higher in each mode, while resident memory varied by mode. With logging or the overlay enabled, every final teardown sample showed the three execution copies the fixture keeps alive. The resource counts matched the baseline in every mode. These are post-collection snapshots for this workload.
 
 The [final summary](final/summary.json), [environment metadata](final/environment.json), and per-trial JSON in the same directory retain the raw results. The [baseline-to-final comparison](baseline-to-final.json) includes all timings and allocations across all three modes.
+
+## Export-time graph revisions
+
+Compared live hashing with baked lookup in the same macOS arm64 Release export on Apple M2 Pro. Each mode ran in five fresh processes with interleaved trial order and twelve warm measurements per workload per process. Timings start after loading the 1,000-beat graph and use an in-memory store. The fixture drains retired executions between samples, outside the timed interval.
+
+| Workload | Live median | Baked median | Live p95 | Baked p95 | Managed allocations, live → baked |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Start to first dialogue | 217.88 ms | 6.75 ms | 286.19 ms | 12.98 ms | 55.2 → 1.6 MB |
+| Restore saved dialogue | 451.28 ms | 6.66 ms | 486.54 ms | 7.82 ms | 108.8 → 1.6 MB |
+
+Lookups preserve the original checkpoint revision format. The Release smoke test compared baked and live hashes for standalone and embedded graphs and for a campaign that shares external resources across child graphs. It also restored a live-hashed checkpoint. Detached and dynamic graphs exercised the runtime fallback. Separate cross-version recovery restored a checkpoint written by the pre-feature SDK without repeating its reward.
+
+The ten accepted benchmark processes exited cleanly with default GC settings. An earlier stress fixture hit a Godot native finalizer crash at shutdown. The final fixture releases benchmark executions between timed samples and gives their finalizers time to drain before shutdown.
+
+See the [Release summary](exported-revisions/release/summary.json), [environment](exported-revisions/release/environment.json), and individual trials in the same directory.
+
+### Live fallback comparison
+
+The standard headless Debug suite ran five clean processes per mode with no dropped profiler records. The Debug suite uses live hashing. Compare these medians with the preceding 0.12.0 capture to check the cost of the fallback.
+
+| Profiling mode | 1,000-beat startup previous → current | 200-beat restore previous → current |
+| --- | ---: | ---: |
+| off | 326.13 → 337.58 ms | 128.92 → 128.77 ms |
+| log | 334.21 → 347.23 ms | 128.18 → 130.66 ms |
+| overlay | 356.42 → 342.29 ms | 131.79 → 127.15 ms |
+
+The 1,000-beat startup median moved between −4.0% and +3.9% across the three modes, with allocations near 53.1 MB throughout. The timings vary by mode and do not establish a consistent change in the fallback.
+
+See the [Debug summary](exported-revisions/debug/summary.json) and [comparison with the preceding capture](exported-revisions/debug/comparison.json) for all workloads.

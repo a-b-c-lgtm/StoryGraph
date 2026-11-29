@@ -11,11 +11,47 @@ namespace StoryGraphKit;
 public sealed class StoryResourceCheckpointBindings : IStoryCheckpointBindings
 {
     readonly Func<Resource,string> _identity;readonly Func<string,Resource> _resolve;
-    public StoryResourceCheckpointBindings(Func<Resource,string>? identity=null,Func<string,Resource>? resolve=null){_identity=identity??(r=>r.ResourcePath.Length>0?r.ResourcePath:throw new InvalidOperationException("Durable resource requires a stable identity: "+r.GetType().Name));_resolve=resolve??(id=>GD.Load<Resource>(id)??throw new InvalidOperationException("Unresolved durable resource: "+id));}
+    readonly bool _useExportedRevisions;
+
+    /// <summary>Uses baked revisions in packaged games unless disabled in Project Settings.</summary>
+    public StoryResourceCheckpointBindings(Func<Resource,string>? identity=null, Func<string,Resource>? resolve=null)
+        : this(null, identity, resolve) { }
+
+    /// <summary>Override baked revision lookup for packaged resources. Editor runs always use live revisions.</summary>
+    public StoryResourceCheckpointBindings(bool useExportedRevisions, Func<Resource,string>? identity=null,
+        Func<string,Resource>? resolve=null) : this((bool?)useExportedRevisions, identity, resolve) { }
+
+    StoryResourceCheckpointBindings(bool? useExportedRevisions, Func<Resource,string>? identity,
+        Func<string,Resource>? resolve)
+    {
+        _identity = identity ?? (r => r.ResourcePath.Length > 0 ? r.ResourcePath :
+            throw new InvalidOperationException("Durable resource requires a stable identity: " + r.GetType().Name));
+        _resolve = resolve ?? (id => GD.Load<Resource>(id) ??
+            throw new InvalidOperationException("Unresolved durable resource: " + id));
+        _useExportedRevisions = OS.HasFeature("template") &&
+            (useExportedRevisions ?? ProjectSettings.GetSetting("story_graph/durability/use_exported_revisions", true).AsBool());
+    }
+
     public string GraphId(StoryGraph graph)=>_identity(graph);
-    public string Revision(StoryGraph graph){
-        var seen=new Dictionary<Resource,int>();var text=new StringBuilder();
-        void ResourceValue(Resource resource){if(seen.TryGetValue(resource,out int index)){text.Append("ref:").Append(index);return;}seen.Add(resource,seen.Count);text.Append(resource.GetType().FullName).Append('{');
+
+    public string Revision(StoryGraph graph) =>
+        (_useExportedRevisions ? StoryExportedRevisions.Find(graph) : null) ?? ComputeRevision(graph);
+
+    // IgnoreDeep loads saved content without disturbing the editor cache but
+    // can create multiple instances of the same external resource. Intern its
+    // paths to reproduce the reference order of the game's normal cached load.
+    internal static string BakeRevision(StoryGraph graph) => ComputeRevision(graph, internPaths: true);
+
+    static string ComputeRevision(StoryGraph graph, bool internPaths = false)
+    {
+        var seen = new Dictionary<object, int>();
+        var text = new StringBuilder();
+        void ResourceValue(Resource resource)
+        {
+            object key = internPaths && resource.ResourcePath is { Length: > 0 } path ? path : resource;
+            if (seen.TryGetValue(key, out int index)) { text.Append("ref:").Append(index); return; }
+            seen.Add(key, seen.Count);
+            text.Append(resource.GetType().FullName).Append('{');
             foreach (string name in StoryNativeValues.StoredNames(resource).OrderBy(name => name, StringComparer.Ordinal))
             {
                 if (name is "resource_path" or "resource_scene_unique_id" or "EditorPosition") continue;

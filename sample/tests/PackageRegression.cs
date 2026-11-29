@@ -12,12 +12,27 @@ public partial class PackageRegression : Node
 {
     int _checks;void Check(bool ok,string message){if(!ok)throw new Exception(message);_checks++;GD.Print("PASS · "+message);}
     async Task Frame()=>await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
-    public override void _Ready(){if(OS.GetCmdlineUserArgs().Contains("--sdk-test")||OS.GetCmdlineUserArgs().Contains("--sdk-durable-process")||OS.GetCmdlineUserArgs().Contains("--sample-recovery")||OS.GetCmdlineUserArgs().Contains("--story-benchmark"))Callable.From(Run).CallDeferred();}
+    public override void _Ready()
+    {
+        if (OS.GetCmdlineUserArgs().Any(arg => arg is "--sdk-test" or "--sdk-durable-process" or
+            "--sample-recovery" or "--story-benchmark" or "--sdk-build-revision-fixtures" or
+            "--sdk-write-revision-checkpoint" or "--sdk-verify-exported-revisions" or "--sdk-benchmark-exported-revisions"))
+            Callable.From(Run).CallDeferred();
+    }
     async void Run(){try{
         var args = OS.GetCmdlineUserArgs();
         int benchmark = Array.IndexOf(args, "--story-benchmark");
         if (benchmark >= 0) {
             await StoryPerformance.Run(this, args[benchmark+1], args[benchmark+2]);
+            Callable.From(FinishProcess).CallDeferred();
+            return;
+        }
+        if (ExportedRevisionRegression.Run(args, Check))
+        {
+            await Frame();
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            await Frame();
             Callable.From(FinishProcess).CallDeferred();
             return;
         }
@@ -35,6 +50,7 @@ public partial class PackageRegression : Node
     void Finish(){GC.Collect();GC.WaitForPendingFinalizers();GC.Collect();GD.Print($"STORY GRAPH SDK PASSED · {_checks} checks");GetTree().Quit();}
     async Task Runtime(){
         DurableRegression.Run(Check);
+        ExportedRevisionRegression.VerifyLiveChanges(Check);
         NotificationRegression.Run(Check);
         ReferenceHostRegression.Run(Check);
         Check(Enum.GetNames<StoryAction.ActionKind>().OrderBy(x=>x).SequenceEqual(new[]{"CallCommand","SetFact","Wait"}),"Core action schema contains only graph-engine operations");

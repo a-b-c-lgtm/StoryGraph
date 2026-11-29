@@ -6,6 +6,7 @@ namespace StoryGraphKit.Editor;
 public partial class StoryGraphPlugin : EditorPlugin,ISerializationListener
 {
     StoryGraphTranslationParser _translations=null!;
+    StoryRevisionExportPlugin? _revisionExport;
     Callable _inspectorHook;StoryGraphUndoMenu? _undoMenu;bool _sceneRefreshQueued,_refreshAssets;
     StoryGraphPanel _panel=null!;StoryConversationInspector _conversationInspector=null!;
     // Editor callbacks can arrive before _EnterTree or after disable/reload.
@@ -48,6 +49,8 @@ public partial class StoryGraphPlugin : EditorPlugin,ISerializationListener
     void BindEditor(){
         ReleaseEditorBindings();
         _translations=new StoryGraphTranslationParser();AddTranslationParserPlugin(_translations);
+        _revisionExport = new();
+        AddExportPlugin(_revisionExport);
         _conversationInspector=new StoryConversationInspector{Plugin=this};AddInspectorPlugin(_conversationInspector);
         _panel.UndoHistory=GetUndoRedo();
         _panel.Inspect=resource=>EditorInterface.Singleton.EditResource(resource);
@@ -163,6 +166,8 @@ public partial class StoryGraphPlugin : EditorPlugin,ISerializationListener
         _signals.Clear();_filesystem=null;_history=null;_inspector=null;
         if(_hookRegistered){RemoveUndoRedoInspectorHookCallback(_inspectorHook);_hookRegistered=false;}_inspectorHook=default;
         if(IsInstanceValid(_conversationInspector)){_conversationInspector.ReleaseControls();RemoveInspectorPlugin(_conversationInspector);_conversationInspector.Dispose();}_conversationInspector=null!;
+        if (IsInstanceValid(_revisionExport)) { RemoveExportPlugin(_revisionExport); _revisionExport.Dispose(); }
+        _revisionExport = null;
         if(IsInstanceValid(_translations)){RemoveTranslationParserPlugin(_translations);_translations.Dispose();}_translations=null!;
     }
     public void OnBeforeSerialize(){
