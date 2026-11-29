@@ -1,0 +1,189 @@
+{
+  "mode": "timer",
+  "size": 32,
+  "count": 20,
+  "exported": true,
+  "rendered": false,
+  "result": [
+    {
+      "tick_ms": 2.0804,
+      "owner_allocated_bytes": 748432,
+      "commits": 128,
+      "interpreter_ms": 0.5225000000000022,
+      "host_operation_ms": 0.015400000000000136,
+      "encoding_ms": 1.3036000000000039,
+      "persistence_ms": 0.015099999999998559
+    },
+    {
+      "tick_ms": 3.2628,
+      "owner_allocated_bytes": 1244824,
+      "commits": 128,
+      "interpreter_ms": 0.5026000000000037,
+      "host_operation_ms": 0.006000000000000144,
+      "encoding_ms": 2.5283000000000007,
+      "persistence_ms": 0.013999999999998458
+    },
+    {
+      "tick_ms": 2.3551,
+      "owner_allocated_bytes": 748608,
+      "commits": 128,
+      "interpreter_ms": 0.5825000000000005,
+      "host_operation_ms": 0.01139999999999998,
+      "encoding_ms": 1.487199999999996,
+      "persistence_ms": 0.01599999999999835
+    },
+    {
+      "tick_ms": 2.4154,
+      "owner_allocated_bytes": 748608,
+      "commits": 128,
+      "interpreter_ms": 0.5946000000000025,
+      "host_operation_ms": 0.006399999999999961,
+      "encoding_ms": 1.5409999999999986,
+      "persistence_ms": 0.02129999999999843
+    },
+    {
+      "tick_ms": 2.6267,
+      "owner_allocated_bytes": 748608,
+      "commits": 128,
+      "interpreter_ms": 0.6669000000000009,
+      "host_operation_ms": 0.012700000000000156,
+      "encoding_ms": 1.6607000000000092,
+      "persistence_ms": 0.01909999999999823
+    },
+    {
+      "tick_ms": 3.5731,
+      "owner_allocated_bytes": 1255680,
+      "commits": 128,
+      "interpreter_ms": 0.7912999999999997,
+      "host_operation_ms": 0.0180000000000001,
+      "encoding_ms": 2.3971999999999998,
+      "persistence_ms": 0.02859999999999785
+    },
+    {
+      "tick_ms": 12.6338,
+      "owner_allocated_bytes": 749408,
+      "commits": 128,
+      "interpreter_ms": 0.9848999999999988,
+      "host_operation_ms": 0.00990000000000002,
+      "encoding_ms": 11.2897,
+      "persistence_ms": 0.03459999999999763
+    },
+    {
+      "tick_ms": 2.6057,
+      "owner_allocated_bytes": 782144,
+      "commits": 128,
+      "interpreter_ms": 0.6605999999999987,
+      "host_operation_ms": 0.011700000000000155,
+      "encoding_ms": 1.6415999999999968,
+      "persistence_ms": 0.01899999999999813
+    },
+    {
+      "tick_ms": 3.3111,
+      "owner_allocated_bytes": 748608,
+      "commits": 128,
+      "interpreter_ms": 0.7380000000000004,
+      "host_operation_ms": 0.012000000000000066,
+      "encoding_ms": 1.9005000000000116,
+      "persistence_ms": 0.035399999999997434
+    },
+    {
+      "tick_ms": 2.8731,
+      "owner_allocated_bytes": 748608,
+      "commits": 128,
+      "interpreter_ms": 0.7531999999999925,
+      "host_operation_ms": 0.010000000000000148,
+      "encoding_ms": 1.796899999999983,
+      "persistence_ms": 0.029899999999997595
+    },
+    {
+      "tick_ms": 2.8492,
+      "owner_allocated_bytes": 748608,
+      "commits": 128,
+      "interpreter_ms": 0.7386999999999944,
+      "host_operation_ms": 0.009900000000000048,
+      "encoding_ms": 1.8044000000000509,
+      "persistence_ms": 0.023999999999997357
+    },
+    {
+      "tick_ms": 2.8854,
+      "owner_allocated_bytes": 748608,
+      "commits": 128,
+      "interpreter_ms": 0.7004999999999946,
+      "host_operation_ms": 0.008300000000000057,
+      "encoding_ms": 1.8544999999999803,
+      "persistence_ms": 0.04199999999999737
+    },
+    {
+      "tick_ms": 2.2591,
+      "owner_allocated_bytes": 748608,
+      "commits": 128,
+      "interpreter_ms": 0.5579000000000001,
+      "host_operation_ms": 0.020299999999999957,
+      "encoding_ms": 1.4274999999999736,
+      "persistence_ms": 0.020599999999998175
+    },
+    {
+      "tick_ms": 2.7,
+      "owner_allocated_bytes": 748608,
+      "commits": 128,
+      "interpreter_ms": 0.6335000000000104,
+      "host_operation_ms": 0.008199999999999319,
+      "encoding_ms": 1.7510000000000403,
+      "persistence_ms": 0.029599999999998072
+    },
+    {
+      "tick_ms": 3.2951,
+      "owner_allocated_bytes": 748608,
+      "commits": 128,
+      "interpreter_ms": 0.8331000000000106,
+      "host_operation_ms": 0.013199999999999656,
+      "encoding_ms": 2.0774000000000115,
+      "persistence_ms": 0.032599999999996854
+    },
+    {
+      "tick_ms": 3.3975,
+      "owner_allocated_bytes": 748608,
+      "commits": 128,
+      "interpreter_ms": 0.8414000000000037,
+      "host_operation_ms": 0.010899999999999077,
+      "encoding_ms": 2.2042999999999466,
+      "persistence_ms": 0.01979999999999804
+    },
+    {
+      "tick_ms": 3.2665,
+      "owner_allocated_bytes": 748608,
+      "commits": 128,
+      "interpreter_ms": 0.854900000000006,
+      "host_operation_ms": 0.011499999999999178,
+      "encoding_ms": 2.0549000000000177,
+      "persistence_ms": 0.01479999999999837
+    },
+    {
+      "tick_ms": 13.5295,
+      "owner_allocated_bytes": 815712,
+      "commits": 128,
+      "interpreter_ms": 1.3364999999999991,
+      "host_operation_ms": 0.020599999999999397,
+      "encoding_ms": 11.662300000000002,
+      "persistence_ms": 0.021499999999998298
+    },
+    {
+      "tick_ms": 4.6752,
+      "owner_allocated_bytes": 748608,
+      "commits": 128,
+      "interpreter_ms": 1.236099999999995,
+      "host_operation_ms": 0.0249999999999993,
+      "encoding_ms": 2.985599999999998,
+      "persistence_ms": 0.02009999999999823
+    },
+    {
+      "tick_ms": 3.7917,
+      "owner_allocated_bytes": 748608,
+      "commits": 128,
+      "interpreter_ms": 1.0080999999999989,
+      "host_operation_ms": 0.00909999999999922,
+      "encoding_ms": 2.4217000000000226,
+      "persistence_ms": 0.019899999999998474
+    }
+  ]
+}

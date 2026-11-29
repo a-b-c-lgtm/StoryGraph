@@ -48,6 +48,8 @@ The sample includes a generated addon installation and has no dependency on anot
 
 The [standalone SQLite example](sample/examples/sqlite/README.md) demonstrates transactional quest saves and compares SQLite with a whole-file store under a 16-quest workload.
 
+The [runtime stress suite](docs/book/src/benchmarks.md#stress-the-game-facing-runtime) measures rendered startup, memory across scene changes, and bursts of waiting quests.
+
 ## Install in your game
 
 Run from this repository, using **Python 3.9+**:

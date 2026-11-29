@@ -32,3 +32,29 @@ python3 tools/benchmark_sqlite.py run --godot /path/to/godot --output /tmp/story
 Each batch performs 32 synchronous commits. Both backends receive the same checkpoints. The file backend rewrites the campaign document. SQLite updates the affected checkpoint row and changed facts in WAL mode with `synchronous=FULL`. The driver measures SDK checkpoint encoding, host serialization, and storage time separately. Use the JSON payload byte counts to compare how much data was serialized. SQLite transaction latency also includes SQL work and durability syncs.
 
 To run the sample on its own, use `python3 tools/benchmark_sqlite.py prepare --output /tmp/story-sqlite-example` and follow `sample/examples/sqlite/README.md` to build and run the demo. The SQLite provider is restored only for the standalone example.
+
+## Stress the game-facing runtime
+
+Run the stress suite from the SDK checkout. The standard run builds an isolated macOS Release export and requires the matching Godot .NET export templates and a desktop session.
+
+```sh
+python3 tools/stress.py --godot /path/to/godot --output /tmp/story-stress-release
+```
+
+| Workload | What the driver measures |
+| --- | --- |
+| Dialogue and cutscene startup | The normal `StorySession` path in the basic dialogue and Signal House scenes. Each fresh process records its first start and eight starts with the same authored scene cached. It reports resource loading, scene mounting, time from activation to the first presented line and first rendered frame, and the worst observed frame interval around activation. Runs with the collector also report preflight, durable validation, and execution preparation. Signal House verifies the bound beacon effect and measures the response-to-next-line interval, including its authored wait. |
+| Campaign residency | Three laps through 32 independently loaded scenes, each with a 64-beat graph. A campaign runner stays paused while each room finishes its own story. Compare a campaign that directly references all room graphs with a campaign that loads rooms on demand. The driver verifies room teardown and reports cached room graphs, tracked execution copies, managed heap, and process RSS at the end of each lap and after releasing the campaign. |
+| Quest wake bursts | Twenty measured owner-thread ticks after three warm-up waves, at 1, 8, 32, and 128 waiting runners. Timers or a shared signal become ready together. Every runner completes precisely one synthetic effect and returns to its next wait. The driver measures interpreter, host operation, checkpoint encoding, and persistence time. The store is in memory, so the numbers capture runtime work without disk latency. |
+
+Cold startup means first use in that process. The OS file cache may already be warm. Rendered runs use a 60 FPS cap. Frame intervals include pacing and other work on the frame. The presentation setup interval starts when the durable presentation is available and ends after the view processes it. An engine memory monitor can return zero in Release. Managed heap and RSS are separate measures and can move independently after collection.
+
+For a quick run without export templates or a display:
+
+```sh
+python3 tools/stress.py --godot /path/to/godot --output /tmp/story-stress-smoke \
+  --headless-debug --repeats 1 --rooms 3 --laps 2 --warm-starts 1 \
+  --wake-runners 1 8 --wake-waves 3
+```
+
+Headless Debug runs omit rendered-first-frame metrics. Use `--help` to vary campaign size, laps, and wake burst sizes. The driver writes per-process JSON and engine logs, environment and fixture metadata, and a `summary.json` with median, p95, and maximum. Compare matching workload and build configurations across runs. Functional assertion failures and Godot shutdown diagnostics fail the suite. Latency and memory measurements are recorded for comparison.

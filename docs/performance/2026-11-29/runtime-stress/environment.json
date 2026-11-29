@@ -1,0 +1,95 @@
+{
+  "source_sha256": "fa1982e835ae0e1cc755ff1da3f927dc7710d66929b13900815bdca6f1f4a8f3",
+  "godot": "4.7.2.stable.mono.official.ed1daf0bf",
+  "dotnet": "9.0.302",
+  "hardware": "Apple M2 Pro",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "configuration": "ExportRelease",
+  "repeats": 3,
+  "cases": [
+    [
+      "dialogue",
+      "dialogue",
+      0,
+      8
+    ],
+    [
+      "cutscene",
+      "cutscene",
+      0,
+      8
+    ],
+    [
+      "dialogue-unprofiled",
+      "dialogue-unprofiled",
+      0,
+      8
+    ],
+    [
+      "cutscene-unprofiled",
+      "cutscene-unprofiled",
+      0,
+      8
+    ],
+    [
+      "direct",
+      "direct",
+      32,
+      96
+    ],
+    [
+      "on-demand",
+      "on-demand",
+      32,
+      96
+    ],
+    [
+      "timer-1",
+      "timer",
+      1,
+      20
+    ],
+    [
+      "event-1",
+      "event",
+      1,
+      20
+    ],
+    [
+      "timer-8",
+      "timer",
+      8,
+      20
+    ],
+    [
+      "event-8",
+      "event",
+      8,
+      20
+    ],
+    [
+      "timer-32",
+      "timer",
+      32,
+      20
+    ],
+    [
+      "event-32",
+      "event",
+      32,
+      20
+    ],
+    [
+      "timer-128",
+      "timer",
+      128,
+      20
+    ],
+    [
+      "event-128",
+      "event",
+      128,
+      20
+    ]
+  ]
+}

@@ -15,12 +15,24 @@ public partial class PackageRegression : Node
     public override void _Ready()
     {
         if (OS.GetCmdlineUserArgs().Any(arg => arg is "--sdk-test" or "--sdk-durable-process" or
-            "--sample-recovery" or "--story-benchmark" or "--sdk-build-revision-fixtures" or
+            "--sample-recovery" or "--story-stress" or "--story-benchmark" or "--sdk-build-revision-fixtures" or
             "--sdk-write-revision-checkpoint" or "--sdk-verify-exported-revisions" or "--sdk-benchmark-exported-revisions"))
             Callable.From(Run).CallDeferred();
     }
     async void Run(){try{
         var args = OS.GetCmdlineUserArgs();
+        int stress = Array.IndexOf(args, "--story-stress");
+        if (stress >= 0)
+        {
+            try { await StoryStress.Run(this, args[(stress + 1)..]); }
+            catch (Exception error) { GD.PrintErr(error); GetTree().Quit(1); return; }
+            await Frame();
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            await Frame();
+            Callable.From(FinishProcess).CallDeferred();
+            return;
+        }
         int benchmark = Array.IndexOf(args, "--story-benchmark");
         if (benchmark >= 0) {
             await StoryPerformance.Run(this, args[benchmark+1], args[benchmark+2]);

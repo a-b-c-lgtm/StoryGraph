@@ -1,0 +1,1228 @@
+{
+  "cutscene": {
+    "cold": {
+      "activation_to_draw_ms": {
+        "max": 67.8813,
+        "median": 65.3298,
+        "p95": 67.8813
+      },
+      "activation_to_presentation_ms": {
+        "max": 63.4924,
+        "median": 60.887,
+        "p95": 63.4924
+      },
+      "bound_response_to_line_ms": {
+        "max": 85.1463,
+        "median": 79.8832,
+        "p95": 85.1463
+      },
+      "durable_validation_ms": {
+        "max": 26.5696,
+        "median": 25.0378,
+        "p95": 26.5696
+      },
+      "preflight_ms": {
+        "max": 2.3867000000000003,
+        "median": 2.3148,
+        "p95": 2.3867000000000003
+      },
+      "preparation_ms": {
+        "max": 8.4062,
+        "median": 7.8877,
+        "p95": 8.4062
+      },
+      "presentation_setup_ms": {
+        "max": 2.5826,
+        "median": 2.3664,
+        "p95": 2.5826
+      },
+      "sampled_frames": {
+        "max": 2,
+        "median": 2,
+        "p95": 2
+      },
+      "scene_load_ms": {
+        "max": 38.743,
+        "median": 36.2624,
+        "p95": 38.743
+      },
+      "scene_mount_ms": {
+        "max": 19.5281,
+        "median": 18.2264,
+        "p95": 19.5281
+      },
+      "worst_frame_interval_ms": {
+        "max": 80.8408,
+        "median": 78.5299,
+        "p95": 80.8408
+      }
+    },
+    "warm": {
+      "activation_to_draw_ms": {
+        "max": 10.6336,
+        "median": 3.9936,
+        "p95": 7.5441
+      },
+      "activation_to_presentation_ms": {
+        "max": 4.75,
+        "median": 1.7459500000000001,
+        "p95": 3.9062
+      },
+      "bound_response_to_line_ms": {
+        "max": 83.7555,
+        "median": 82.7539,
+        "p95": 83.2183
+      },
+      "durable_validation_ms": {
+        "max": 1.3287000000000013,
+        "median": 0.5061,
+        "p95": 1.2059999999999995
+      },
+      "preflight_ms": {
+        "max": 0.6998000000000002,
+        "median": 0.16859999999999986,
+        "p95": 0.48519999999999985
+      },
+      "preparation_ms": {
+        "max": 0.6395,
+        "median": 0.11735000000000007,
+        "p95": 0.6212
+      },
+      "presentation_setup_ms": {
+        "max": 0.9655,
+        "median": 0.31545,
+        "p95": 0.4354
+      },
+      "sampled_frames": {
+        "max": 2,
+        "median": 2.0,
+        "p95": 2
+      },
+      "scene_load_ms": {
+        "max": 0.1257,
+        "median": 0.03405,
+        "p95": 0.0822
+      },
+      "scene_mount_ms": {
+        "max": 10.7182,
+        "median": 2.4157,
+        "p95": 9.8406
+      },
+      "worst_frame_interval_ms": {
+        "max": 17.2276,
+        "median": 16.6687,
+        "p95": 17.2054
+      }
+    }
+  },
+  "cutscene-unprofiled": {
+    "cold": {
+      "activation_to_draw_ms": {
+        "max": 67.3146,
+        "median": 65.4394,
+        "p95": 67.3146
+      },
+      "activation_to_presentation_ms": {
+        "max": 61.016,
+        "median": 57.5863,
+        "p95": 61.016
+      },
+      "bound_response_to_line_ms": {
+        "max": 78.4708,
+        "median": 76.7675,
+        "p95": 78.4708
+      },
+      "presentation_setup_ms": {
+        "max": 2.4,
+        "median": 2.364,
+        "p95": 2.4
+      },
+      "sampled_frames": {
+        "max": 2,
+        "median": 2,
+        "p95": 2
+      },
+      "scene_load_ms": {
+        "max": 37.7429,
+        "median": 36.385,
+        "p95": 37.7429
+      },
+      "scene_mount_ms": {
+        "max": 18.9747,
+        "median": 17.805,
+        "p95": 18.9747
+      },
+      "worst_frame_interval_ms": {
+        "max": 80.4142,
+        "median": 78.9144,
+        "p95": 80.4142
+      }
+    },
+    "warm": {
+      "activation_to_draw_ms": {
+        "max": 16.1185,
+        "median": 4.15385,
+        "p95": 11.9335
+      },
+      "activation_to_presentation_ms": {
+        "max": 4.9524,
+        "median": 1.7349,
+        "p95": 2.3932
+      },
+      "bound_response_to_line_ms": {
+        "max": 83.6072,
+        "median": 82.85855000000001,
+        "p95": 83.5796
+      },
+      "presentation_setup_ms": {
+        "max": 1.0474,
+        "median": 0.27205,
+        "p95": 0.4377
+      },
+      "sampled_frames": {
+        "max": 2,
+        "median": 2.0,
+        "p95": 2
+      },
+      "scene_load_ms": {
+        "max": 0.0498,
+        "median": 0.03055,
+        "p95": 0.0459
+      },
+      "scene_mount_ms": {
+        "max": 10.6989,
+        "median": 2.30175,
+        "p95": 10.4996
+      },
+      "worst_frame_interval_ms": {
+        "max": 17.8115,
+        "median": 16.6803,
+        "p95": 17.61
+      }
+    }
+  },
+  "dialogue": {
+    "cold": {
+      "activation_to_draw_ms": {
+        "max": 61.0081,
+        "median": 50.8937,
+        "p95": 61.0081
+      },
+      "activation_to_presentation_ms": {
+        "max": 45.028,
+        "median": 44.6625,
+        "p95": 45.028
+      },
+      "durable_validation_ms": {
+        "max": 10.7714,
+        "median": 10.2746,
+        "p95": 10.7714
+      },
+      "preflight_ms": {
+        "max": 1.9068,
+        "median": 1.8603,
+        "p95": 1.9068
+      },
+      "preparation_ms": {
+        "max": 10.1507,
+        "median": 9.3484,
+        "p95": 10.1507
+      },
+      "presentation_setup_ms": {
+        "max": 2.4216,
+        "median": 2.3872,
+        "p95": 2.4216
+      },
+      "sampled_frames": {
+        "max": 2,
+        "median": 2,
+        "p95": 2
+      },
+      "scene_load_ms": {
+        "max": 30.1009,
+        "median": 30.0961,
+        "p95": 30.1009
+      },
+      "scene_mount_ms": {
+        "max": 17.6023,
+        "median": 15.7257,
+        "p95": 17.6023
+      },
+      "worst_frame_interval_ms": {
+        "max": 74.2045,
+        "median": 64.2504,
+        "p95": 74.2045
+      }
+    },
+    "warm": {
+      "activation_to_draw_ms": {
+        "max": 9.3659,
+        "median": 2.9384499999999996,
+        "p95": 5.7926
+      },
+      "activation_to_presentation_ms": {
+        "max": 1.3635,
+        "median": 0.94915,
+        "p95": 1.3432
+      },
+      "durable_validation_ms": {
+        "max": 0.38790000000000013,
+        "median": 0.23744999999999994,
+        "p95": 0.3849999999999998
+      },
+      "preflight_ms": {
+        "max": 0.08440000000000003,
+        "median": 0.05180000000000007,
+        "p95": 0.08089999999999997
+      },
+      "preparation_ms": {
+        "max": 0.5858000000000008,
+        "median": 0.055600000000000094,
+        "p95": 0.5759000000000007
+      },
+      "presentation_setup_ms": {
+        "max": 0.3634,
+        "median": 0.25175000000000003,
+        "p95": 0.359
+      },
+      "sampled_frames": {
+        "max": 2,
+        "median": 2.0,
+        "p95": 2
+      },
+      "scene_load_ms": {
+        "max": 0.0396,
+        "median": 0.02375,
+        "p95": 0.0391
+      },
+      "scene_mount_ms": {
+        "max": 2.3742,
+        "median": 1.8123,
+        "p95": 2.3502
+      },
+      "worst_frame_interval_ms": {
+        "max": 18.4652,
+        "median": 16.784950000000002,
+        "p95": 17.7191
+      }
+    }
+  },
+  "dialogue-unprofiled": {
+    "cold": {
+      "activation_to_draw_ms": {
+        "max": 44.3668,
+        "median": 43.7898,
+        "p95": 44.3668
+      },
+      "activation_to_presentation_ms": {
+        "max": 40.8254,
+        "median": 40.5655,
+        "p95": 40.8254
+      },
+      "presentation_setup_ms": {
+        "max": 2.4042,
+        "median": 2.3078,
+        "p95": 2.4042
+      },
+      "sampled_frames": {
+        "max": 2,
+        "median": 2,
+        "p95": 2
+      },
+      "scene_load_ms": {
+        "max": 27.3622,
+        "median": 26.3911,
+        "p95": 27.3622
+      },
+      "scene_mount_ms": {
+        "max": 15.0747,
+        "median": 14.4615,
+        "p95": 15.0747
+      },
+      "worst_frame_interval_ms": {
+        "max": 57.8661,
+        "median": 57.1086,
+        "p95": 57.8661
+      }
+    },
+    "warm": {
+      "activation_to_draw_ms": {
+        "max": 13.4727,
+        "median": 3.09815,
+        "p95": 12.154
+      },
+      "activation_to_presentation_ms": {
+        "max": 1.4489,
+        "median": 0.8443499999999999,
+        "p95": 1.3277
+      },
+      "presentation_setup_ms": {
+        "max": 0.404,
+        "median": 0.24305,
+        "p95": 0.3614
+      },
+      "sampled_frames": {
+        "max": 2,
+        "median": 2.0,
+        "p95": 2
+      },
+      "scene_load_ms": {
+        "max": 0.0427,
+        "median": 0.023850000000000003,
+        "p95": 0.0397
+      },
+      "scene_mount_ms": {
+        "max": 4.9027,
+        "median": 1.881,
+        "p95": 2.8219
+      },
+      "worst_frame_interval_ms": {
+        "max": 17.8549,
+        "median": 16.6762,
+        "p95": 17.7364
+      }
+    }
+  },
+  "direct": {
+    "residency": [
+      {
+        "authored_graphs": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "cached_room_graphs": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "engine_bytes": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "graph_copies": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "managed_bytes": {
+          "max": 1153480,
+          "median": 1145256,
+          "p95": 1153480
+        },
+        "phase": "baseline",
+        "resources": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "retained_rooms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "rss_bytes": {
+          "max": 150224896,
+          "median": 150110208,
+          "p95": 150224896
+        },
+        "visits": 0
+      },
+      {
+        "authored_graphs": {
+          "max": 33,
+          "median": 33,
+          "p95": 33
+        },
+        "cached_room_graphs": {
+          "max": 32,
+          "median": 32,
+          "p95": 32
+        },
+        "engine_bytes": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "graph_copies": {
+          "max": 33,
+          "median": 33,
+          "p95": 33
+        },
+        "managed_bytes": {
+          "max": 10178880,
+          "median": 10178608,
+          "p95": 10178880
+        },
+        "phase": "campaign-start",
+        "resources": {
+          "max": 4112,
+          "median": 4112,
+          "p95": 4112
+        },
+        "retained_rooms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "rss_bytes": {
+          "max": 201834496,
+          "median": 199835648,
+          "p95": 201834496
+        },
+        "visits": 0
+      },
+      {
+        "authored_graphs": {
+          "max": 33,
+          "median": 33,
+          "p95": 33
+        },
+        "cached_room_graphs": {
+          "max": 32,
+          "median": 32,
+          "p95": 32
+        },
+        "engine_bytes": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "graph_copies": {
+          "max": 33,
+          "median": 33,
+          "p95": 33
+        },
+        "managed_bytes": {
+          "max": 10509520,
+          "median": 10509440,
+          "p95": 10509520
+        },
+        "phase": "after-visits",
+        "resources": {
+          "max": 4112,
+          "median": 4112,
+          "p95": 4112
+        },
+        "retained_rooms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "rss_bytes": {
+          "max": 201605120,
+          "median": 201310208,
+          "p95": 201605120
+        },
+        "visits": 32
+      },
+      {
+        "authored_graphs": {
+          "max": 33,
+          "median": 33,
+          "p95": 33
+        },
+        "cached_room_graphs": {
+          "max": 32,
+          "median": 32,
+          "p95": 32
+        },
+        "engine_bytes": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "graph_copies": {
+          "max": 33,
+          "median": 33,
+          "p95": 33
+        },
+        "managed_bytes": {
+          "max": 10507128,
+          "median": 10507128,
+          "p95": 10507128
+        },
+        "phase": "after-visits",
+        "resources": {
+          "max": 4112,
+          "median": 4112,
+          "p95": 4112
+        },
+        "retained_rooms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "rss_bytes": {
+          "max": 201605120,
+          "median": 200671232,
+          "p95": 201605120
+        },
+        "visits": 64
+      },
+      {
+        "authored_graphs": {
+          "max": 33,
+          "median": 33,
+          "p95": 33
+        },
+        "cached_room_graphs": {
+          "max": 32,
+          "median": 32,
+          "p95": 32
+        },
+        "engine_bytes": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "graph_copies": {
+          "max": 33,
+          "median": 33,
+          "p95": 33
+        },
+        "managed_bytes": {
+          "max": 10511016,
+          "median": 10510872,
+          "p95": 10511016
+        },
+        "phase": "after-visits",
+        "resources": {
+          "max": 4112,
+          "median": 4112,
+          "p95": 4112
+        },
+        "retained_rooms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "rss_bytes": {
+          "max": 201605120,
+          "median": 200818688,
+          "p95": 201605120
+        },
+        "visits": 96
+      },
+      {
+        "authored_graphs": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "cached_room_graphs": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "engine_bytes": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "graph_copies": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "managed_bytes": {
+          "max": 2389960,
+          "median": 2389864,
+          "p95": 2389960
+        },
+        "phase": "campaign-released",
+        "resources": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "retained_rooms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "rss_bytes": {
+          "max": 197951488,
+          "median": 197263360,
+          "p95": 197951488
+        },
+        "visits": 96
+      }
+    ],
+    "transition_ms": {
+      "max": 20.2204,
+      "median": 2.3796,
+      "p95": 6.2085
+    }
+  },
+  "event-1": {
+    "commits": {
+      "max": 5,
+      "median": 5.0,
+      "p95": 5
+    },
+    "encoding_ms": {
+      "max": 0.8767000000000005,
+      "median": 0.1451500000000001,
+      "p95": 0.6330000000000005
+    },
+    "host_operation_ms": {
+      "max": 0.02410000000000001,
+      "median": 0.0021000000000000046,
+      "p95": 0.008599999999999997
+    },
+    "interpreter_ms": {
+      "max": 2.9200999999999997,
+      "median": 0.04750000000000004,
+      "p95": 0.21199999999999974
+    },
+    "owner_allocated_bytes": {
+      "max": 103840,
+      "median": 32888.0,
+      "p95": 68800
+    },
+    "persistence_ms": {
+      "max": 0.014899999999999913,
+      "median": 0.0015999999999999348,
+      "p95": 0.006900000000000128
+    },
+    "tick_ms": {
+      "max": 3.693,
+      "median": 0.2185,
+      "p95": 1.0888
+    }
+  },
+  "event-128": {
+    "commits": {
+      "max": 640,
+      "median": 640.0,
+      "p95": 640
+    },
+    "encoding_ms": {
+      "max": 26.67320000000052,
+      "median": 9.537499999999866,
+      "p95": 24.00649999999986
+    },
+    "host_operation_ms": {
+      "max": 0.07529999999999337,
+      "median": 0.058349999999994406,
+      "p95": 0.07349999999999235
+    },
+    "interpreter_ms": {
+      "max": 22.342299999999852,
+      "median": 3.4353000000000122,
+      "p95": 11.669599999999985
+    },
+    "owner_allocated_bytes": {
+      "max": 5088208,
+      "median": 4202336.0,
+      "p95": 4467552
+    },
+    "persistence_ms": {
+      "max": 0.11409999999999143,
+      "median": 0.0824999999999918,
+      "p95": 0.0972999999999904
+    },
+    "tick_ms": {
+      "max": 34.0754,
+      "median": 17.6995,
+      "p95": 30.8573
+    }
+  },
+  "event-32": {
+    "commits": {
+      "max": 160,
+      "median": 160.0,
+      "p95": 160
+    },
+    "encoding_ms": {
+      "max": 12.692700000000016,
+      "median": 2.2399000000000022,
+      "p95": 8.951100000000032
+    },
+    "host_operation_ms": {
+      "max": 8.368399999999983,
+      "median": 0.01669999999999877,
+      "p95": 0.0393999999999981
+    },
+    "interpreter_ms": {
+      "max": 9.202599999999999,
+      "median": 0.9793999999999947,
+      "p95": 2.2789
+    },
+    "owner_allocated_bytes": {
+      "max": 1607824,
+      "median": 1050432.0,
+      "p95": 1418024
+    },
+    "persistence_ms": {
+      "max": 0.05359999999999687,
+      "median": 0.02254999999999796,
+      "p95": 0.03719999999999779
+    },
+    "tick_ms": {
+      "max": 14.4969,
+      "median": 3.5782,
+      "p95": 11.8591
+    }
+  },
+  "event-8": {
+    "commits": {
+      "max": 40,
+      "median": 40.0,
+      "p95": 40
+    },
+    "encoding_ms": {
+      "max": 2.8433000000000064,
+      "median": 0.7592000000000003,
+      "p95": 1.6678999999999888
+    },
+    "host_operation_ms": {
+      "max": 0.030100000000000154,
+      "median": 0.007799999999999835,
+      "p95": 0.02009999999999973
+    },
+    "interpreter_ms": {
+      "max": 1.276299999999999,
+      "median": 0.29480000000000084,
+      "p95": 0.6672000000000002
+    },
+    "owner_allocated_bytes": {
+      "max": 608656,
+      "median": 262656.0,
+      "p95": 536120
+    },
+    "persistence_ms": {
+      "max": 0.027699999999998837,
+      "median": 0.00804999999999928,
+      "p95": 0.021799999999999153
+    },
+    "tick_ms": {
+      "max": 4.4695,
+      "median": 1.1571,
+      "p95": 3.0294
+    }
+  },
+  "on-demand": {
+    "residency": [
+      {
+        "authored_graphs": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "cached_room_graphs": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "engine_bytes": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "graph_copies": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "managed_bytes": {
+          "max": 1145296,
+          "median": 1145272,
+          "p95": 1145296
+        },
+        "phase": "baseline",
+        "resources": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "retained_rooms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "rss_bytes": {
+          "max": 150700032,
+          "median": 150421504,
+          "p95": 150700032
+        },
+        "visits": 0
+      },
+      {
+        "authored_graphs": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "cached_room_graphs": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "engine_bytes": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "graph_copies": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "managed_bytes": {
+          "max": 1479904,
+          "median": 1467616,
+          "p95": 1479904
+        },
+        "phase": "campaign-start",
+        "resources": {
+          "max": 14,
+          "median": 14,
+          "p95": 14
+        },
+        "retained_rooms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "rss_bytes": {
+          "max": 157925376,
+          "median": 157712384,
+          "p95": 157925376
+        },
+        "visits": 0
+      },
+      {
+        "authored_graphs": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "cached_room_graphs": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "engine_bytes": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "graph_copies": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "managed_bytes": {
+          "max": 4302128,
+          "median": 4301960,
+          "p95": 4302128
+        },
+        "phase": "after-visits",
+        "resources": {
+          "max": 2037,
+          "median": 2031,
+          "p95": 2037
+        },
+        "retained_rooms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "rss_bytes": {
+          "max": 182124544,
+          "median": 181157888,
+          "p95": 182124544
+        },
+        "visits": 32
+      },
+      {
+        "authored_graphs": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "cached_room_graphs": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "engine_bytes": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "graph_copies": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "managed_bytes": {
+          "max": 3949432,
+          "median": 3949224,
+          "p95": 3949432
+        },
+        "phase": "after-visits",
+        "resources": {
+          "max": 1663,
+          "median": 1657,
+          "p95": 1663
+        },
+        "retained_rooms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "rss_bytes": {
+          "max": 183304192,
+          "median": 182190080,
+          "p95": 183304192
+        },
+        "visits": 64
+      },
+      {
+        "authored_graphs": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "cached_room_graphs": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "engine_bytes": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "graph_copies": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "managed_bytes": {
+          "max": 3953176,
+          "median": 3953176,
+          "p95": 3953176
+        },
+        "phase": "after-visits",
+        "resources": {
+          "max": 1665,
+          "median": 1658,
+          "p95": 1665
+        },
+        "retained_rooms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "rss_bytes": {
+          "max": 184025088,
+          "median": 183025664,
+          "p95": 184025088
+        },
+        "visits": 96
+      },
+      {
+        "authored_graphs": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "cached_room_graphs": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "engine_bytes": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "graph_copies": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "managed_bytes": {
+          "max": 2395456,
+          "median": 2392928,
+          "p95": 2395456
+        },
+        "phase": "campaign-released",
+        "resources": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "retained_rooms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "rss_bytes": {
+          "max": 183549952,
+          "median": 182665216,
+          "p95": 183549952
+        },
+        "visits": 96
+      }
+    ],
+    "transition_ms": {
+      "max": 27.284,
+      "median": 3.63945,
+      "p95": 7.4725
+    }
+  },
+  "timer-1": {
+    "commits": {
+      "max": 4,
+      "median": 4.0,
+      "p95": 4
+    },
+    "encoding_ms": {
+      "max": 1.4898999999999996,
+      "median": 0.10695000000000032,
+      "p95": 0.44500000000000073
+    },
+    "host_operation_ms": {
+      "max": 0.0169,
+      "median": 0.001250000000000008,
+      "p95": 0.005199999999999996
+    },
+    "interpreter_ms": {
+      "max": 0.6489000000000003,
+      "median": 0.04420000000000002,
+      "p95": 0.1927000000000001
+    },
+    "owner_allocated_bytes": {
+      "max": 67088,
+      "median": 23456.0,
+      "p95": 41024
+    },
+    "persistence_ms": {
+      "max": 0.00759999999999994,
+      "median": 0.0015999999999999348,
+      "p95": 0.0051000000000001044
+    },
+    "tick_ms": {
+      "max": 1.5974,
+      "median": 0.187,
+      "p95": 0.8345
+    }
+  },
+  "timer-128": {
+    "commits": {
+      "max": 512,
+      "median": 512.0,
+      "p95": 512
+    },
+    "encoding_ms": {
+      "max": 19.91579999999996,
+      "median": 5.316200000000002,
+      "p95": 12.640000000000029
+    },
+    "host_operation_ms": {
+      "max": 6.556200000000015,
+      "median": 0.023399999999998033,
+      "p95": 0.0411000000000179
+    },
+    "interpreter_ms": {
+      "max": 18.30379999999988,
+      "median": 1.9956999999999927,
+      "p95": 14.17230000000004
+    },
+    "owner_allocated_bytes": {
+      "max": 3259992,
+      "median": 2994952.0,
+      "p95": 3128384
+    },
+    "persistence_ms": {
+      "max": 0.1001999999999934,
+      "median": 0.06775000000004416,
+      "p95": 0.08209999999999296
+    },
+    "tick_ms": {
+      "max": 25.5037,
+      "median": 8.4771,
+      "p95": 21.3456
+    }
+  },
+  "timer-32": {
+    "commits": {
+      "max": 128,
+      "median": 128.0,
+      "p95": 128
+    },
+    "encoding_ms": {
+      "max": 11.662300000000002,
+      "median": 1.7445500000000216,
+      "p95": 10.12779999999998
+    },
+    "host_operation_ms": {
+      "max": 0.02900000000000008,
+      "median": 0.009950000000000014,
+      "p95": 0.020299999999999957
+    },
+    "interpreter_ms": {
+      "max": 1.3542000000000085,
+      "median": 0.6315000000000075,
+      "p95": 1.2261000000000006
+    },
+    "owner_allocated_bytes": {
+      "max": 1255680,
+      "median": 748608.0,
+      "p95": 1244824
+    },
+    "persistence_ms": {
+      "max": 0.04219999999999702,
+      "median": 0.019749999999998102,
+      "p95": 0.035399999999997434
+    },
+    "tick_ms": {
+      "max": 13.5295,
+      "median": 2.7096999999999998,
+      "p95": 11.304
+    }
+  },
+  "timer-8": {
+    "commits": {
+      "max": 32,
+      "median": 32.0,
+      "p95": 32
+    },
+    "encoding_ms": {
+      "max": 1.9181000000000008,
+      "median": 0.5015000000000027,
+      "p95": 1.083099999999999
+    },
+    "host_operation_ms": {
+      "max": 0.016199999999999992,
+      "median": 0.002950000000000043,
+      "p95": 0.009800000000000031
+    },
+    "interpreter_ms": {
+      "max": 0.8019000000000007,
+      "median": 0.19279999999999964,
+      "p95": 0.45459999999999945
+    },
+    "owner_allocated_bytes": {
+      "max": 608784,
+      "median": 187200.0,
+      "p95": 313400
+    },
+    "persistence_ms": {
+      "max": 0.02139999999999964,
+      "median": 0.006299999999999528,
+      "p95": 0.016899999999998916
+    },
+    "tick_ms": {
+      "max": 3.1061,
+      "median": 0.7887500000000001,
+      "p95": 1.7538
+    }
+  }
+}

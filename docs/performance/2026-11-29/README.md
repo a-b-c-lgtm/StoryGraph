@@ -160,3 +160,32 @@ Total p95 was 231.67 ms for whole-file JSON and 17.21 ms for SQLite. File storag
 The driver checked a rejected checkpoint transaction rolled back its fact patch. A second process resumed after an interruption following a durable reward grant and finished without granting a second coin.
 
 See the [raw comparison](sqlite-checkpoints/summary.json) and [reproduction instructions](../../../sample/examples/sqlite/README.md). Individual trials and environment metadata are beside the summary.
+
+## Game-facing runtime stress
+
+The stress suite ran all 14 workload configurations in three fresh macOS Release processes each on Apple M2 Pro. Startup ran with rendering and a 60 FPS cap. Campaign and wake workloads used the same Release export in headless mode. The final 42 processes all exited cleanly. An earlier test fixture stalled in a rendered cutscene. The final fixture observes draw completion without resuming scene logic from the draw callback, and bounds the waits for rendering and the cutscene response.
+
+| Startup, collector off | Cold activation to first presented frame | Warm activation to first presented frame | Cold worst frame interval, median |
+| --- | ---: | ---: | ---: |
+| Dialogue | 43.79 ms | 3.10 ms | 57.11 ms |
+| Scene-bound cutscene | 65.44 ms | 4.15 ms | 78.91 ms |
+
+Cold startup means first use in a fresh process. Scene-load and mount timings are recorded separately from activation. The profiled cases also report preflight, durable validation, preparation, and the interval from the durable presentation to the view.
+
+| Residency after 96 visits | Cached room graphs | Tracked graph copies | Managed heap |
+| --- | ---: | ---: | ---: |
+| Direct references | 32 | 33 | 10.51 MB |
+| On demand | 0 | 1 | 3.95 MB |
+
+The room checks passed after each lap. Both modes released all tracked graph copies and cached room graphs when the campaign was dropped. RSS remained above its initial sample in both modes. See the raw residency samples for the full footprint.
+
+| Waiting quests | Timer tick median / p95 | Event tick median / p95 |
+| ---: | ---: | ---: |
+| 1 | 0.19 / 0.83 ms | 0.22 / 1.09 ms |
+| 8 | 0.79 / 1.75 ms | 1.16 / 3.03 ms |
+| 32 | 2.71 / 11.30 ms | 3.58 / 11.86 ms |
+| 128 | 8.48 / 21.35 ms | 17.70 / 30.86 ms |
+
+Each waiting quest completed exactly one effect per tick and suspended again. The 128-quest event case made 640 in-memory commits per tick. Its checkpoint encoding phase had a 9.54 ms median. Wake results exclude disk I/O and report wall time on the execution owner.
+
+See the [stress summary](runtime-stress/summary.json), the individual trials and environment metadata beside it, and the [reproduction commands](../../book/src/benchmarks.md#stress-the-game-facing-runtime).
