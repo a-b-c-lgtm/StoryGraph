@@ -46,6 +46,8 @@ The SDK supplies checkpoint/recovery machinery, **not a default persistent save 
 
 The sample includes a generated addon installation and has no dependency on another game. To refresh it from canonical source, run `python3 tools/package.py install sample` before building. See the [sample comparison and walkthroughs](sample/README.md) for the complete code path and restart behavior.
 
+The [standalone SQLite example](sample/examples/sqlite/README.md) demonstrates transactional quest saves and compares SQLite with a whole-file store under a 16-quest workload.
+
 ## Install in your game
 
 Run from this repository, using **Python 3.9+**:

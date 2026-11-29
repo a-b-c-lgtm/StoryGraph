@@ -20,3 +20,15 @@ python3 tools/test_exported_revisions.py --godot /path/to/godot --output /tmp/st
 ```
 
 The driver verifies checkpoint compatibility in an isolated export, then alternates live hashing and baked lookup in fresh processes using the same 1,000-beat asset and in-memory store. It records start and restore latency and allocation. Those measurements begin after the authored resource is loaded. The driver drains retired test executions between samples, outside the measured intervals.
+
+## Compare SQLite and whole-file persistence
+
+The standalone sample in `sample/examples/sqlite/` demonstrates one checkpoint row per execution and an atomic fact patch. Run the same 16-quest workload with each backend:
+
+```sh
+python3 tools/benchmark_sqlite.py run --godot /path/to/godot --output /tmp/story-sqlite-comparison --repeats 5
+```
+
+Each batch performs 32 synchronous commits. Both backends receive the same checkpoints. The file backend rewrites the campaign document. SQLite updates the affected checkpoint row and changed facts in WAL mode with `synchronous=FULL`. The driver measures SDK checkpoint encoding, host serialization, and storage time separately. Use the JSON payload byte counts to compare how much data was serialized. SQLite transaction latency also includes SQL work and durability syncs.
+
+To run the sample on its own, use `python3 tools/benchmark_sqlite.py prepare --output /tmp/story-sqlite-example` and follow `sample/examples/sqlite/README.md` to build and run the demo. The SQLite provider is restored only for the standalone example.

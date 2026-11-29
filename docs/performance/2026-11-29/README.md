@@ -142,3 +142,21 @@ The 16-quest case uses 1,024 facts and eight nested calls per quest. Each batch 
 Each run retained the same checkpoint sizes and commit counts. All 30 optimized processes exited cleanly. The SDK tests exercise store and public-object mutation, failure after an acknowledgement commits, and recovery after an interrupted effect.
 
 See the [baseline](checkpoint-copy/before/summary.json) and [optimized](checkpoint-copy/after/summary.json) summaries for p95 and spread. Individual trials and environment metadata are in the same directories.
+
+## SQLite checkpoint store
+
+The standalone SDK example compares SQLite with the same 16-quest whole-file fixture used above. It ran in headless Debug on Apple M2 Pro. Each backend used five fresh processes and 20 measured batches per process. Both backends performed 32 synchronous commits per batch and persisted the same 52,057-byte checkpoint for each quest. The whole-file save was 1,113,894 bytes. SQLite stored the unchanged world data separately and updated only the current execution and fact patch. SQLite 3.53.3 used WAL with `synchronous=FULL`.
+
+| Per batch, median | Whole-file JSON | SQLite |
+| --- | ---: | ---: |
+| Total | 194.93 ms | 15.38 ms |
+| StoryGraph encoding | 3.52 ms | 3.71 ms |
+| Host JSON serialization | 33.47 ms | 4.71 ms |
+| Storage | 157.16 ms | 5.61 ms |
+| JSON payload submitted to storage | 35.65 MB | 1.67 MB |
+
+Total p95 was 231.67 ms for whole-file JSON and 17.21 ms for SQLite. File storage time covers write, flush, and replacement. SQLite storage time includes the SQL statements and transaction commit. JSON payload bytes measure application serialization. The benchmark does not measure physical database or WAL write volume.
+
+The driver checked a rejected checkpoint transaction rolled back its fact patch. A second process resumed after an interruption following a durable reward grant and finished without granting a second coin.
+
+See the [raw comparison](sqlite-checkpoints/summary.json) and [reproduction instructions](../../../sample/examples/sqlite/README.md). Individual trials and environment metadata are beside the summary.

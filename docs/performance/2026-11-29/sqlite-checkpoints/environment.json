@@ -1,0 +1,17 @@
+{
+  "godot": "4.7.2.stable.mono.official.ed1daf0bf",
+  "dotnet": "9.0.302",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "hardware": "Apple M2 Pro",
+  "configuration": "Debug",
+  "repeats": 5,
+  "addon_manifest_sha256": "e9db5caf1bcdc4c1a4cf89d700144af38eb531e60f1cfb999113f9fa1c96958d",
+  "example_sha256": {
+    "CheckpointBatchBenchmark.cs": "4d193b8d4930dc221f6f5c738e7f89ab36f3b8d1814686cff95df904fa44594f",
+    "CheckpointExample.cs": "298d418c551689a54f758a75ac5ce900080d547fb5d119b4ea93aab5ecbcf111",
+    "CheckpointExample.tscn": "96d530e22919755f99a267726f18f51725e719c87a23db023e21e15dff977e2a",
+    "SqliteCheckpoint.csproj": "6602142cb0c4ad2c23a45cd663af56d1bb33e6d747abaf356bf171eed871b67f",
+    "SqliteQuestStore.cs": "73c63886925403b26d78e9fb711d184913d19a1f6b1f3d574a7360f0f2d0429c",
+    "project.godot": "9f7f6e56e9473b55fe9ba1721d86c050e8fdf483e8711216ab3ed478ba66f5fe"
+  }
+}
