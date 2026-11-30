@@ -14,6 +14,18 @@ When an authored graph or a child changes, the next durable runner takes a new s
 
 `Current`, `CurrentGraph`, `FollowingChoice`, and `PendingAction` return detached inspection resources. Canonical fact and character definitions and consumer-owned resource references retain their host identity. Keep those shared assets stable during execution. Use inputs, facts, and commands to vary behavior between runners. Hosts with custom checkpoint bindings must return a revision that changes with executable graph content.
 
+## Budget preparation for a scene
+
+Add one `StoryPreparationQueue` under the scene root to opt in. The queue uses its parent as the scope unless you assign `Scope`. Authored `StoryTrigger` descendants register their already loaded graph references as they become ready. A host that assembles a scene at runtime can call `Register(graph)` once its queue enters the tree. Queue registration does not load assets or search the scene tree.
+
+Set `FrameBudgetMs` for the whole queue. The default is 1 ms. To account for the rest of the game's work, give the queue a late Godot process priority and set `AvailableFrameBudget` to return the headroom the host wants to spend that frame. Returning zero pauses preparation, including work requested by an interaction. A zero `FrameBudgetMs` disables preparation for activation. The budget limits when a slice starts another step. A native Godot call or first-use managed work can still exceed it.
+
+Call `trigger.PrioritizePreparation()` when the player approaches an interaction. Its existing job moves ahead of automatic work. When the player activates an unfinished trigger, the trigger waits for preparation under the same budget. A custom host can call `queue.Register(graph)`, use `queue.Prioritize(graph)` on approach, and await `queue.PrepareForActivation(graph, cancellationToken)` before its normal run call. A failed preparation leaves the normal activation path available.
+
+The queue builds immutable execution snapshots. Live binding checks, invocation inputs, checkpoint commits and effects run when the trigger activates. The queue retains up to `MaxReadyGraphs` snapshots and drops its work on scene exit. Activation checks the current revision and canonical resource identities before reusing a snapshot. Call `Invalidate(rootGraph)` when the host is about to edit a live graph or replace part of its dependency closure. Live hashing checks revisions again before publishing a snapshot, and mutable packaged content should use live revisions.
+
+Use `PendingCount`, `ReadyCount`, `PreparedActivations`, `WaitingActivations`, `PeakFrameMilliseconds` and `OverBudgetFrames` to inspect the queue. For several loaded scenes, place one queue at a common scope if they need to share a budget.
+
 ## Exported graph revisions
 
 A durable checkpoint records a content revision for the root graph and each graph it calls. On restore, StoryGraph compares those revisions before applying the saved continuation. With the editor plugin enabled, Godot exports include revisions computed from the saved graph assets and their dependencies. Exported games use those baked revisions by default, saving a resource traversal at startup and restore. Runtime checks still validate the inputs, host command support, and saved execution position where applicable.

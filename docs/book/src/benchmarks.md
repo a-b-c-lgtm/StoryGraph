@@ -72,3 +72,14 @@ python3 tools/stress.py --godot /path/to/godot --output /tmp/story-cold-registry
 This runs the two scene startup fixtures in fresh Release processes, with the collector enabled. The prewarmed cases initialize only the command registry before scene load and record that time separately. The fixture records registry readiness after load, before activation, and after presentation. It also records early graph validation, early scene binding checks, baked revision lookup, and live revision calculation. Baked lookup and live calculation can be nested inside durable validation.
 
 Compare scene load and activation separately to see where the cost lands. The `load_mount_activation_to_draw_ms` field sums prewarm, load, mount, and activation-to-draw time in each trial. It excludes the fixture's settling frames.
+
+### Measure scene preparation
+
+```sh
+python3 tools/stress.py --godot /path/to/godot --output /tmp/story-preparation \
+  --scene-preparation --repeats 5
+```
+
+The fixture mounts three registered interactions with 64, 64, and 384 beats. It prioritizes the largest one after two process frames and activates it after 45 frames by default. Both cases load the same assets and render the same dialogue. Use `--preparation-frames` to request the interaction sooner. The preparation case uses a 1 ms budget.
+
+Compare scene mount time, scene-entry frame, worst frame before activation, activation frame, and time to first line and draw. The driver also records queue work, peak slice time, whether the graph was ready at activation, and actual snapshot reuse. The fixture leaves time between scene entry and activation without simulating a complex gameplay workload.

@@ -15,25 +15,34 @@ public sealed partial class StoryExecution
         internal readonly StoryGraph Root;
         internal readonly Dictionary<StoryGraph, Frame> Frames = new();
         internal readonly Dictionary<StoryGraph, StoryGraph> Sources = new();
-        internal readonly Dictionary<string, FactDefinition> Catalog;
-        internal readonly Dictionary<string, bool> Defaults;
+        internal readonly Dictionary<string, FactDefinition> Catalog = new();
+        internal readonly Dictionary<string, bool> Defaults = new();
         readonly Dictionary<StoryGraph, string> _revisions;
         readonly Resource[] _assets;
 
-        internal Snapshot(StoryGraph graph, IReadOnlyDictionary<StoryGraph, (string Id, string Revision)>? content, Resource[] assets)
+        internal Snapshot(StoryGraph root, Dictionary<StoryGraph, string> revisions, Resource[] assets)
         {
-            Root = GraphCopy.ForExecution(graph, isolateInputs: true);
-            using var originals = StoryGraphCalls.Graphs(graph).GetEnumerator();
-            foreach (var copy in StoryGraphCalls.Graphs(Root))
-            {
-                originals.MoveNext();
-                Frames.Add(copy, new Frame(copy));
-                Sources.Add(copy, originals.Current);
-            }
-            Catalog = Root.Catalog.Facts.ToDictionary(fact => fact.Id);
-            Defaults = Catalog.ToDictionary(pair => pair.Key, pair => pair.Value.DefaultValue);
-            _revisions = content?.ToDictionary(pair => pair.Key, pair => pair.Value.Revision) ?? new();
+            Root = root;
+            _revisions = revisions;
             _assets = assets;
+        }
+
+        internal IEnumerable<int> Index(StoryGraph copy, StoryGraph source)
+        {
+            var frame = new Frame(copy);
+            foreach (var step in frame.Index()) yield return step;
+            Frames.Add(copy, frame);
+            Sources.Add(copy, source);
+        }
+
+        internal IEnumerable<int> IndexCatalog()
+        {
+            foreach (var fact in Root.Catalog.Facts)
+            {
+                Catalog.Add(fact.Id, fact);
+                Defaults.Add(fact.Id, fact.DefaultValue);
+                yield return 0;
+            }
         }
 
         internal bool Matches(IReadOnlyDictionary<StoryGraph, (string Id, string Revision)> content, Resource[] assets) =>
@@ -46,7 +55,7 @@ public sealed partial class StoryExecution
 
     static Snapshot Prepare(StoryGraph graph, IReadOnlyDictionary<StoryGraph, (string Id, string Revision)>? content)
     {
-        if (content == null) return new Snapshot(graph, null, Array.Empty<Resource>());
+        if (content == null) return BuildSnapshot(graph, null, Array.Empty<Resource>());
 
         var assets = AssetBindings(content.Keys);
         var versions = Snapshots.GetValue(graph, _ => new());
@@ -55,12 +64,91 @@ public sealed partial class StoryExecution
             for (int i = versions.Count - 1; i >= 0; i--)
             {
                 if (!versions[i].TryGetTarget(out var snapshot)) versions.RemoveAt(i);
-                else if (snapshot.Matches(content, assets)) return snapshot;
+                else if (snapshot.Matches(content, assets))
+                {
+                    using var timing = Diagnostics.StoryProfiler.Measure("snapshot reuse", graph);
+                    return snapshot;
+                }
             }
-            var prepared = new Snapshot(graph, content, assets);
+            var prepared = BuildSnapshot(graph, content, assets);
             versions.Add(new(prepared));
             return prepared;
         }
+    }
+
+    static Snapshot BuildSnapshot(StoryGraph graph,
+        IReadOnlyDictionary<StoryGraph, (string Id, string Revision)>? content, Resource[] assets)
+    {
+        var copy = GraphCopy.ForExecution(graph, isolateInputs: true);
+        var snapshot = new Snapshot(copy, content?.ToDictionary(pair => pair.Key, pair => pair.Value.Revision) ?? new(), assets);
+        using var sources = StoryGraphCalls.Graphs(graph).GetEnumerator();
+        foreach (var member in StoryGraphCalls.Graphs(copy))
+        {
+            sources.MoveNext();
+            foreach (var _ in snapshot.Index(member, sources.Current)) { }
+        }
+        foreach (var _ in snapshot.IndexCatalog()) { }
+        return snapshot;
+    }
+
+    // A scene retains the returned snapshot. The cache itself holds only weak references.
+    internal static IEnumerable<int> PrepareSnapshotSteps(StoryGraph root, Action<object> completed)
+    {
+        var graphs = new List<StoryGraph>();
+        var copies = new Dictionary<StoryGraph, StoryGraph>();
+        var seen = new HashSet<StoryGraph>();
+        var pending = new Stack<StoryGraph>();
+        pending.Push(root);
+        while (pending.TryPop(out var graph))
+        {
+            if (!seen.Add(graph)) continue;
+            graphs.Add(graph);
+            foreach (var beat in graph.Beats)
+            {
+                if (beat?.Kind == StoryBeat.BeatKind.CallGraph && beat.CalledGraph is {} child) pending.Push(child);
+                yield return 0;
+            }
+        }
+
+        var bindings = new StoryResourceCheckpointBindings();
+        var revisions = new Dictionary<StoryGraph, string>();
+        foreach (var graph in graphs)
+        {
+            foreach (var step in bindings.PrepareRevision(graph, revision => revisions.Add(graph, revision))) yield return step;
+        }
+
+        var assets = new List<Resource>();
+        foreach (var step in CollectAssets(graphs, assets)) yield return step;
+        foreach (var step in GraphCopy.PrepareClosure(graphs, copies)) yield return step;
+        var snapshot = new Snapshot(copies[root], revisions, assets.ToArray());
+        foreach (var graph in graphs)
+            foreach (var step in snapshot.Index(copies[graph], graph)) yield return step;
+        foreach (var step in snapshot.IndexCatalog()) yield return step;
+
+        // Live resources can change between steps. Check again before publishing.
+        // Activation also independently checks the complete closure and resource identities.
+        foreach (var graph in graphs)
+        {
+            string? revision = null;
+            foreach (var step in bindings.PrepareRevision(graph, value => revision = value)) yield return step;
+            if (revisions[graph] != revision)
+                throw new InvalidOperationException("Story graph changed during preparation.");
+        }
+
+        var versions = Snapshots.GetValue(root, _ => new());
+        lock (versions)
+        {
+            versions.RemoveAll(reference => !reference.TryGetTarget(out _));
+            versions.Add(new(snapshot));
+        }
+        completed(snapshot);
+    }
+
+    internal static void ForgetPreparedSnapshot(StoryGraph graph, object snapshot)
+    {
+        if (!Snapshots.TryGetValue(graph, out var versions)) return;
+        lock (versions)
+            versions.RemoveAll(reference => !reference.TryGetTarget(out var candidate) || ReferenceEquals(candidate, snapshot));
     }
 
     // Content hashes can match when an author replaces a canonical resource
@@ -68,6 +156,12 @@ public sealed partial class StoryExecution
     static Resource[] AssetBindings(IEnumerable<StoryGraph> graphs)
     {
         var assets = new List<Resource>();
+        foreach (var _ in CollectAssets(graphs, assets)) { }
+        return assets.ToArray();
+    }
+
+    static IEnumerable<int> CollectAssets(IEnumerable<StoryGraph> graphs, List<Resource> assets)
+    {
         void Add(Resource? resource) { if (resource != null) assets.Add(resource); }
         void Argument(StoryArgument? argument) => Add(argument?.Reference);
         void Call(StoryCall? call)
@@ -85,10 +179,10 @@ public sealed partial class StoryExecution
 
         foreach (var graph in graphs)
         {
-            foreach (var fact in graph.Catalog.Facts) Add(fact);
-            foreach (var character in graph.Cast) Add(character);
-            foreach (var input in graph.Inputs) Argument(input.DefaultValue);
-            foreach (var binding in graph.FactAccess) Add(binding.Fact);
+            foreach (var fact in graph.Catalog.Facts) { Add(fact); yield return 0; }
+            foreach (var character in graph.Cast) { Add(character); yield return 0; }
+            foreach (var input in graph.Inputs) { Argument(input.DefaultValue); yield return 0; }
+            foreach (var binding in graph.FactAccess) { Add(binding.Fact); yield return 0; }
             foreach (var beat in graph.Beats)
             {
                 Add(beat.Character);
@@ -102,8 +196,8 @@ public sealed partial class StoryExecution
                     Add(action?.Fact);
                     Call(action?.Call);
                 }
+                yield return 0;
             }
         }
-        return assets.ToArray();
     }
 }

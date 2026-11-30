@@ -4,14 +4,39 @@ namespace StoryGraphKit;
 // Copy authored structure while preserving canonical external fact/character assets.
 public static class GraphCopy
 {
-    public static StoryGraph Of(StoryGraph graph){
-        var copy=new StoryGraph{ResourceName=graph.ResourceName,ResourceLocalToScene=graph.ResourceLocalToScene,Title=graph.Title,Description=graph.Description,Catalog=graph.Catalog};
-        foreach(var input in graph.Inputs)copy.Inputs.Add(input);
-        foreach(var actor in graph.Cast)copy.Cast.Add(actor);
-        foreach(var binding in graph.FactAccess)copy.FactAccess.Add(binding==null?null!:new(){ResourceName=binding.ResourceName,ResourceLocalToScene=binding.ResourceLocalToScene,Fact=binding.Fact,Access=binding.Access});
-        foreach(var beat in graph.Beats)copy.Beats.Add(beat==null?null!:Beat(beat));
-        foreach(var link in graph.Links)copy.Links.Add(link==null?null!:new(){ResourceName=link.ResourceName,ResourceLocalToScene=link.ResourceLocalToScene,From=link.From,Port=link.Port,ResponseId=link.ResponseId,To=link.To});return copy;
+    public static StoryGraph Of(StoryGraph graph)
+    {
+        var copy = Header(graph);
+        foreach (var _ in CopyMembers(graph, copy)) { }
+        return copy;
     }
+
+    static StoryGraph Header(StoryGraph graph) => new()
+    {
+        ResourceName = graph.ResourceName, ResourceLocalToScene = graph.ResourceLocalToScene,
+        Title = graph.Title, Description = graph.Description, Catalog = graph.Catalog,
+    };
+
+    static IEnumerable<int> CopyMembers(StoryGraph graph, StoryGraph copy)
+    {
+        foreach (var input in graph.Inputs) { copy.Inputs.Add(input); yield return 0; }
+        foreach (var actor in graph.Cast) { copy.Cast.Add(actor); yield return 0; }
+        foreach (var binding in graph.FactAccess)
+        {
+            copy.FactAccess.Add(binding == null ? null! : new() { ResourceName = binding.ResourceName,
+                ResourceLocalToScene = binding.ResourceLocalToScene, Fact = binding.Fact, Access = binding.Access });
+            yield return 0;
+        }
+        foreach (var beat in graph.Beats) { copy.Beats.Add(beat == null ? null! : Beat(beat)); yield return 0; }
+        foreach (var link in graph.Links)
+        {
+            copy.Links.Add(link == null ? null! : new() { ResourceName = link.ResourceName,
+                ResourceLocalToScene = link.ResourceLocalToScene, From = link.From, Port = link.Port,
+                ResponseId = link.ResponseId, To = link.To });
+            yield return 0;
+        }
+    }
+
     internal static StoryBeat Beat(StoryBeat beat)
     {
         var copy=new StoryBeat{ResourceName=beat.ResourceName,ResourceLocalToScene=beat.ResourceLocalToScene,Id=beat.Id,Heading=beat.Heading,Kind=beat.Kind,Character=beat.Character,Text=beat.Text,Condition=beat.Condition,Expected=beat.Expected,Predicate=Predicate(beat.Predicate),Outcome=beat.Outcome,CalledGraph=beat.CalledGraph,EditorPosition=beat.EditorPosition};
@@ -34,27 +59,43 @@ public static class GraphCopy
 
     static StoryGraph ForExecution(StoryGraph graph, InputCopies? inputs)
     {
-        var graphs = new Dictionary<StoryGraph, StoryGraph>();
-        foreach (var source in StoryGraphCalls.Graphs(graph))
-            graphs.Add(source, Of(source));
+        var copies = new Dictionary<StoryGraph, StoryGraph>();
+        foreach (var _ in CopyClosure(StoryGraphCalls.Graphs(graph), copies, inputs)) { }
+        return copies[graph];
+    }
 
-        foreach (var copy in graphs.Values)
+    internal static IEnumerable<int> PrepareClosure(IEnumerable<StoryGraph> graphs,
+        Dictionary<StoryGraph, StoryGraph> copies) => CopyClosure(graphs, copies, new InputCopies());
+
+    static IEnumerable<int> CopyClosure(IEnumerable<StoryGraph> graphs,
+        Dictionary<StoryGraph, StoryGraph> copies, InputCopies? inputs)
+    {
+        foreach (var source in graphs)
+        {
+            var copy = Header(source);
+            copies.Add(source, copy);
+            foreach (var step in CopyMembers(source, copy)) yield return step;
+        }
+
+        foreach (var copy in copies.Values)
         {
             if (inputs != null)
             {
-                // The catalog container and its array are private. Definition
-                // identities remain canonical for the host fact store.
                 copy.Catalog = inputs.Catalog(copy.Catalog);
-                for (int i = 0; i < copy.Inputs.Count; i++) copy.Inputs[i] = inputs.Copy(copy.Inputs[i]);
+                for (int i = 0; i < copy.Inputs.Count; i++)
+                {
+                    copy.Inputs[i] = inputs.Copy(copy.Inputs[i]);
+                    yield return 0;
+                }
             }
             foreach (var beat in copy.Beats)
             {
                 if (beat?.Kind == StoryBeat.BeatKind.CallGraph && beat.CalledGraph != null)
-                    beat.CalledGraph = graphs[beat.CalledGraph];
+                    beat.CalledGraph = copies[beat.CalledGraph];
                 if (beat != null && inputs != null) inputs.Remap(beat);
+                yield return 0;
             }
         }
-        return graphs[graph];
     }
 
     internal static StoryBeat InspectBeat(StoryBeat beat)

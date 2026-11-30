@@ -15,19 +15,43 @@ public sealed partial class StoryExecution
 {
     public enum ExecutionState {Dialogue,Choice,ExternalWait,Finished,Faulted,Stopped,Condition}
     sealed class Frame {
-        public readonly StoryGraph Graph;public readonly StoryBeat Entry;
-        public readonly Dictionary<(string,string),int> Returns=new();
-        public readonly Dictionary<string,FactBinding.Permission> Access;
-        public readonly Dictionary<string,StoryBeat> Beats;
-        public readonly Dictionary<(string,int),string> Links;
-        public Frame(StoryGraph graph){
-            Graph=graph;Entry=graph.Beats.Single(b=>b.Kind==StoryBeat.BeatKind.Entry);
-            foreach(var call in graph.Beats.Where(b=>b.Kind==StoryBeat.BeatKind.CallGraph)){
-                var outcomes=call.ReturnOutcomes;for(int i=0;i<outcomes.Length;i++)Returns.Add((call.Id,outcomes[i]),i);
+        public readonly StoryGraph Graph;
+        public StoryBeat Entry { get; private set; } = null!;
+        public readonly Dictionary<(string,string),int> Returns = new();
+        public readonly Dictionary<string,FactBinding.Permission> Access = new();
+        public readonly Dictionary<string,StoryBeat> Beats = new();
+        public readonly Dictionary<(string,int),string> Links = new();
+
+        internal Frame(StoryGraph graph) => Graph = graph;
+
+        internal IEnumerable<int> Index()
+        {
+            foreach (var beat in Graph.Beats)
+            {
+                Beats.Add(beat.Id, beat);
+                if (beat.Kind == StoryBeat.BeatKind.Entry)
+                {
+                    if (Entry != null) throw new InvalidOperationException("Graph needs exactly one Entry beat.");
+                    Entry = beat;
+                }
+                if (beat.Kind == StoryBeat.BeatKind.CallGraph)
+                {
+                    var outcomes = beat.ReturnOutcomes;
+                    for (int i = 0; i < outcomes.Length; i++) Returns.Add((beat.Id, outcomes[i]), i);
+                }
+                yield return 0;
             }
-            Access=graph.FactAccess.ToDictionary(b=>b.Fact.Id,b=>b.Access);
-            Beats=graph.Beats.ToDictionary(b=>b.Id);
-            Links=graph.Links.ToDictionary(l=>(l.From,StoryGraph.OutputPort(l,Beats[l.From])),l=>l.To);
+            if (Entry == null) throw new InvalidOperationException("Graph needs exactly one Entry beat.");
+            foreach (var binding in Graph.FactAccess)
+            {
+                Access.Add(binding.Fact.Id, binding.Access);
+                yield return 0;
+            }
+            foreach (var link in Graph.Links)
+            {
+                Links.Add((link.From, StoryGraph.OutputPort(link, Beats[link.From])), link.To);
+                yield return 0;
+            }
         }
     }
     readonly IStoryEffects _effects;

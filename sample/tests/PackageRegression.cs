@@ -64,6 +64,7 @@ public partial class PackageRegression : Node
         DurableRegression.Run(Check);
         CheckpointOwnershipRegression.Run(Check);
         SnapshotRegression.Run(Check);
+        await StoryStress.VerifyPreparation(this, Check);
         ExportedRevisionRegression.VerifyLiveChanges(Check);
         NotificationRegression.Run(Check);
         ReferenceHostRegression.Run(Check);

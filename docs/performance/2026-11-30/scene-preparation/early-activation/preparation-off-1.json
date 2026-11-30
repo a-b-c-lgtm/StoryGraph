@@ -1,0 +1,28 @@
+{
+  "mode": "preparation-off",
+  "size": 3,
+  "count": 1,
+  "exported": true,
+  "rendered": true,
+  "result": [
+    {
+      "scene_mount_ms": 15.2937,
+      "scene_entry_frame_ms": 34.557,
+      "walking_worst_frame_ms": 3.7506,
+      "activation_worst_frame_ms": 69.4078,
+      "activation_to_line_ms": 57.9072,
+      "activation_to_draw_ms": 68.3909,
+      "queue_operations": 0,
+      "queue_ms": 0,
+      "preparation_total_ms": 0,
+      "preparation_peak_ms": 0,
+      "preparation_over_budget_frames": 0,
+      "execution_preparation_ms": 12.1055,
+      "prepared_at_activation": 0,
+      "reused_snapshot": 0,
+      "wait_for_preparation": 0,
+      "preparation_failed": 0,
+      "ready_graphs": 0
+    }
+  ]
+}

@@ -40,6 +40,11 @@ internal static class StoryNativeValues
 
     public static void VisitOrderedDictionary(Variant value, Action<Variant, Variant> visit)
     {
+        foreach (var (key, item) in OrderedPairs(value)) visit(key, item);
+    }
+
+    internal static IEnumerable<(Variant Key, Variant Value)> OrderedPairs(Variant value)
+    {
         using var dictionary = value.AsGodotDictionary();
         using var keys = (Godot.Collections.Array)dictionary.Keys;
         var ordered = new List<(string Text, int Index)>(keys.Count);
@@ -56,7 +61,7 @@ internal static class StoryNativeValues
         {
             using var key = keys[index];
             using var item = dictionary[key];
-            visit(key, item);
+            yield return (key, item);
         }
     }
 }

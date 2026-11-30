@@ -17,9 +17,10 @@ from verify import PROJECT
 
 STARTUP_MODES = ('dialogue', 'cutscene', 'dialogue-unprofiled', 'cutscene-unprofiled')
 REGISTRY_MODES = ('dialogue', 'dialogue-prewarmed', 'cutscene', 'cutscene-prewarmed')
+PREPARATION_MODES = ('preparation-off', 'preparation-on')
 
 
-def generate_rooms(project, count):
+def generate_rooms(project, count, sizes=None):
     directory = project / 'tests/stress_rooms'
     directory.mkdir()
     for room in range(count):
@@ -29,17 +30,20 @@ def generate_rooms(project, count):
             header.append(f'[ext_resource type="Script" path="res://addons/story_graph/core/{script}.cs" id="{script}"]')
         header.extend(['[ext_resource type="Resource" path="res://content/Harbor/Facts.tres" id="Catalog"]',
                        '[ext_resource type="Resource" path="res://content/SignalHouse/Keeper.tres" id="Keeper"]'])
-        for i in range(64):
-            kind = {0: 0, 1: 1, 63: 5}.get(i, 6)
+        beats_per_room = sizes[room] if sizes else 64
+        for i in range(beats_per_room):
+            kind = {0: 0, 1: 1, beats_per_room - 1: 5}.get(i, 6)
+            if beats_per_room > 256 and i == beats_per_room // 2:
+                kind = 1
             header.extend([f'[sub_resource type="Resource" id="b{i}"]', 'script = ExtResource("StoryBeat")',
                            f'Id = "b{i}"', f'Kind = {kind}'])
-            if i == 1:
+            if kind == 1:
                 header.extend(['Character = ExtResource("Keeper")', f'Text = "Welcome to room {room}."'])
-        for i in range(63):
+        for i in range(beats_per_room - 1):
             header.extend([f'[sub_resource type="Resource" id="l{i}"]', 'script = ExtResource("StoryLink")',
                            f'From = "b{i}"', f'To = "b{i+1}"'])
-        beats = ', '.join(f'SubResource("b{i}")' for i in range(64))
-        links = ', '.join(f'SubResource("l{i}")' for i in range(63))
+        beats = ', '.join(f'SubResource("b{i}")' for i in range(beats_per_room))
+        links = ', '.join(f'SubResource("l{i}")' for i in range(beats_per_room - 1))
         header.extend(['[resource]', 'script = ExtResource("StoryGraph")', f'Title = "{name}"',
                        'Catalog = ExtResource("Catalog")', 'Cast = [ExtResource("Keeper")]',
                        f'Beats = Array[ExtResource("StoryBeat")]([{beats}])',
@@ -139,14 +143,19 @@ def main():
     parser.add_argument('--warm-starts', type=int, default=8)
     parser.add_argument('--wake-runners', type=int, nargs='+', default=[1, 8, 32, 128])
     parser.add_argument('--wake-waves', type=int, default=20)
-    parser.add_argument('--cold-start-registry', action='store_true',
+    workload = parser.add_mutually_exclusive_group()
+    workload.add_argument('--cold-start-registry', action='store_true',
                         help='Compare startup with and without command registry prewarming.')
+    workload.add_argument('--scene-preparation', action='store_true',
+                          help='Compare three-graph scenes with background preparation on and off.')
+    parser.add_argument('--preparation-frames', type=int, default=45,
+                        help='Process frames between scene entry and activating the large graph.')
     parser.add_argument('--headless-debug', action='store_true',
                         help='Run without export templates or a display. Omit rendered-first-frame timings.')
     args = parser.parse_args()
     if not args.headless_debug and platform.system() != 'Darwin':
         parser.error('The automated Release export uses macOS. Use --headless-debug on other hosts.')
-    if min(args.repeats, args.rooms, args.laps, args.warm_starts, args.wake_waves, *args.wake_runners) < 1:
+    if min(args.repeats, args.rooms, args.laps, args.warm_starts, args.wake_waves, args.preparation_frames, *args.wake_runners) < 1:
         parser.error('Every workload count must be positive.')
     if len(set(args.wake_runners)) != len(args.wake_runners):
         parser.error('Supply each wake runner count once.')
@@ -157,7 +166,9 @@ def main():
     output.mkdir(parents=True, exist_ok=False)
     startup_modes = REGISTRY_MODES if args.cold_start_registry else STARTUP_MODES
     cases = [(name, name, 0, args.warm_starts) for name in startup_modes]
-    if not args.cold_start_registry:
+    if args.scene_preparation:
+        cases = [(name, name, 3, args.preparation_frames) for name in PREPARATION_MODES]
+    elif not args.cold_start_registry:
         cases += [(name, name, args.rooms, args.rooms*args.laps) for name in ('direct','on-demand')]
         cases += [(f'{name}-{count}', name, count, args.wake_waves)
                   for count in args.wake_runners for name in ('timer','event')]
@@ -167,7 +178,9 @@ def main():
         project = root/'sample'
         shutil.copytree(PROJECT, project, ignore=shutil.ignore_patterns('.godot', 'bin', 'obj', '*.import'))
         install(project, force=False)
-        if not args.cold_start_registry:
+        if args.scene_preparation:
+            generate_rooms(project, 3, sizes=(64, 64, 384))
+        elif not args.cold_start_registry:
             generate_rooms(project, args.rooms)
         config = project/'project.godot'
         config.write_text(config.read_text().replace('run/main_scene="res://scenes/Samples.tscn"',
@@ -186,8 +199,10 @@ def main():
             sequence = cases if trial % 2 == 0 else list(reversed(cases))
             for label, mode, size, count in sequence:
                 name = f'{label}-{trial}'
-                native = mode in startup_modes and not args.headless_debug
+                native = (mode in startup_modes or mode in PREPARATION_MODES) and not args.headless_debug
                 display = ['--windowed', '--resolution', '1152x720'] if native else ['--headless']
+                if native and mode in PREPARATION_MODES:
+                    display += ['--always-on-top']
                 display += ['--max-fps', '60']
                 result = output/f'{name}.json'
                 run(game+display+['--', '--story-stress', mode, str(result), str(size), str(count)],

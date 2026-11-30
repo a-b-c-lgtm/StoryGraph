@@ -31,6 +31,9 @@ Each row summarizes one phase across the current capture. In `interpreter: 0.42 
 | **durable validation** | Checks on the authored graph and its durable bindings before execution is prepared. |
 | **baked revision lookup** | Attempts to retrieve the revision of a packaged graph. A cold lookup can include opening and decoding the export metadata. |
 | **live revision calculation** | Computing the revision from graph content when a packaged revision is unavailable or disabled. |
+| **preparation queue** | Registering or reprioritizing an already loaded graph reference. |
+| **preparation slice** | Work the scene preparation queue performs in one process frame. |
+| **snapshot reuse** | A durable execution found an existing snapshot with matching revisions and resource identities. The count records reuse events. |
 | **execution preparation** | Building the execution snapshot and pinning content revisions. |
 | **interpreter** | Time spent advancing the graph to its next suspension or outcome. Synchronous host queries called by the interpreter contribute to this time. |
 | **checkpoint encoding** | Capturing interpreter state and preparing the detached checkpoint for the store. |

@@ -98,19 +98,37 @@ public sealed class StoryResourceCheckpointBindings : IStoryCheckpointBindings
 
     static string ComputeRevision(StoryGraph graph, bool internPaths = false)
     {
+        string revision = "";
+        foreach (var _ in HashRevision(graph, internPaths, value => revision = value)) { }
+        return revision;
+    }
+
+    internal IEnumerable<int> PrepareRevision(StoryGraph graph, Action<string> completed)
+    {
+        if (_useExportedRevisions && StoryExportedRevisions.Find(graph) is {} baked)
+        {
+            completed(baked);
+            yield return 0;
+            yield break;
+        }
+        foreach (var step in HashRevision(graph, false, completed)) yield return step;
+    }
+
+    static IEnumerable<int> HashRevision(StoryGraph graph, bool internPaths, Action<string> completed)
+    {
         var seen = new Dictionary<object, int>();
         using var bytes = new MemoryStream();
         using var writer = new BinaryWriter(bytes, Encoding.UTF8, leaveOpen: true);
         writer.Write("StoryGraph revision " + RevisionAlgorithm);
 
-        void ResourceValue(Resource resource)
+        IEnumerable<int> ResourceValue(Resource resource)
         {
             object key = internPaths && resource.ResourcePath is { Length: > 0 } path ? path : resource;
             if (seen.TryGetValue(key, out int index))
             {
                 writer.Write((byte)1);
                 writer.Write(index);
-                return;
+                yield break;
             }
             seen.Add(key, seen.Count);
             writer.Write((byte)2);
@@ -121,18 +139,22 @@ public sealed class StoryResourceCheckpointBindings : IStoryCheckpointBindings
                 writer.Write(true);
                 writer.Write(name);
                 using var value = resource.Get(name);
-                Value(value);
+                foreach (var step in Value(value)) yield return step;
+                yield return 0;
             }
             writer.Write(false);
         }
 
-        void Value(Variant value)
+        IEnumerable<int> Value(Variant value)
         {
             writer.Write((int)value.VariantType);
             switch (value.VariantType)
             {
                 case Variant.Type.Object:
-                    if (value.AsGodotObject() is Resource resource) ResourceValue(resource);
+                    if (value.AsGodotObject() is Resource resource)
+                    {
+                        foreach (var step in ResourceValue(resource)) yield return step;
+                    }
                     else if (value.AsGodotObject() != null) throw new InvalidOperationException("Live object in durable content.");
                     else writer.Write((byte)0);
                     break;
@@ -140,17 +162,19 @@ public sealed class StoryResourceCheckpointBindings : IStoryCheckpointBindings
                     foreach (var item in StoryNativeValues.Items(value))
                     {
                         writer.Write(true);
-                        Value(item);
+                        foreach (var step in Value(item)) yield return step;
+                        yield return 0;
                     }
                     writer.Write(false);
                     break;
                 case Variant.Type.Dictionary:
-                    StoryNativeValues.VisitOrderedDictionary(value, (key, item) =>
+                    foreach (var (key, item) in StoryNativeValues.OrderedPairs(value))
                     {
                         writer.Write(true);
-                        Value(key);
-                        Value(item);
-                    });
+                        foreach (var step in Value(key)) yield return step;
+                        foreach (var step in Value(item)) yield return step;
+                        yield return 0;
+                    }
                     writer.Write(false);
                     break;
                 case Variant.Type.Nil:
@@ -172,8 +196,6 @@ public sealed class StoryResourceCheckpointBindings : IStoryCheckpointBindings
                 case Variant.Type.Signal:
                     throw new InvalidOperationException("Live handle in durable content: " + value.VariantType);
                 default:
-                    // Native value encoding keeps full precision for vectors, colors, transforms,
-                    // packed arrays and other Godot data types without serializing objects.
                     byte[] native = GD.VarToBytes(value);
                     writer.Write(native.Length);
                     writer.Write(native);
@@ -181,9 +203,9 @@ public sealed class StoryResourceCheckpointBindings : IStoryCheckpointBindings
             }
         }
 
-        ResourceValue(graph);
+        foreach (var step in ResourceValue(graph)) yield return step;
         writer.Flush();
-        return Convert.ToHexString(SHA256.HashData(bytes.GetBuffer().AsSpan(0, checked((int)bytes.Length))));
+        completed(Convert.ToHexString(SHA256.HashData(bytes.GetBuffer().AsSpan(0, checked((int)bytes.Length)))));
     }
 
     // The version and type prefix identify the entire payload. Text and resource identities

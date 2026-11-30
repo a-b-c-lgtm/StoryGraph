@@ -18,7 +18,24 @@ public partial class StoryTrigger : Node
     public bool Once {get=>Repeat==RepeatPolicy.OnceInPersistentState;set=>Repeat=value?RepeatPolicy.OnceInPersistentState:RepeatPolicy.EveryActivation;}
     public Func<CancellationToken,Task<bool>>? ReadyGate {get;set;}
     CancellationTokenSource? _lifetime;bool _running,_completed;
-    public override void _Ready(){if(Engine.IsEditorHint())return;_lifetime=new();if(Definition?.Graph is {} graph)Diagnostics.StoryProfiler.Current?.ObserveGraph(graph);if(OnSceneReady)Callable.From(StartWhenReady).CallDeferred();}
+    public override void _Ready()
+    {
+        if (Engine.IsEditorHint()) return;
+        _lifetime = new();
+        if (Definition?.Graph is {} graph)
+        {
+            Diagnostics.StoryProfiler.Current?.ObserveGraph(graph);
+            StoryPreparationQueue.For(this)?.Register(graph);
+        }
+        if (OnSceneReady) Callable.From(StartWhenReady).CallDeferred();
+    }
+
+    /// <summary>Call when a player approaches this interaction to raise its graph in the scene queue.</summary>
+    public void PrioritizePreparation()
+    {
+        if (Definition?.Graph is {} graph) StoryPreparationQueue.For(this)?.Prioritize(graph);
+    }
+
     async void StartWhenReady(){try{await Run();}catch(OperationCanceledException){}catch(Exception e){GD.PushError(e.Message);}}
     public async Task<bool> Run(){
         var definition=Definition??throw new InvalidOperationException("Assign a story definition.");
@@ -31,6 +48,17 @@ public partial class StoryTrigger : Node
             if(ReadyGate!=null&&!await ReadyGate(cancellation))return false;
             cancellation.ThrowIfCancellationRequested();
             if(!session.IsBound||session.InputBlocked||!session.Matches(Condition)||Once&&session.HasCompleted(definition.Id))return false;
+            if (definition.Graph is {} graph && StoryPreparationQueue.For(this) is {} queue)
+            {
+                var preparation = queue.PrepareForActivation(graph, cancellation);
+                if (!preparation.IsCompletedSuccessfully)
+                {
+                    await preparation;
+                    cancellation.ThrowIfCancellationRequested();
+                    if (!session.IsBound || session.InputBlocked || !session.Matches(Condition) || Once && session.HasCompleted(definition.Id))
+                        return false;
+                }
+            }
             bool ok=await session.Run(definition,Once?definition.Id:"");if(ok)_completed=true;return ok;
         }finally{_running=false;}
     }
