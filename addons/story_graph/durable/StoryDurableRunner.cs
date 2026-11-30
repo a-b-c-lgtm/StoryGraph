@@ -9,7 +9,7 @@ public sealed class StoryDurableRunner : IStoryEffects
 {
     readonly StoryGraph _graph;readonly IStoryCheckpointBindings _bindings;readonly IStoryDurableStore _store;readonly IStoryDurableHost _host;
     readonly Dictionary<string,long> _reads=new();readonly Dictionary<string,bool> _writes=new();
-    StoryDurableCheckpoint _checkpoint;StoryDurableCheckpoint? _last;bool _entered,_frozen,_notifying;
+    StoryDurableCheckpoint _checkpoint;StoryDurableCheckpoint? _last;bool _entered,_frozen,_notifying,_startingInStages;
     StoryDurableChangeKind? _pendingChange;
     /// <summary>Coalesced on the execution owner after the current driver call unwinds. Queue commands from handlers.</summary>
     public event Action<StoryDurableChange>? DurableChanged;
@@ -106,8 +106,9 @@ public sealed class StoryDurableRunner : IStoryEffects
     bool Read(FactDefinition fact){if(_writes.TryGetValue(fact.Id,out var value))return value;var read=_store.Read(_checkpoint.Scope,fact);if(_reads.TryGetValue(fact.Id,out var version)&&version!=read.Version)throw new InvalidOperationException("Fact changed during execution segment: "+fact.Id);_reads[fact.Id]=read.Version;return read.Value;}
     void IStoryEffects.Call(StoryAction action){} // Dispatch occurs only after the interpreter suspends and intent is saved.
     internal void CheckNotificationAccess(){if(_notifying)throw new InvalidOperationException("Queue commands on the execution owner after notification delivery.");}
-    void Guard(Action work){
+    void Guard(Action work, bool startupStep = false){
         CheckNotificationAccess();
+        if (_startingInStages && !startupStep) throw new InvalidOperationException("Durable startup has not finished.");
         if(_entered)throw new InvalidOperationException("Queue completions on the execution owner; reentrant delivery is unsupported.");
         if(_frozen)throw new InvalidOperationException("Execution is frozen; restore its last durable checkpoint. "+Error);
         ObserveProfile();
@@ -155,6 +156,26 @@ public sealed class StoryDurableRunner : IStoryEffects
         _writes.Clear();
     }
     public void Start()=>Guard(()=>{Execution.Start();Drive();});
+
+    internal void BeginStagedStart() => Guard(() =>
+    {
+        Execution.Start();
+        _startingInStages = true;
+    });
+
+    internal void PrepareStagedPresentation() => Guard(() =>
+    {
+        if (Execution.State is StoryExecution.ExecutionState.Dialogue or StoryExecution.ExecutionState.Choice)
+            PreparePresentation();
+    }, startupStep: true);
+
+    internal void FinishStagedStart() => Guard(() =>
+    {
+        if (_checkpoint.Presentation != null) Save();
+        else Drive();
+        _startingInStages = false;
+    }, startupStep: true);
+
     public void Restore(StoryDurableCheckpoint checkpoint)=>Guard(()=>{
         if(checkpoint.Version!=1||checkpoint.Execution!=_checkpoint.Execution||checkpoint.Scope!=_checkpoint.Scope||checkpoint.Revision<1)throw new InvalidOperationException("Checkpoint identity/version mismatch.");
         if(checkpoint.Operation is {} pending && !double.IsFinite(pending.Deadline))throw new InvalidOperationException("Pending operation deadline is nonfinite.");
@@ -199,15 +220,10 @@ public sealed class StoryDurableRunner : IStoryEffects
                     ProfileWaitCompleted();
                     _host.ReleaseOperation(pending.Copy(),false);_checkpoint.LastResult=pending.Result;_checkpoint.Operation=null;Execution.Advance();continue;
                 case StoryExecution.ExecutionState.Dialogue:case StoryExecution.ExecutionState.Choice:
-                    if(_checkpoint.Presentation==null){var beat=Execution.ActiveBeat;var request=new StoryPresentationRequest{Id=NextId(),Execution=_checkpoint.Execution,Scope=_checkpoint.Scope,Speaker=beat.Character?.Id??"",Text=Execution.State==StoryExecution.ExecutionState.Dialogue?Execution.RenderText():"",Context=_checkpoint.Context?.Copy()!};
-                        var choiceBeat=Execution.State==StoryExecution.ExecutionState.Choice?beat:AttachChoices?Execution.FindFollowingChoice():null;
-                        if(choiceBeat!=null)request.Choices=choiceBeat.Choices.Select(c=>new StoryDurableChoice(c.Id,c.Text,c.Condition==null||Execution.Read(c.Condition)==c.Expected)).ToList();
-                        _host.ConfigurePresentation(request);
-                        // The host can retain the request and any lists it assigned.
-                        _checkpoint.Presentation=request.Copy();Save();
-                    }
-                    if(!_checkpoint.Presentation.Completed)return;
-                    var presentation=_checkpoint.Presentation;int choice=-1;
+                    if (_checkpoint.Presentation == null) { PreparePresentation(); Save(); }
+                    var presentation = _checkpoint.Presentation!;
+                    if (!presentation.Completed) return;
+                    int choice = -1;
                     if(presentation.Choices.Count>0){if(Execution.State==StoryExecution.ExecutionState.Dialogue)Execution.Advance();choice=Execution.ActiveBeat.Choices.ToList().FindIndex(c=>c.Id==presentation.Choice);if(choice<0||!Execution.ChoiceAllowed(choice))throw new InvalidOperationException("Saved choice is no longer eligible: "+presentation.Id);}
                     _host.ReleasePresentation(presentation.Id);_checkpoint.Presentation=null;Execution.Advance(choice);continue;
                 case StoryExecution.ExecutionState.Finished:Save();return;
@@ -216,6 +232,25 @@ public sealed class StoryDurableRunner : IStoryEffects
         }
         throw new InvalidOperationException("Durable continuation exceeded 256 immediate operations; add a suspension.");
     }
+    void PreparePresentation()
+    {
+        var beat = Execution.ActiveBeat;
+        var request = new StoryPresentationRequest
+        {
+            Id = NextId(), Execution = _checkpoint.Execution, Scope = _checkpoint.Scope,
+            Speaker = beat.Character?.Id ?? "", Context = _checkpoint.Context?.Copy()!,
+            Text = Execution.State == StoryExecution.ExecutionState.Dialogue ? Execution.RenderText() : "",
+        };
+        var choiceBeat = Execution.State == StoryExecution.ExecutionState.Choice ? beat
+            : AttachChoices ? Execution.FindFollowingChoice() : null;
+        if (choiceBeat != null)
+            request.Choices = choiceBeat.Choices.Select(choice => new StoryDurableChoice(choice.Id, choice.Text,
+                choice.Condition == null || Execution.Read(choice.Condition) == choice.Expected)).ToList();
+        _host.ConfigurePresentation(request);
+        // The host can retain the request and any lists it assigned.
+        _checkpoint.Presentation = request.Copy();
+    }
+
     public bool Complete(string operationId,string result=""){
         CheckNotificationAccess();
         if(_frozen||_checkpoint.Abandoned||_checkpoint.Operation is not {} op||op.Id!=operationId||op.Status!=StoryOperationStatus.Suspended)return false;
@@ -223,7 +258,7 @@ public sealed class StoryDurableRunner : IStoryEffects
     }
     public bool Respond(string requestId,StoryParticipantResponse response){
         CheckNotificationAccess();
-        if(_frozen||_checkpoint.Abandoned||_checkpoint.Presentation is not {} request||request.Id!=requestId||request.Completed)return false;
+        if(_frozen||_startingInStages||_checkpoint.Abandoned||_checkpoint.Presentation is not {} request||request.Id!=requestId||request.Completed)return false;
         bool accepted=false;Guard(()=>{
             if(request.Choices.Count>0){var beat=Execution.State==StoryExecution.ExecutionState.Choice?Execution.ActiveBeat:Execution.FindFollowingChoice();if(beat==null)return;var choice=beat.Choices.FirstOrDefault(c=>c.Id==response.Choice);if(choice==null||!request.Choices.Any(c=>c.Id==response.Choice&&c.Available)||choice.Condition!=null&&Execution.Read(choice.Condition)!=choice.Expected)return;}
             var decision=_host.Respond(request.Copy(),response);if(!decision.Accepted)return;

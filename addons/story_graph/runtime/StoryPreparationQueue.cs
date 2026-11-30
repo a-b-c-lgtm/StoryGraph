@@ -13,6 +13,8 @@ namespace StoryGraphKit;
 public partial class StoryPreparationQueue : Node
 {
     [Export] public Node? Scope { get; set; }
+    /// <summary>Spread live activation phases across frames after preparation.</summary>
+    [Export] public bool StageActivation { get; set; } = true;
     [Export(PropertyHint.Range, "0,8,0.1,or_greater")] public double FrameBudgetMs { get; set; } = 1;
     [Export(PropertyHint.Range, "1,64,1,or_greater")] public int MaxReadyGraphs { get; set; } = 4;
     /// <summary>Optional host estimate of available time this frame, capped by FrameBudgetMs.</summary>

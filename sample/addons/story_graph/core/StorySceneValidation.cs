@@ -8,9 +8,24 @@ public static class StorySceneValidation
         foreach(var child in children)foreach(var node in Nodes(child))yield return node;
     }
     public static Node ScopeFor(Node session){Node root=session;while(root.Owner!=null)root=root.Owner;return root==session?session.GetParent()??session:root;}
-    public static List<string> Errors(StoryGraph graph,Node scope,Node? session,IEnumerable<GodotObject>? providers=null){
-        var errors=StoryHostIntegration.Current.ValidateScene(graph,scope,session,providers);
-        if(GraphValidator.Errors(graph).Count>0)return errors;
+    public static List<string> Errors(StoryGraph graph,Node scope,Node? session,IEnumerable<GodotObject>? providers=null)
+    {
+        var errors = StoryHostIntegration.Current.ValidateScene(graph, scope, session, providers);
+        if (GraphValidator.Errors(graph).Count == 0) ValidateProviders(graph, scope, session, providers, errors);
+        return errors;
+    }
+
+    internal static List<string> ErrorsAfterStructuralValidation(StoryGraph graph, Node scope,
+        Node? session, IEnumerable<GodotObject> providers)
+    {
+        var errors = StoryHostIntegration.Current.ValidateScene(graph, scope, session, providers);
+        ValidateProviders(graph, scope, session, providers, errors);
+        return errors;
+    }
+
+    static void ValidateProviders(StoryGraph graph, Node scope, Node? session,
+        IEnumerable<GodotObject>? providers, List<string> errors)
+    {
         var explicitProviders=new List<GodotObject>();
         if(session is StorySession host)foreach(var path in host.CommandProviders)if(host.GetNodeOrNull(path) is {} node)explicitProviders.Add(node);
         var supplied=providers??explicitProviders;
@@ -19,7 +34,6 @@ public static class StorySceneValidation
             var seen=new HashSet<GodotObject>();foreach(var provider in supplied)if(GodotObject.IsInstanceValid(provider)&&signature.Provider.IsInstanceOfType(provider)&&seen.Add(provider)&&provider is IStoryCommandAuthoring authoring)
                 foreach(var error in authoring.ValidateStoryCall(call,scope))errors.Add(call.CommandId+": "+error);
         }
-        return errors;
     }
     /// <summary>Editor-safe scene health report. Consumer nodes contribute through IStorySceneValidation.</summary>
     public static List<string> Health(Node root){

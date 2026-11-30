@@ -27,6 +27,11 @@ Each row summarizes one phase across the current capture. In `interpreter: 0.42 
 | --- | --- |
 | **early graph validation** | Authored graph checks at the start of the immediate `StorySession.Run` path. |
 | **early scene bindings** | The same entry point's check that configured bindings and session components resolve within the current scene scope. |
+| **activation slice** | Work in one staged startup phase on the Godot owner thread. Time between phases is excluded. |
+| **structural validation** | Graph shape, links, command signatures and other authored-content checks. This can be nested in early validation, preflight or execution preparation. |
+| **durable resource bindings** | Building identities for a scene invocation to encode and resolve durable resources. |
+| **first durable segment** | Initial durable drive or restore and resume. For a staged fresh dialogue this measures the commit step after interpreter start and request setup. |
+| **dialogue view** | Updating the bound dialogue controls. Rendering is measured separately by the startup benchmark. |
 | **preflight** | Startup checks in the scene runner. |
 | **durable validation** | Checks on the authored graph and its durable bindings before execution is prepared. |
 | **baked revision lookup** | Attempts to retrieve the revision of a packaged graph. A cold lookup can include opening and decoding the export metadata. |

@@ -48,8 +48,10 @@ public partial class StoryTrigger : Node
             if(ReadyGate!=null&&!await ReadyGate(cancellation))return false;
             cancellation.ThrowIfCancellationRequested();
             if(!session.IsBound||session.InputBlocked||!session.Matches(Condition)||Once&&session.HasCompleted(definition.Id))return false;
+            bool staged = false;
             if (definition.Graph is {} graph && StoryPreparationQueue.For(this) is {} queue)
             {
+                staged = queue.StageActivation && double.IsFinite(queue.FrameBudgetMs) && queue.FrameBudgetMs > 0;
                 var preparation = queue.PrepareForActivation(graph, cancellation);
                 if (!preparation.IsCompletedSuccessfully)
                 {
@@ -59,7 +61,8 @@ public partial class StoryTrigger : Node
                         return false;
                 }
             }
-            bool ok=await session.Run(definition,Once?definition.Id:"");if(ok)_completed=true;return ok;
+            string completion = Once ? definition.Id : "";
+            bool ok = staged ? await session.RunTriggerStaged(definition, completion) : await session.Run(definition, completion);if(ok)_completed=true;return ok;
         }finally{_running=false;}
     }
     public override void _ExitTree(){_lifetime?.Cancel();_lifetime?.Dispose();_lifetime=null;}

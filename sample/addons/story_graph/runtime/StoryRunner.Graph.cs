@@ -17,23 +17,107 @@ public partial class StoryRunner
         _durableRequest=!change.Info.IsTerminal&&!change.Info.PresentationCompleted&&change.Info.State is StoryExecution.ExecutionState.Dialogue or StoryExecution.ExecutionState.Choice?DurableExecution!.Presentation:null;
         GraphSession!.NotifyDurableChanged(change);
     }
-    async Task StartGraph(List<GodotObject> context,bool staged=false){
-        try{
-            if(DurableExecution!=null){DurableExecution.DurableChanged-=DurableStateChanged;DurableExecution.NotificationFailed-=GraphSession!.NotifyDurableNotificationFailed;}
-            _durableRequest=null;_lastTimer="";_lastDialogue=null;if(GraphSession==null)throw new InvalidOperationException("Assign a StorySession.");
-            var resources=new Dictionary<Resource,string>();
-            void Register(Resource resource){if(resources.ContainsKey(resource))return;resources.Add(resource,resource.ResourcePath.Length>0?resource.ResourcePath:Definition!.Id+"/binding/"+resources.Count);}
-            foreach(var graph in StoryGraphCalls.Graphs(Definition!.Graph!)){Register(graph);foreach(var beat in graph.Beats){foreach(var action in beat.Actions)if(action.Call!=null)foreach(var argument in action.Call.Arguments)if(argument.Reference!=null)Register(argument.Reference);foreach(var pair in beat.InputValues)if(pair.Value.Reference!=null)Register(pair.Value.Reference);}foreach(var input in graph.Inputs)if(input.DefaultValue?.Reference!=null)Register(input.DefaultValue.Reference);}
-            foreach(var pair in Definition.InputValues)if(pair.Value.Reference!=null)Register(pair.Value.Reference);
-            var bindings=new StoryResourceCheckpointBindings(r=>resources.TryGetValue(r,out var id)?id:throw new InvalidOperationException("Unbound durable resource."),id=>resources.FirstOrDefault(p=>p.Value==id).Key??throw new InvalidOperationException("Unresolved durable resource: "+id));var saved=_adapter.LoadCheckpoint(Definition!);
-            _durableHost=new(GraphSession,context.Where(GodotObject.IsInstanceValid).Distinct().ToArray(),bindings);
-            DurableExecution=new(Definition!.Graph!,bindings,new StoryAdapterDurableStore(_adapter,Definition,saved?.Revision??0),_durableHost,saved?.Execution??Guid.NewGuid().ToString("N"),saved?.Scope??Definition.Id,inputs:Definition.InputValues){AttachChoices=AttachChoices};
-            DurableExecution.DurableChanged+=DurableStateChanged;
-            DurableExecution.NotificationFailed+=GraphSession.NotifyDurableNotificationFailed;
-            if(staged){await PreparationFrame();if(!Active||_leaving)return;}
-            if(saved!=null){DurableExecution.Restore(saved);DurableExecution.Resume();}else DurableExecution.Start();
-            await DriveGraph();
-        }catch(Exception error){if(Active&&!_leaving)Abort(error.Message);}
+    async Task StartGraph(List<GodotObject> context, bool staged, Func<bool> current)
+    {
+        try
+        {
+            var definition = Definition!;
+            var graph = definition.Graph!;
+            StoryResourceCheckpointBindings bindings;
+            StoryDurableCheckpoint? saved;
+            using (staged ? Diagnostics.StoryProfiler.Measure("activation slice", graph) : default)
+            {
+                if (DurableExecution != null)
+                {
+                    DurableExecution.DurableChanged -= DurableStateChanged;
+                    DurableExecution.NotificationFailed -= GraphSession!.NotifyDurableNotificationFailed;
+                }
+                _durableRequest = null; _lastTimer = ""; _lastDialogue = null;
+                if (GraphSession == null) throw new InvalidOperationException("Assign a StorySession.");
+                bindings = BuildBindings(definition);
+                using (Diagnostics.StoryProfiler.Measure("checkpoint load", graph))
+                    saved = _adapter.LoadCheckpoint(definition);
+            }
+            if (staged) { await PreparationFrame(); if (!current() || !Active) return; }
+
+            using (staged ? Diagnostics.StoryProfiler.Measure("activation slice", graph) : default)
+            {
+                _durableHost = new(GraphSession, context.Where(GodotObject.IsInstanceValid).Distinct().ToArray(), bindings);
+                DurableExecution = new(graph, bindings, new StoryAdapterDurableStore(_adapter, definition, saved?.Revision ?? 0),
+                    _durableHost, saved?.Execution ?? Guid.NewGuid().ToString("N"), saved?.Scope ?? definition.Id,
+                    inputs: definition.InputValues) { AttachChoices = AttachChoices };
+                DurableExecution.DurableChanged += DurableStateChanged;
+                DurableExecution.NotificationFailed += GraphSession.NotifyDurableNotificationFailed;
+            }
+            if (staged) { await PreparationFrame(); if (!current() || !Active) return; }
+
+            if (staged && saved == null)
+            {
+                using (Diagnostics.StoryProfiler.Measure("activation slice", graph))
+                using (Diagnostics.StoryProfiler.Measure("staged interpreter start", graph))
+                    DurableExecution.BeginStagedStart();
+                await PreparationFrame();
+                if (!current() || !Active) return;
+
+                using (Diagnostics.StoryProfiler.Measure("activation slice", graph))
+                using (Diagnostics.StoryProfiler.Measure("staged presentation setup", graph))
+                    DurableExecution.PrepareStagedPresentation();
+                await PreparationFrame();
+                if (!current() || !Active) return;
+
+                using (Diagnostics.StoryProfiler.Measure("activation slice", graph))
+                using (Diagnostics.StoryProfiler.Measure("first durable segment", graph))
+                    DurableExecution.FinishStagedStart();
+            }
+            else
+            {
+                using (staged ? Diagnostics.StoryProfiler.Measure("activation slice", graph) : default)
+                using (Diagnostics.StoryProfiler.Measure("first durable segment", graph))
+                {
+                    if (saved != null) { DurableExecution.Restore(saved); DurableExecution.Resume(); }
+                    else DurableExecution.Start();
+                }
+            }
+            if (staged) { await PreparationFrame(); if (!current() || !Active) return; }
+
+            // DriveGraph may await an authored operation. Count only the owner-thread
+            // work before it returns control, rather than the operation's wall time.
+            Task drive;
+            using (staged ? Diagnostics.StoryProfiler.Measure("activation slice", graph) : default)
+                drive = DriveGraph();
+            await drive;
+        }
+        catch(Exception error){if(current()&&Active&&!_leaving)Abort(error.Message);}
+    }
+
+    static StoryResourceCheckpointBindings BuildBindings(CutsceneDefinition definition)
+    {
+        using var timing = Diagnostics.StoryProfiler.Measure("durable resource bindings", definition.Graph);
+        var resources = new Dictionary<Resource,string>();
+        void Register(Resource resource)
+        {
+            if (resources.ContainsKey(resource)) return;
+            resources.Add(resource, resource.ResourcePath.Length > 0 ? resource.ResourcePath : definition.Id + "/binding/" + resources.Count);
+        }
+        foreach (var graph in StoryGraphCalls.Graphs(definition.Graph!))
+        {
+            Register(graph);
+            foreach (var beat in graph.Beats)
+            {
+                foreach (var action in beat.Actions)
+                    if (action.Call != null)
+                        foreach (var argument in action.Call.Arguments)
+                            if (argument.Reference != null) Register(argument.Reference);
+                foreach (var input in beat.InputValues)
+                    if (input.Value.Reference != null) Register(input.Value.Reference);
+            }
+            foreach (var input in graph.Inputs)
+                if (input.DefaultValue?.Reference != null) Register(input.DefaultValue.Reference);
+        }
+        foreach (var input in definition.InputValues)
+            if (input.Value.Reference != null) Register(input.Value.Reference);
+        return new(r => resources.TryGetValue(r, out var id) ? id : throw new InvalidOperationException("Unbound durable resource."),
+            id => resources.FirstOrDefault(pair => pair.Value == id).Key ?? throw new InvalidOperationException("Unresolved durable resource: " + id));
     }
     async Task AdvanceGraph(int response){
         var request=_durableRequest;if(request==null)return;

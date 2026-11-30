@@ -46,6 +46,36 @@ public static class HostRegression
         session.ClearFailure();check(!session.Faulted&&!session.InputBlocked,"Failure recovery releases the reusable host");
         check(adapter.PostCommits==1,"Generic post-commit hooks run only after a successful transaction");
         var copy=GraphCopy.Of(definition.Graph!);check(copy.Beats[1].Actions[1].Call!.CommandId=="Fixture.Effect","Consumer command calls survive graph snapshots without core action extensions");
+        async Task Frame() => await root.ToSignal(root.GetTree(), SceneTree.SignalName.ProcessFrame);
+        var dialogue = Definition(StoryPerformance.Graph(3));
+        int checkpointsBefore = adapter.Begins;
+        var cancelledRun = session.RunStaged(dialogue);
+        for (int frame = 0; frame < 20 && session.Runner.DurableExecution?.Execution.State != StoryExecution.ExecutionState.Dialogue; frame++)
+            await Frame();
+        var pending = session.Runner.DurableExecution!;
+        check(pending.Execution.State == StoryExecution.ExecutionState.Dialogue && pending.LastDurable == null,
+            "Staged activation can reach the first dialogue on a frame before its checkpoint commit");
+        session.Runner.Cancel();
+        check(!await cancelledRun && adapter.Begins == checkpointsBefore,
+            "Cancelling before the first staged commit leaves no checkpoint behind");
+
+        ulong committedFrame = 0, lineFrame = 0;
+        void Committed(StoryDurableChange change)
+        {
+            if (change.Info.PresentationId.Length != 0) committedFrame = Engine.GetProcessFrames();
+        }
+        void Presented() => lineFrame = Engine.GetProcessFrames();
+        session.DurableChanged += Committed;
+        session.LineShown += Presented;
+        var stagedRun = session.RunStaged(dialogue);
+        for (int frame = 0; frame < 20 && lineFrame == 0; frame++) await Frame();
+        session.DurableChanged -= Committed;
+        session.LineShown -= Presented;
+        check(committedFrame != 0 && lineFrame > committedFrame &&
+            session.Runner.DurableExecution?.LastDurable?.Presentation != null,
+            "Staged activation commits the first request before presenting on a later frame");
+        await session.Runner.Advance();
+        check(await stagedRun, "A staged dialogue completes through the ordinary runner");
         session.QueueFree();await root.ToSignal(root.GetTree(),SceneTree.SignalName.ProcessFrame);
     }
 }

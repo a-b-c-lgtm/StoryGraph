@@ -24,8 +24,7 @@ public partial class StoryRunner : Node
     bool _starting;int _startGeneration;
     public bool Starting=>_starting;
     public Task<bool> Start(CutsceneDefinition definition,System.Collections.Generic.List<GodotObject> actions,object? caller=null)=>StartCore(definition,()=>actions,caller,false);
-    // Startup holds its host's input/pause while first-use CLR and graph work is
-    // prepared in separate frames. No dummy execution or gameplay effects.
+    // Staged startup keeps input reserved and yields between owner-thread phases.
     public Task<bool> StartStaged(CutsceneDefinition definition,Func<System.Collections.Generic.List<GodotObject>> actions,object? caller=null)=>StartCore(definition,actions,caller,true);
     internal async Task PreparationFrame()=>await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
     async Task<bool> StartCore(CutsceneDefinition definition,Func<System.Collections.Generic.List<GodotObject>> resolveActions,object? caller,bool staged)
@@ -33,33 +32,59 @@ public partial class StoryRunner : Node
         if(Active||Busy||_leaving||_starting)return false;
         int generation=++_startGeneration;_starting=true;_faulted=false;
         bool Current()=>!_leaving&&generation==_startGeneration;
-        try{
-            if(staged){await PreparationFrame();if(!Current())return false;await PreparationFrame();if(!Current())return false;}
-            var actions=resolveActions();
-            if(staged){await StoryGraphKit.StoryCommandRegistry.PrepareAsync();if(!Current())return false;await PreparationFrame();if(!Current())return false;}
-            if(definition.Graph==null||string.IsNullOrWhiteSpace(definition.Id)||definition.Outcomes.Length==0)throw new InvalidOperationException("Incomplete cutscene definition.");
+        var graph = definition.Graph;
+        try
+        {
+            if (staged) { await PreparationFrame(); if (!Current()) return false; }
+            if (graph == null || string.IsNullOrWhiteSpace(definition.Id) || definition.Outcomes.Length == 0)
+                throw new InvalidOperationException("Incomplete cutscene definition.");
+
+            System.Collections.Generic.List<GodotObject> actions;
             System.Collections.Generic.List<string> errors;
-            using(var profile=Diagnostics.StoryProfiler.Measure("preflight", definition.Graph))
-            using(var timing=_adapter.Measure("StoryPreflight")){
-                errors=StoryGraphKit.GraphValidator.Errors(definition.Graph);
-                errors.AddRange(StoryInputs.Errors(definition.Graph,definition.InputValues));
-                foreach(var beat in definition.Graph.Beats)if(beat?.Kind==StoryGraphKit.StoryBeat.BeatKind.Finish&&Array.IndexOf(definition.Outcomes,beat.Outcome)<0)errors.Add("Undeclared graph outcome: "+beat.Outcome);
+            using (staged ? Diagnostics.StoryProfiler.Measure("activation slice", graph) : default)
+            {
+                using (Diagnostics.StoryProfiler.Measure("provider collection", graph))
+                    actions = resolveActions();
+                using (Diagnostics.StoryProfiler.Measure("preflight", graph))
+                using (_adapter.Measure("StoryPreflight"))
+                {
+                    errors = GraphValidator.Errors(graph);
+                    errors.AddRange(StoryInputs.Errors(graph, definition.InputValues));
+                    foreach (var beat in graph.Beats)
+                        if (beat?.Kind == StoryBeat.BeatKind.Finish && Array.IndexOf(definition.Outcomes, beat.Outcome) < 0)
+                            errors.Add("Undeclared graph outcome: " + beat.Outcome);
+                }
             }
-            if(staged){await PreparationFrame();if(!Current())return false;}
-            using(var profile=Diagnostics.StoryProfiler.Measure("preflight", definition.Graph))
-            using(var timing=_adapter.Measure("StoryPreflight")){
-                if(GraphSession!=null)errors.AddRange(StoryGraphKit.StorySceneValidation.Errors(definition.Graph,StoryGraphKit.StorySceneValidation.ScopeFor(GraphSession),GraphSession,actions));
-                if(errors.Count>0)throw new InvalidOperationException(string.Join("\n",errors));
+            if (staged) { await PreparationFrame(); if (!Current()) return false; }
+            using (staged ? Diagnostics.StoryProfiler.Measure("activation slice", graph) : default)
+            {
+                using (Diagnostics.StoryProfiler.Measure("preflight", graph))
+                using (_adapter.Measure("StoryPreflight"))
+                using (Diagnostics.StoryProfiler.Measure("scene provider validation", graph))
+                {
+                    if (GraphSession != null)
+                    {
+                        var scope = StorySceneValidation.ScopeFor(GraphSession);
+                        errors.AddRange(errors.Count == 0 && staged
+                            ? StorySceneValidation.ErrorsAfterStructuralValidation(graph, scope, GraphSession, actions)
+                            : StorySceneValidation.Errors(graph, scope, GraphSession, actions));
+                    }
+                    if (errors.Count > 0) throw new InvalidOperationException(string.Join("\n", errors));
+                }
+                PreparingSave?.Invoke();
+                if (!Current()) return false;
+                Definition = definition; Caller = caller; _active = true; _starting = false;
+                var context = new System.Collections.Generic.List<GodotObject>(actions);
+                _adapter.AddExecutionProviders(context);
+                Started?.Invoke();
+                if (!Current()) return false;
+                actions = context;
             }
-            if(staged){await PreparationFrame();if(!Current())return false;}
-            PreparingSave?.Invoke();
-            if(staged){await PreparationFrame();if(!Current())return false;}
-            Definition=definition;Caller=caller;_active=true;_faulted=false;_starting=false;
-            var context=new System.Collections.Generic.List<GodotObject>(actions);
-            _adapter.AddExecutionProviders(context);Started?.Invoke();
-            await StartGraph(context,staged);
-            return true;
-        }catch(Exception error){if(Active&&!_leaving)Abort(error.Message);throw;}
+            if (staged) { await PreparationFrame(); if (!Current()) return false; }
+            await StartGraph(actions, staged, Current);
+            return Current();
+        }
+        catch(Exception error){if(Current()&&Active&&!_leaving)Abort(error.Message);throw;}
         finally{if(generation==_startGeneration)_starting=false;}
     }
     public async Task Advance()

@@ -17,7 +17,7 @@ from verify import PROJECT
 
 STARTUP_MODES = ('dialogue', 'cutscene', 'dialogue-unprofiled', 'cutscene-unprofiled')
 REGISTRY_MODES = ('dialogue', 'dialogue-prewarmed', 'cutscene', 'cutscene-prewarmed')
-PREPARATION_MODES = ('preparation-off', 'preparation-on')
+PREPARATION_MODES = ('preparation-off', 'preparation-on', 'preparation-view', 'preparation-staged')
 
 
 def generate_rooms(project, count, sizes=None):

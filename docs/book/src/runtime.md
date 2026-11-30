@@ -22,6 +22,10 @@ Set `FrameBudgetMs` for the whole queue. The default is 1 ms. To account for the
 
 Call `trigger.PrioritizePreparation()` when the player approaches an interaction. Its existing job moves ahead of automatic work. When the player activates an unfinished trigger, the trigger waits for preparation under the same budget. A custom host can call `queue.Register(graph)`, use `queue.Prioritize(graph)` on approach, and await `queue.PrepareForActivation(graph, cancellationToken)` before its normal run call. A failed preparation leaves the normal activation path available.
 
+A queued trigger stages live activation by default. It reserves the session, validates the invocation and its live providers, assembles the runner, and commits the first dialogue request before showing it on a later frame. Staged startup reduces owner-thread spikes at the cost of extra frames before the first line. Use `StageActivation = false` on the queue to retain immediate activation after preparation. Custom scene integrations can opt in through `StorySession.RunStaged` or `StartStaged`.
+
+The split protects the frame budget only between phases. A synchronous host save, a large validation pass, or a long sequence of immediate operations can still exceed a frame on its own. Treat those times as part of the game's frame budget.
+
 The queue builds immutable execution snapshots. Live binding checks, invocation inputs, checkpoint commits and effects run when the trigger activates. The queue retains up to `MaxReadyGraphs` snapshots and drops its work on scene exit. Activation checks the current revision and canonical resource identities before reusing a snapshot. Call `Invalidate(rootGraph)` when the host is about to edit a live graph or replace part of its dependency closure. Live hashing checks revisions again before publishing a snapshot, and mutable packaged content should use live revisions.
 
 Use `PendingCount`, `ReadyCount`, `PreparedActivations`, `WaitingActivations`, `PeakFrameMilliseconds` and `OverBudgetFrames` to inspect the queue. For several loaded scenes, place one queue at a common scope if they need to share a budget.

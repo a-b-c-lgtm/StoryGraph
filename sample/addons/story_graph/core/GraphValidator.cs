@@ -7,6 +7,7 @@ public static class GraphValidator
     public static List<string> Warnings(StoryGraph graph)=>StoryGraphCalls.Graphs(graph).SelectMany(g=>g.Cast).Where(c=>c!=null&&c.Portrait==null).Distinct().Select(c=>"Assign a default portrait for "+c.DisplayName+" ("+c.Id+").").ToList();
     public static List<string> Errors(StoryGraph graph)
     {
+        using var timing = Diagnostics.StoryProfiler.Measure("structural validation", graph);
         var errors=new List<string>();var active=new HashSet<StoryGraph>();var checkedGraphs=new HashSet<StoryGraph>();var deepest=new Dictionary<StoryGraph,int>();
         void Visit(StoryGraph current,int depth,string path){
             if(active.Contains(current)){errors.Add(path+": recursive graph calls are not supported.");return;}

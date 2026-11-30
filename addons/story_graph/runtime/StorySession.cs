@@ -161,6 +161,9 @@ public partial class StorySession : Node,IStoryDialogueController
     /// <summary>Await the whole story while spreading first-use preparation over frames. No gameplay work
     /// occurs during preparation; cancel/teardown resolves false through the same host lifecycle.</summary>
     public Task<bool> RunStaged(CutsceneDefinition definition,string completedId="",object? caller=null)=>RunCore(definition,completedId,true,caller,true);
+    internal Task<bool> RunTriggerStaged(CutsceneDefinition definition, string completedId) =>
+        RunCore(definition, completedId, true, null, false);
+
     Task<bool> RunCore(CutsceneDefinition definition,string completedId,bool staged,object? caller,bool attachChoices){
         if(Active||InputBlocked)throw new InvalidOperationException("A story is already running or this host is unavailable.");
         var graph=definition.Graph??throw new InvalidOperationException("Assign a graph.");
@@ -191,7 +194,13 @@ public partial class StorySession : Node,IStoryDialogueController
     void Started(){EnsureView();Faulted=false;EffectiveAdapter.Started();Began?.Invoke();}
     public void BeforeAction(){View?.Hide();ActionBeginning?.Invoke();}
     public async Task RunAction(Func<Task> action){if(_leaving||!Runner.Active)return;BeforeAction();try{await action();}catch(OperationCanceledException)when(_leaving||!Runner.Active){}}
-    void Line(StoryLine line){View?.Present(line);LineShown?.Invoke();Presented?.Invoke();}
+    void Line(StoryLine line)
+    {
+        using (Diagnostics.StoryProfiler.Measure("dialogue view"))
+            View?.Present(line);
+        LineShown?.Invoke();
+        Presented?.Invoke();
+    }
     void Release(){View?.Hide();EffectiveAdapter.Release();Released?.Invoke();}
     void Complete(CutsceneDefinition definition,string outcome){EffectiveAdapter.Completed();Release();_result?.TrySetResult(true);Completed?.Invoke();Finished?.Invoke(outcome);}
     void CancelCompleted(){EffectiveAdapter.Cancelled();Release();_result?.TrySetResult(false);if(!_leaving)Cancelled?.Invoke();}
