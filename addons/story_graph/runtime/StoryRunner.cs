@@ -24,10 +24,14 @@ public partial class StoryRunner : Node
     bool _starting;int _startGeneration;
     public bool Starting=>_starting;
     public Task<bool> Start(CutsceneDefinition definition,System.Collections.Generic.List<GodotObject> actions,object? caller=null)=>StartCore(definition,()=>actions,caller,false);
+    internal Task<bool> StartPrepared(CutsceneDefinition definition, Func<System.Collections.Generic.List<GodotObject>> actions,
+        object? caller, StoryInteractionPreparation? prepared) => StartCore(definition, actions, caller, false, prepared);
     // Staged startup keeps input reserved and yields between owner-thread phases.
     public Task<bool> StartStaged(CutsceneDefinition definition,Func<System.Collections.Generic.List<GodotObject>> actions,object? caller=null)=>StartCore(definition,actions,caller,true);
+    internal Task<bool> StartStaged(CutsceneDefinition definition, Func<System.Collections.Generic.List<GodotObject>> actions,
+        object? caller, StoryInteractionPreparation? prepared) => StartCore(definition, actions, caller, true, prepared);
     internal async Task PreparationFrame()=>await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
-    async Task<bool> StartCore(CutsceneDefinition definition,Func<System.Collections.Generic.List<GodotObject>> resolveActions,object? caller,bool staged)
+    async Task<bool> StartCore(CutsceneDefinition definition,Func<System.Collections.Generic.List<GodotObject>> resolveActions,object? caller,bool staged,StoryInteractionPreparation? prepared=null)
     {
         if(Active||Busy||_leaving||_starting)return false;
         int generation=++_startGeneration;_starting=true;_faulted=false;
@@ -44,15 +48,18 @@ public partial class StoryRunner : Node
             using (staged ? Diagnostics.StoryProfiler.Measure("activation slice", graph) : default)
             {
                 using (Diagnostics.StoryProfiler.Measure("provider collection", graph))
-                    actions = resolveActions();
+                    actions = GraphSession != null && prepared?.TakeProviders(GraphSession) is {} providers
+                        ? GraphSession.CollectProviders(providers)
+                        : resolveActions();
                 using (Diagnostics.StoryProfiler.Measure("preflight", graph))
                 using (_adapter.Measure("StoryPreflight"))
                 {
                     errors = GraphValidator.Errors(graph);
                     errors.AddRange(StoryInputs.Errors(graph, definition.InputValues));
-                    foreach (var beat in graph.Beats)
-                        if (beat?.Kind == StoryBeat.BeatKind.Finish && Array.IndexOf(definition.Outcomes, beat.Outcome) < 0)
-                            errors.Add("Undeclared graph outcome: " + beat.Outcome);
+                    if (prepared?.AddOutcomeErrors(definition, errors) != true)
+                        foreach (var beat in graph.Beats)
+                            if (beat?.Kind == StoryBeat.BeatKind.Finish && Array.IndexOf(definition.Outcomes, beat.Outcome) < 0)
+                                errors.Add("Undeclared graph outcome: " + beat.Outcome);
                 }
             }
             if (staged) { await PreparationFrame(); if (!Current()) return false; }

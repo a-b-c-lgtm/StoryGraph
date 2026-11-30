@@ -17,7 +17,8 @@ from verify import PROJECT
 
 STARTUP_MODES = ('dialogue', 'cutscene', 'dialogue-unprofiled', 'cutscene-unprofiled')
 REGISTRY_MODES = ('dialogue', 'dialogue-prewarmed', 'cutscene', 'cutscene-prewarmed')
-PREPARATION_MODES = ('preparation-off', 'preparation-on', 'preparation-view', 'preparation-staged')
+PREPARATION_MODES = ('preparation-off', 'preparation-on', 'preparation-view',
+                     'preparation-staged', 'preparation-targeted')
 
 
 def generate_rooms(project, count, sizes=None):
@@ -147,7 +148,7 @@ def main():
     workload.add_argument('--cold-start-registry', action='store_true',
                         help='Compare startup with and without command registry prewarming.')
     workload.add_argument('--scene-preparation', action='store_true',
-                          help='Compare three-graph scenes with background preparation on and off.')
+                          help='Compare background and targeted preparation in a three-graph scene.')
     parser.add_argument('--preparation-frames', type=int, default=45,
                         help='Process frames between scene entry and activating the large graph.')
     parser.add_argument('--headless-debug', action='store_true',

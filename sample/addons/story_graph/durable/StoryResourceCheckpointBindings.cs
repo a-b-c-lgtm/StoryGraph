@@ -54,6 +54,8 @@ public sealed class StoryResourceCheckpointBindings : IStoryCheckpointBindings
 
     public string GraphId(StoryGraph graph)=>_identity(graph);
 
+    internal string? BakedRevision(StoryGraph graph) => _useExportedRevisions ? StoryExportedRevisions.Find(graph) : null;
+
     public string Revision(StoryGraph graph)
     {
         if (_useExportedRevisions)

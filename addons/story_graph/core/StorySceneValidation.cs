@@ -26,12 +26,17 @@ public static class StorySceneValidation
     static void ValidateProviders(StoryGraph graph, Node scope, Node? session,
         IEnumerable<GodotObject>? providers, List<string> errors)
     {
-        var explicitProviders=new List<GodotObject>();
-        if(session is StorySession host)foreach(var path in host.CommandProviders)if(host.GetNodeOrNull(path) is {} node)explicitProviders.Add(node);
-        var supplied=providers??explicitProviders;
+        if (providers == null)
+        {
+            var explicitProviders = new List<GodotObject>();
+            if (session is StorySession host)
+                foreach (var path in host.CommandProviders)
+                    if (host.GetNodeOrNull(path) is {} node) explicitProviders.Add(node);
+            providers = explicitProviders;
+        }
         foreach(var member in StoryGraphCalls.Graphs(graph))foreach(var call in Calls(member)){
             if(!StoryCommandRegistry.Commands.TryGetValue(call.CommandId,out var signature))continue;
-            var seen=new HashSet<GodotObject>();foreach(var provider in supplied)if(GodotObject.IsInstanceValid(provider)&&signature.Provider.IsInstanceOfType(provider)&&seen.Add(provider)&&provider is IStoryCommandAuthoring authoring)
+            var seen=new HashSet<GodotObject>();foreach(var provider in providers)if(GodotObject.IsInstanceValid(provider)&&signature.Provider.IsInstanceOfType(provider)&&seen.Add(provider)&&provider is IStoryCommandAuthoring authoring)
                 foreach(var error in authoring.ValidateStoryCall(call,scope))errors.Add(call.CommandId+": "+error);
         }
     }

@@ -77,5 +77,91 @@ public static class HostRegression
         await session.Runner.Advance();
         check(await stagedRun, "A staged dialogue completes through the ordinary runner");
         session.QueueFree();await root.ToSignal(root.GetTree(),SceneTree.SignalName.ProcessFrame);
+        await VerifyApproachZone(root, check);
+    }
+
+    static async Task VerifyApproachZone(Node owner, Action<bool, string> check)
+    {
+        using var profile = StoryGraphKit.Diagnostics.StoryProfiler.Start("approach-zone-regression");
+        var scope = new Node2D();
+        owner.AddChild(scope);
+        var queue = new StoryPreparationQueue { RegisterSceneGraphs = false };
+        var adapter = new HostTestAdapter { Name = "Provider" };
+        var session = new StorySession { Adapter = adapter, CommandProviders = new() { "Provider" } };
+        session.AddChild(adapter);
+        scope.AddChild(queue);
+        scope.AddChild(session);
+
+        StoryTrigger AddTrigger(string id)
+        {
+            var trigger = new StoryTrigger
+            {
+                Session = session,
+                Repeat = StoryTrigger.RepeatPolicy.EveryActivation,
+                Definition = new() { Id = id, Graph = StoryPerformance.Graph(3, identity: id), Outcomes = new[] { "done" } }
+            };
+            scope.AddChild(trigger);
+            return trigger;
+        }
+
+        var approached = AddTrigger("approached");
+        var untouched = AddTrigger("untouched");
+        var area = new Area2D { CollisionLayer = 0, CollisionMask = 1 };
+        area.AddChild(new CollisionShape2D { Shape = new CircleShape2D { Radius = 10 } });
+        area.AddChild(new StoryPreparationZone { Trigger = approached });
+        var player = new CharacterBody2D { Position = new Vector2(100, 0) };
+        player.AddChild(new CollisionShape2D { Shape = new CircleShape2D { Radius = 1 } });
+        scope.AddChild(area);
+        scope.AddChild(player);
+
+        async Task Frame() => await owner.ToSignal(owner.GetTree(), SceneTree.SignalName.ProcessFrame);
+        async Task WaitUntil(Func<bool> condition)
+        {
+            for (int i = 0; i < 120 && !condition(); i++) await Frame();
+        }
+
+        await Frame();
+        check(queue.PendingCount == 0 && queue.ReadyCount == 0,
+            "Targeted preparation leaves unapproached interactions unqueued");
+        player.Position = Vector2.Zero;
+        await WaitUntil(() => approached.IsInteractionPrepared);
+        check(approached.IsInteractionPrepared && queue.IsPrepared(approached.Definition!.Graph!) &&
+            !untouched.IsInteractionPrepared && !queue.IsPrepared(untouched.Definition!.Graph!),
+            "A player entering an approach zone prepares only its graph and scene interaction");
+        check(adapter.Starts == 0 && adapter.Begins == 0 && session.Execution == null,
+            "Approach preparation never starts a story or commits a checkpoint");
+
+        var run = approached.Run();
+        await WaitUntil(() => session.Runner.Line != null || run.IsCompleted);
+        check(session.Runner.Line != null && adapter.Begins == 1 &&
+            profile.Sample().Timings.ContainsKey("interaction preparation reuse"),
+            "Activation reuses the prepared scene providers and commits its dialogue");
+        await session.Runner.Advance();
+        check(await run, "A prepared interaction completes normally");
+
+        // Move the authored provider to a new path before activation. The old preparation
+        // must be ignored even though this interaction still has a prepared graph snapshot.
+        adapter.Name = "MovedProvider";
+        session.CommandProviders[0] = "MovedProvider";
+        check(!approached.IsInteractionPrepared && queue.IsPrepared(approached.Definition!.Graph!),
+            "Changed provider paths invalidate interaction preparation independently of the graph snapshot");
+        long reused = profile.Sample().Timings["interaction preparation reuse"].Count;
+        var fallback = approached.Run();
+        await WaitUntil(() => session.Runner.Line != null || fallback.IsCompleted);
+        check(session.Runner.Line != null && profile.Sample().Timings["interaction preparation reuse"].Count == reused,
+            "An activation with changed scene bindings collects current providers");
+        await session.Runner.Advance();
+        check(await fallback, "The live provider fallback completes normally");
+
+        // A second interaction can still activate without an approach hint.
+        var unhinted = untouched.Run();
+        await WaitUntil(() => session.Runner.Line != null || unhinted.IsCompleted);
+        check(queue.IsPrepared(untouched.Definition!.Graph!) && session.Runner.Line != null,
+            "Direct activation still prepares and runs an unapproached interaction");
+        await session.Runner.Advance();
+        check(await unhinted, "The unapproached interaction completes normally");
+        scope.QueueFree();
+        await Frame();
+        await Frame();
     }
 }

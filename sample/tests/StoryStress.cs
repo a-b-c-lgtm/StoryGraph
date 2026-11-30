@@ -30,7 +30,8 @@ internal static class StoryStress
                 await Startup(owner, mode.Split('-')[0], count, profile: true, prewarm: true),
             "dialogue-unprofiled" or "cutscene-unprofiled" =>
                 await Startup(owner, mode.Split('-')[0], count, profile: false),
-            "preparation-off" or "preparation-on" or "preparation-view" or "preparation-staged" => await Preparation(owner, mode, count),
+            "preparation-off" or "preparation-on" or "preparation-view" or "preparation-staged" or "preparation-targeted" =>
+                await Preparation(owner, mode, count),
             "direct" or "on-demand" => await Campaign(owner, mode, size, count),
             "timer" or "event" => await Wake(owner, mode, size, count),
             _ => throw new ArgumentException("Unknown stress workload: " + mode),
@@ -271,7 +272,13 @@ internal static class StoryStress
         using var profile = StoryProfiler.Start("scene-preparation");
         var before = profile.Sample();
         var root = new Node();
-        var queue = enabled ? new StoryPreparationQueue { FrameBudgetMs = 1, StageActivation = mode == "preparation-staged" } : null;
+        bool targeted = mode == "preparation-targeted";
+        var queue = enabled ? new StoryPreparationQueue
+        {
+            FrameBudgetMs = 1,
+            RegisterSceneGraphs = !targeted,
+            StageActivation = targeted || mode == "preparation-staged",
+        } : null;
         var triggers = new List<StoryTrigger>();
         var packedScenes = new List<PackedScene>();
         for (int i = 0; i < 3; i++) packedScenes.Add(GD.Load<PackedScene>(RoomScene(i)));
@@ -295,7 +302,8 @@ internal static class StoryStress
             root.AddChild(queue);
             // Runtime-composed scenes register existing triggers explicitly. In
             // an authored scene, the queue enters before trigger ready callbacks.
-            foreach (var trigger in triggers) queue.Register(trigger.Definition!.Graph!);
+            if (queue.RegisterSceneGraphs)
+                foreach (var trigger in triggers) queue.Register(trigger.Definition!.Graph!);
         }
         double mountMs = Ms(enteredAt, Stopwatch.GetTimestamp());
         await Frame(owner);
@@ -312,6 +320,7 @@ internal static class StoryStress
             walkingWorst = Math.Max(walkingWorst, Ms(start, Stopwatch.GetTimestamp()));
         }
         bool preparedAtActivation = queue?.IsPrepared(selectedGraph) == true;
+        bool interactionPreparedAtActivation = selected.IsInteractionPrepared;
         var session = selected.Session!;
         var beat = selectedGraph.Beats[1];
         long line = 0, draw = 0, activation = 0, previousFrame = 0;
@@ -412,6 +421,8 @@ internal static class StoryStress
                 interpreter_ms = Phase(before, after, "interpreter"),
                 dialogue_view_ms = Phase(before, after, "dialogue view"),
                 prepared_at_activation = preparedAtActivation ? 1 : 0,
+                interaction_prepared_at_activation = interactionPreparedAtActivation ? 1 : 0,
+                reused_interaction = PhaseCount(before, after, "interaction preparation reuse"),
                 reused_snapshot = PhaseCount(before, after, "snapshot reuse"),
                 wait_for_preparation = queue?.WaitingActivations ?? 0,
                 preparation_failed = queue?.FailedPreparations ?? 0,
@@ -419,6 +430,7 @@ internal static class StoryStress
             };
             if (queue != null && !directView) Require(queue.FailedPreparations == 0 && result.reused_snapshot == 1,
                 "The budgeted fixture did not consume a prepared snapshot.");
+            if (targeted) Require(result.ready_graphs == 1, "Targeted preparation readied an unrequested graph.");
             if (run != null)
             {
                 await session.Runner.Advance();

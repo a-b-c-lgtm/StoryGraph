@@ -13,6 +13,8 @@ namespace StoryGraphKit;
 public partial class StoryPreparationQueue : Node
 {
     [Export] public Node? Scope { get; set; }
+    /// <summary>Turn off to prepare only interactions requested by a hint or activation.</summary>
+    [Export] public bool RegisterSceneGraphs { get; set; } = true;
     /// <summary>Spread live activation phases across frames after preparation.</summary>
     [Export] public bool StageActivation { get; set; } = true;
     [Export(PropertyHint.Range, "0,8,0.1,or_greater")] public double FrameBudgetMs { get; set; } = 1;
@@ -34,9 +36,13 @@ public partial class StoryPreparationQueue : Node
     readonly Dictionary<StoryGraph, Job> _jobs = new();
     readonly LinkedList<Job>[] _pending = { new(), new(), new() };
     readonly LinkedList<Job> _ready = new();
+    readonly LinkedList<StoryTrigger> _interactions = new();
+    readonly Dictionary<StoryTrigger, LinkedListNode<StoryTrigger>> _interactionJobs = new();
+    internal ulong SceneVersion { get; private set; }
 
     sealed class Job
     {
+        internal readonly object Token = new();
         internal readonly StoryGraph Graph;
         internal readonly LinkedListNode<Job> Link;
         internal readonly TaskCompletionSource<bool> Completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -54,8 +60,11 @@ public partial class StoryPreparationQueue : Node
             GD.PushWarning("Assign one StoryPreparationQueue per scene scope.");
             _root = null;
         }
+        if (_root != null) GetTree().TreeChanged += SceneChanged;
         SetProcess(false);
     }
+
+    void SceneChanged() => SceneVersion++;
 
     internal static StoryPreparationQueue? For(Node interaction)
     {
@@ -69,6 +78,44 @@ public partial class StoryPreparationQueue : Node
     public void Register(StoryGraph graph) => Enqueue(graph, 0);
     /// <summary>Raise a graph above automatic preparation without increasing the frame budget.</summary>
     public void Prioritize(StoryGraph graph) => Enqueue(graph, 1);
+
+    internal void Prioritize(StoryTrigger trigger, StoryGraph graph)
+    {
+        if (Enqueue(graph, 1) == null || trigger.IsInteractionPrepared || _interactionJobs.ContainsKey(trigger))
+            return;
+        _interactionJobs.Add(trigger, _interactions.AddLast(trigger));
+        SetProcess(true);
+    }
+
+    internal void Remove(StoryTrigger trigger)
+    {
+        if (_interactionJobs.Remove(trigger, out var node)) _interactions.Remove(node);
+        trigger.StopInteractionPreparation();
+    }
+
+    bool ProcessInteraction()
+    {
+        if (_interactions.First?.Value is not {} trigger) return false;
+        var graph = trigger.Definition?.Graph;
+        if (graph != null && _jobs.TryGetValue(graph, out var job) && job.Link.List != null)
+        {
+            if (job.Snapshot == null) return false;
+            try
+            {
+                if (trigger.StepInteractionPreparation(this, graph, job.Token)) return true;
+            }
+            catch (Exception error)
+            {
+                LastPreparationError = error;
+                FailedPreparations++;
+            }
+        }
+        Remove(trigger);
+        return true;
+    }
+
+    internal object? ReadyToken(StoryGraph graph) =>
+        _jobs.TryGetValue(graph, out var job) && job.Snapshot != null ? job.Token : null;
 
     Job? Enqueue(StoryGraph graph, int priority)
     {
@@ -147,6 +194,7 @@ public partial class StoryPreparationQueue : Node
         long started = Stopwatch.GetTimestamp();
         do
         {
+            if (_pending[2].First == null && ProcessInteraction()) continue;
             var job = _pending[2].First?.Value ?? _pending[1].First?.Value ?? _pending[0].First?.Value;
             if (job == null) break;
             try
@@ -167,7 +215,7 @@ public partial class StoryPreparationQueue : Node
         LastFrameMilliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
         PeakFrameMilliseconds = Math.Max(PeakFrameMilliseconds, LastFrameMilliseconds);
         if (LastFrameMilliseconds > budget) OverBudgetFrames++;
-        if (PendingCount == 0) SetProcess(false);
+        if (PendingCount == 0 && _interactions.Count == 0) SetProcess(false);
     }
 
     void Complete(Job job)
@@ -187,7 +235,12 @@ public partial class StoryPreparationQueue : Node
 
     public override void _ExitTree()
     {
-        if (_root != null) Scopes.Remove(_root);
+        if (_root != null)
+        {
+            GetTree().TreeChanged -= SceneChanged;
+            Scopes.Remove(_root);
+        }
+        while (_interactions.First is {} pending) Remove(pending.Value);
         _root = null;
         foreach (var graph in new List<StoryGraph>(_jobs.Keys)) Invalidate(graph);
     }

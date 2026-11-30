@@ -1,0 +1,41 @@
+{
+  "source_sha256": "69acdbbb27e854382d72caed6e9c29de8dd1f1c134fd3c1aa3c47809865bef37",
+  "godot": "4.7.2.stable.mono.official.ed1daf0bf",
+  "dotnet": "9.0.302",
+  "hardware": "Apple M2 Pro",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "configuration": "ExportRelease",
+  "repeats": 7,
+  "cases": [
+    [
+      "preparation-off",
+      "preparation-off",
+      3,
+      45
+    ],
+    [
+      "preparation-on",
+      "preparation-on",
+      3,
+      45
+    ],
+    [
+      "preparation-view",
+      "preparation-view",
+      3,
+      45
+    ],
+    [
+      "preparation-staged",
+      "preparation-staged",
+      3,
+      45
+    ],
+    [
+      "preparation-targeted",
+      "preparation-targeted",
+      3,
+      45
+    ]
+  ]
+}

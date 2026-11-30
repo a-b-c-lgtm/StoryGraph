@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 namespace StoryGraphKit;
@@ -18,6 +19,10 @@ public partial class StoryTrigger : Node
     public bool Once {get=>Repeat==RepeatPolicy.OnceInPersistentState;set=>Repeat=value?RepeatPolicy.OnceInPersistentState:RepeatPolicy.EveryActivation;}
     public Func<CancellationToken,Task<bool>>? ReadyGate {get;set;}
     CancellationTokenSource? _lifetime;bool _running,_completed;
+    StoryPreparationQueue? _preparationQueue;
+    StoryInteractionPreparation? _prepared;
+    IEnumerator<int>? _preparing;
+    public bool IsInteractionPrepared => PreparedInteraction(StoryPreparationQueue.For(this)) != null;
     public override void _Ready()
     {
         if (Engine.IsEditorHint()) return;
@@ -25,15 +30,45 @@ public partial class StoryTrigger : Node
         if (Definition?.Graph is {} graph)
         {
             Diagnostics.StoryProfiler.Current?.ObserveGraph(graph);
-            StoryPreparationQueue.For(this)?.Register(graph);
+            if (StoryPreparationQueue.For(this) is { RegisterSceneGraphs: true } queue)
+                queue.Register(graph);
         }
         if (OnSceneReady) Callable.From(StartWhenReady).CallDeferred();
     }
 
-    /// <summary>Call when a player approaches this interaction to raise its graph in the scene queue.</summary>
+    /// <summary>Request budgeted graph and interaction preparation without starting execution.</summary>
     public void PrioritizePreparation()
     {
-        if (Definition?.Graph is {} graph) StoryPreparationQueue.For(this)?.Prioritize(graph);
+        if (Definition?.Graph is not {} graph || StoryPreparationQueue.For(this) is not {} queue)
+            return;
+        if (Session == null)
+        {
+            queue.Prioritize(graph);
+            return;
+        }
+        if (_preparationQueue != queue) _preparationQueue?.Remove(this);
+        _preparationQueue = queue;
+        queue.Prioritize(this, graph);
+    }
+
+    StoryInteractionPreparation? PreparedInteraction(StoryPreparationQueue? queue) =>
+        queue != null && _preparationQueue == queue && Definition is {} definition && Session is {} session &&
+        _prepared?.Matches(queue, definition, session) == true ? _prepared : null;
+
+    internal bool StepInteractionPreparation(StoryPreparationQueue queue, StoryGraph graph, object token)
+    {
+        if (Definition is not {} definition || Session is not {} session || !GodotObject.IsInstanceValid(session) ||
+            !session.IsInsideTree() || !session.IsBound)
+            return false;
+        _preparing ??= StoryInteractionPreparation.Prepare(queue, definition, session, graph, token,
+            result => _prepared = result).GetEnumerator();
+        return _preparing.MoveNext();
+    }
+
+    internal void StopInteractionPreparation()
+    {
+        _preparing?.Dispose();
+        _preparing = null;
     }
 
     async void StartWhenReady(){try{await Run();}catch(OperationCanceledException){}catch(Exception e){GD.PushError(e.Message);}}
@@ -49,6 +84,7 @@ public partial class StoryTrigger : Node
             cancellation.ThrowIfCancellationRequested();
             if(!session.IsBound||session.InputBlocked||!session.Matches(Condition)||Once&&session.HasCompleted(definition.Id))return false;
             bool staged = false;
+            StoryInteractionPreparation? prepared = null;
             if (definition.Graph is {} graph && StoryPreparationQueue.For(this) is {} queue)
             {
                 staged = queue.StageActivation && double.IsFinite(queue.FrameBudgetMs) && queue.FrameBudgetMs > 0;
@@ -60,11 +96,20 @@ public partial class StoryTrigger : Node
                     if (!session.IsBound || session.InputBlocked || !session.Matches(Condition) || Once && session.HasCompleted(definition.Id))
                         return false;
                 }
+                prepared = PreparedInteraction(queue);
             }
             string completion = Once ? definition.Id : "";
-            bool ok = staged ? await session.RunTriggerStaged(definition, completion) : await session.Run(definition, completion);if(ok)_completed=true;return ok;
+            bool ok = await session.RunPreparedTrigger(definition, completion, staged, prepared);if(ok)_completed=true;return ok;
         }finally{_running=false;}
     }
-    public override void _ExitTree(){_lifetime?.Cancel();_lifetime?.Dispose();_lifetime=null;}
+    public override void _ExitTree()
+    {
+        _preparationQueue?.Remove(this);
+        _preparationQueue = null;
+        _prepared = null;
+        _lifetime?.Cancel();
+        _lifetime?.Dispose();
+        _lifetime = null;
+    }
     public override string[] _GetConfigurationWarnings()=>Definition?.Graph==null||Session==null?new[]{"Assign a StorySession and a definition with a graph."}:Condition?.Errors().ToArray()??Array.Empty<string>();
 }

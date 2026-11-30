@@ -145,7 +145,22 @@ public partial class StorySession : Node,IStoryDialogueController
     public bool HasFact(string id)=>IsBound&&EffectiveAdapter.HasFact(id);
     public bool HasCompleted(string id)=>IsBound&&EffectiveAdapter.HasCompleted(id);
     /// <summary>Resolve scene references and append adapter providers for one graph execution.</summary>
-    public List<GodotObject> CollectProviders(){var providers=new List<GodotObject>();foreach(var path in CommandProviders){var node=GetNode(path);if(node is IStoryProviderSource source)source.CollectStoryProviders(providers);else providers.Add(node);}EffectiveAdapter.AddProviders(providers);return providers;}
+    public List<GodotObject> CollectProviders() => CollectProviders(null);
+    internal List<GodotObject> CollectProviders(Node[]? resolved)
+    {
+        var providers = new List<GodotObject>();
+        void Add(Node node)
+        {
+            if (node is IStoryProviderSource source) source.CollectStoryProviders(providers);
+            else providers.Add(node);
+        }
+        if (resolved != null)
+            foreach (var node in resolved) Add(node);
+        else
+            foreach (var path in CommandProviders) Add(GetNode(path));
+        EffectiveAdapter.AddProviders(providers);
+        return providers;
+    }
     public void CaptureCheckpointState()=>Capture();
     void Capture(){EffectiveAdapter.Capture();Capturing?.Invoke();}
     List<Func<Func<System.Threading.CancellationToken,Task>>>? _afterCommit;
@@ -161,10 +176,10 @@ public partial class StorySession : Node,IStoryDialogueController
     /// <summary>Await the whole story while spreading first-use preparation over frames. No gameplay work
     /// occurs during preparation; cancel/teardown resolves false through the same host lifecycle.</summary>
     public Task<bool> RunStaged(CutsceneDefinition definition,string completedId="",object? caller=null)=>RunCore(definition,completedId,true,caller,true);
-    internal Task<bool> RunTriggerStaged(CutsceneDefinition definition, string completedId) =>
-        RunCore(definition, completedId, true, null, false);
+    internal Task<bool> RunPreparedTrigger(CutsceneDefinition definition, string completedId, bool staged,
+        StoryInteractionPreparation? prepared) => RunCore(definition, completedId, staged, null, false, prepared);
 
-    Task<bool> RunCore(CutsceneDefinition definition,string completedId,bool staged,object? caller,bool attachChoices){
+    Task<bool> RunCore(CutsceneDefinition definition,string completedId,bool staged,object? caller,bool attachChoices,StoryInteractionPreparation? prepared=null){
         if(Active||InputBlocked)throw new InvalidOperationException("A story is already running or this host is unavailable.");
         var graph=definition.Graph??throw new InvalidOperationException("Assign a graph.");
         if(!staged)
@@ -182,12 +197,15 @@ public partial class StorySession : Node,IStoryDialogueController
         CompletionId=completedId;Runner.AttachChoices=attachChoices;EnsureView();_result=new();var result=_result.Task;
         var effective=definition;
         if(string.IsNullOrWhiteSpace(definition.Id)){effective=new(){Id=Guid.NewGuid().ToString("N"),Graph=definition.Graph,AllowCancel=definition.AllowCancel,Outcomes=definition.Outcomes,InputValues=definition.InputValues};}
-        var start=StartOwned(effective,staged,caller);if(start.IsFaulted){_result.TrySetException(start.Exception!.InnerExceptions);}
+        var start=StartOwned(effective,staged,caller,prepared);if(start.IsFaulted){_result.TrySetException(start.Exception!.InnerExceptions);}
         else if(start.IsCompletedSuccessfully){if(!start.Result)_result.TrySetResult(false);}
         else _=ObserveStart(start,_result);
         return result;
     }
-    async Task<bool> StartOwned(CutsceneDefinition definition,bool staged,object? caller)=>staged?await Runner.StartStaged(definition,CollectProviders,caller):await Runner.Start(definition,CollectProviders(),caller);
+    async Task<bool> StartOwned(CutsceneDefinition definition, bool staged, object? caller,
+        StoryInteractionPreparation? prepared) => staged
+        ? await Runner.StartStaged(definition, CollectProviders, caller, prepared)
+        : await Runner.StartPrepared(definition, CollectProviders, caller, prepared);
     static async Task ObserveStart(Task<bool> start,TaskCompletionSource<bool> result){try{if(!await start)result.TrySetResult(false);}catch(Exception e){result.TrySetException(e);}}
     public void Advance(int choice=-1){if(choice>=0)_=Runner.SelectResponse(choice);else _=Runner.Advance();}
     public bool Cancel()=>CancelIfAllowed();
