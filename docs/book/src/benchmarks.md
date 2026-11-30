@@ -41,6 +41,8 @@ Run the stress suite from the SDK checkout. The standard run builds an isolated 
 python3 tools/stress.py --godot /path/to/godot --output /tmp/story-stress-release
 ```
 
+The macOS Release drivers enable an editor-only guard in their temporary export projects. It drains managed Godot resource finalizers before packing and between bounded batches of files. The drivers require the guard to complete and fail on engine diagnostics. The exported benchmark processes use their normal GC settings. The guard addresses a Godot .NET resource lifetime race during packing. [Godot issue #83762](https://github.com/godotengine/godot/issues/83762)
+
 | Workload | What the driver measures |
 | --- | --- |
 | Dialogue and cutscene startup | The normal `StorySession` path in the basic dialogue and Signal House scenes. Each fresh process records its first start and eight starts with the same authored scene cached. It reports resource loading, scene mounting, time from activation to the first presented line and first rendered frame, and the worst observed frame interval around activation. Runs with the collector also report preflight, durable validation, and execution preparation. Signal House verifies the bound beacon effect and measures the response-to-next-line interval, including its authored wait. |
@@ -58,3 +60,15 @@ python3 tools/stress.py --godot /path/to/godot --output /tmp/story-stress-smoke 
 ```
 
 Headless Debug runs omit rendered-first-frame metrics. Use `--help` to vary campaign size, laps, and wake burst sizes. The driver writes per-process JSON and engine logs, environment and fixture metadata, and a `summary.json` with median, p95, and maximum. Compare matching workload and build configurations across runs. Functional assertion failures and Godot shutdown diagnostics fail the suite. Latency and memory measurements are recorded for comparison.
+
+
+### Isolate command registry startup
+
+```sh
+python3 tools/stress.py --godot /path/to/godot --output /tmp/story-cold-registry \
+  --cold-start-registry --repeats 7 --warm-starts 1
+```
+
+This runs the two scene startup fixtures in fresh Release processes, with the collector enabled. The prewarmed cases initialize only the command registry before scene load and record that time separately. The fixture records registry readiness after load, before activation, and after presentation. It also records early graph validation, early scene binding checks, baked revision lookup, and live revision calculation. Baked lookup and live calculation can be nested inside durable validation.
+
+Compare scene load and activation separately to see where the cost lands. The `load_mount_activation_to_draw_ms` field sums prewarm, load, mount, and activation-to-draw time in each trial. It excludes the fixture's settling frames.

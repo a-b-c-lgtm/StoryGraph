@@ -28,3 +28,18 @@ durability/use_exported_revisions=false
 ```
 
 A custom host can override the setting for a particular set of bindings with `new StoryResourceCheckpointBindings(useExportedRevisions: false)`. This lets it use live hashing for modded content while using baked revisions for the base game.
+
+### Debug a revision lookup
+
+Use `bindings.InspectRevision(graph)` with the loaded graph instance and the same `StoryResourceCheckpointBindings` as the runner. The report includes the resource path, the sidecar path when applicable, the effective revision, and a status such as `Baked`, `DetachedResource`, `UnsupportedFormat` or `LiveByConfiguration`. Inspection may calculate a live hash, so run it on the Godot owner thread when investigating an issue.
+
+The following code dumps the index from the mounted export.
+
+```csharp
+if (StoryResourceCheckpointBindings.ReadExportedRevisionIndex(graph.ResourcePath) is { } text)
+    System.IO.File.WriteAllText(ProjectSettings.GlobalizePath("user://story-revisions.idx"), text);
+```
+
+From the SDK checkout, run `python3 tools/dump_revision_index.py story-revisions.idx`. Use `--json` for machine-readable output. The CLI also accepts an extracted directory of indexes or `-` for standard input.
+
+The index file encoding remains at version 1. The current revision algorithm is version 2 and uses the same hash for baked and live calculation. Re-export the game to bake the new revisions. Use a fresh save when upgrading from the earlier default bindings, which used different hashes and argument strings. A missing, invalid or unsupported index uses live hashing.

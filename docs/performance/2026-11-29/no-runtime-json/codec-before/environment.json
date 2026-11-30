@@ -1,0 +1,29 @@
+{
+  "source_sha256": "5c13f3dc09e59d1cc1427df9429b2ff78b3dfec60f10d9bd842c8fa9cf1d92a0",
+  "godot": "4.7.2.stable.mono.official.ed1daf0bf",
+  "dotnet": "9.0.302",
+  "hardware": "Apple M2 Pro",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "configuration": "ExportRelease",
+  "repeats": 7,
+  "cases": [
+    [
+      "cutscene",
+      "cutscene",
+      0,
+      1
+    ],
+    [
+      "cutscene-json-warmed",
+      "cutscene-json-warmed",
+      0,
+      1
+    ],
+    [
+      "cutscene-codec-warmed",
+      "cutscene-codec-warmed",
+      0,
+      1
+    ]
+  ]
+}

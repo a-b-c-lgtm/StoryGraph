@@ -1,0 +1,886 @@
+{
+  "cutscene": {
+    "cold": {
+      "activation_to_draw_ms": {
+        "max": 50.3336,
+        "median": 45.3898,
+        "p95": 50.3336
+      },
+      "activation_to_presentation_ms": {
+        "max": 45.1542,
+        "median": 39.105,
+        "p95": 45.1542
+      },
+      "baked_revision_lookup_count": {
+        "max": 2,
+        "median": 2,
+        "p95": 2
+      },
+      "baked_revision_lookup_ms": {
+        "max": 2.3436,
+        "median": 2.1041000000000003,
+        "p95": 2.3436
+      },
+      "bound_response_to_line_ms": {
+        "max": 99.6293,
+        "median": 81.2445,
+        "p95": 99.6293
+      },
+      "durable_validation_ms": {
+        "max": 4.322,
+        "median": 3.8071,
+        "p95": 4.322
+      },
+      "early_graph_validation_ms": {
+        "max": 8.9498,
+        "median": 7.198,
+        "p95": 8.9498
+      },
+      "early_scene_bindings_ms": {
+        "max": 0.8233,
+        "median": 0.7487,
+        "p95": 0.8233
+      },
+      "live_revision_count": {
+        "max": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "live_revision_ms": {
+        "max": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "load_mount_activation_to_draw_ms": {
+        "max": 113.99269999999999,
+        "median": 101.75110000000001,
+        "p95": 113.99269999999999
+      },
+      "preflight_ms": {
+        "max": 2.6901,
+        "median": 2.2838000000000003,
+        "p95": 2.6901
+      },
+      "preparation_ms": {
+        "max": 8.8757,
+        "median": 8.0329,
+        "p95": 8.8757
+      },
+      "presentation_setup_ms": {
+        "max": 2.9493,
+        "median": 2.4351,
+        "p95": 2.9493
+      },
+      "registry_prewarm_ms": {
+        "max": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "registry_ready_after_load": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "registry_ready_after_presentation": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "registry_ready_before_activation": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "sampled_frames": {
+        "max": 2,
+        "median": 2,
+        "p95": 2
+      },
+      "scene_load_ms": {
+        "max": 42.1813,
+        "median": 37.7632,
+        "p95": 42.1813
+      },
+      "scene_mount_ms": {
+        "max": 21.4778,
+        "median": 18.8647,
+        "p95": 21.4778
+      },
+      "worst_frame_interval_ms": {
+        "max": 83.631,
+        "median": 65.5106,
+        "p95": 83.631
+      }
+    },
+    "warm": {
+      "activation_to_draw_ms": {
+        "max": 5.5849,
+        "median": 3.3033,
+        "p95": 5.5849
+      },
+      "activation_to_presentation_ms": {
+        "max": 1.9723,
+        "median": 1.6394,
+        "p95": 1.9723
+      },
+      "baked_revision_lookup_count": {
+        "max": 2,
+        "median": 2,
+        "p95": 2
+      },
+      "baked_revision_lookup_ms": {
+        "max": 0.30390000000000006,
+        "median": 0.18330000000000002,
+        "p95": 0.30390000000000006
+      },
+      "bound_response_to_line_ms": {
+        "max": 83.1115,
+        "median": 82.564,
+        "p95": 83.1115
+      },
+      "durable_validation_ms": {
+        "max": 0.35360000000000014,
+        "median": 0.22670000000000012,
+        "p95": 0.35360000000000014
+      },
+      "early_graph_validation_ms": {
+        "max": 0.1543000000000001,
+        "median": 0.1025999999999998,
+        "p95": 0.1543000000000001
+      },
+      "early_scene_bindings_ms": {
+        "max": 0.0907,
+        "median": 0.07620000000000005,
+        "p95": 0.0907
+      },
+      "live_revision_count": {
+        "max": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "live_revision_ms": {
+        "max": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "load_mount_activation_to_draw_ms": {
+        "max": 7.3421,
+        "median": 4.9942,
+        "p95": 7.3421
+      },
+      "preflight_ms": {
+        "max": 0.1726000000000001,
+        "median": 0.1528999999999998,
+        "p95": 0.1726000000000001
+      },
+      "preparation_ms": {
+        "max": 0.7138,
+        "median": 0.6228999999999996,
+        "p95": 0.7138
+      },
+      "presentation_setup_ms": {
+        "max": 0.2787,
+        "median": 0.2586,
+        "p95": 0.2787
+      },
+      "registry_prewarm_ms": {
+        "max": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "registry_ready_after_load": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "registry_ready_after_presentation": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "registry_ready_before_activation": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "sampled_frames": {
+        "max": 2,
+        "median": 2,
+        "p95": 2
+      },
+      "scene_load_ms": {
+        "max": 0.029,
+        "median": 0.0234,
+        "p95": 0.029
+      },
+      "scene_mount_ms": {
+        "max": 1.9239,
+        "median": 1.6782,
+        "p95": 1.9239
+      },
+      "worst_frame_interval_ms": {
+        "max": 20.019,
+        "median": 16.9867,
+        "p95": 20.019
+      }
+    }
+  },
+  "cutscene-prewarmed": {
+    "cold": {
+      "activation_to_draw_ms": {
+        "max": 53.2489,
+        "median": 45.2412,
+        "p95": 53.2489
+      },
+      "activation_to_presentation_ms": {
+        "max": 45.245,
+        "median": 40.764,
+        "p95": 45.245
+      },
+      "baked_revision_lookup_count": {
+        "max": 2,
+        "median": 2,
+        "p95": 2
+      },
+      "baked_revision_lookup_ms": {
+        "max": 2.6255,
+        "median": 2.2586999999999997,
+        "p95": 2.6255
+      },
+      "bound_response_to_line_ms": {
+        "max": 83.0128,
+        "median": 78.2525,
+        "p95": 83.0128
+      },
+      "durable_validation_ms": {
+        "max": 4.5647,
+        "median": 4.0823,
+        "p95": 4.5647
+      },
+      "early_graph_validation_ms": {
+        "max": 8.1277,
+        "median": 7.4141,
+        "p95": 8.1277
+      },
+      "early_scene_bindings_ms": {
+        "max": 0.92,
+        "median": 0.805,
+        "p95": 0.92
+      },
+      "live_revision_count": {
+        "max": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "live_revision_ms": {
+        "max": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "load_mount_activation_to_draw_ms": {
+        "max": 115.8842,
+        "median": 102.525,
+        "p95": 115.8842
+      },
+      "preflight_ms": {
+        "max": 2.5141,
+        "median": 2.2744,
+        "p95": 2.5141
+      },
+      "preparation_ms": {
+        "max": 9.6522,
+        "median": 8.381,
+        "p95": 9.6522
+      },
+      "presentation_setup_ms": {
+        "max": 3.1239,
+        "median": 2.4838,
+        "p95": 3.1239
+      },
+      "registry_prewarm_ms": {
+        "max": 6.9983,
+        "median": 6.6656,
+        "p95": 6.9983
+      },
+      "registry_ready_after_load": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "registry_ready_after_presentation": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "registry_ready_before_activation": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "sampled_frames": {
+        "max": 2,
+        "median": 2,
+        "p95": 2
+      },
+      "scene_load_ms": {
+        "max": 36.743,
+        "median": 30.9037,
+        "p95": 36.743
+      },
+      "scene_mount_ms": {
+        "max": 21.3821,
+        "median": 19.4429,
+        "p95": 21.3821
+      },
+      "worst_frame_interval_ms": {
+        "max": 86.1581,
+        "median": 72.7122,
+        "p95": 86.1581
+      }
+    },
+    "warm": {
+      "activation_to_draw_ms": {
+        "max": 4.9067,
+        "median": 3.1505,
+        "p95": 4.9067
+      },
+      "activation_to_presentation_ms": {
+        "max": 1.637,
+        "median": 1.5617,
+        "p95": 1.637
+      },
+      "baked_revision_lookup_count": {
+        "max": 2,
+        "median": 2,
+        "p95": 2
+      },
+      "baked_revision_lookup_ms": {
+        "max": 0.21089999999999964,
+        "median": 0.17440000000000033,
+        "p95": 0.21089999999999964
+      },
+      "bound_response_to_line_ms": {
+        "max": 83.3575,
+        "median": 82.8929,
+        "p95": 83.3575
+      },
+      "durable_validation_ms": {
+        "max": 0.2541000000000002,
+        "median": 0.21990000000000043,
+        "p95": 0.2541000000000002
+      },
+      "early_graph_validation_ms": {
+        "max": 0.1073000000000004,
+        "median": 0.09769999999999968,
+        "p95": 0.1073000000000004
+      },
+      "early_scene_bindings_ms": {
+        "max": 0.07050000000000001,
+        "median": 0.06269999999999998,
+        "p95": 0.07050000000000001
+      },
+      "live_revision_count": {
+        "max": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "live_revision_ms": {
+        "max": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "load_mount_activation_to_draw_ms": {
+        "max": 6.7021,
+        "median": 4.9684,
+        "p95": 6.7021
+      },
+      "preflight_ms": {
+        "max": 0.14780000000000015,
+        "median": 0.14210000000000012,
+        "p95": 0.14780000000000015
+      },
+      "preparation_ms": {
+        "max": 0.6637999999999993,
+        "median": 0.5945,
+        "p95": 0.6637999999999993
+      },
+      "presentation_setup_ms": {
+        "max": 0.2861,
+        "median": 0.2487,
+        "p95": 0.2861
+      },
+      "registry_prewarm_ms": {
+        "max": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "registry_ready_after_load": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "registry_ready_after_presentation": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "registry_ready_before_activation": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "sampled_frames": {
+        "max": 2,
+        "median": 2,
+        "p95": 2
+      },
+      "scene_load_ms": {
+        "max": 0.0296,
+        "median": 0.0274,
+        "p95": 0.0296
+      },
+      "scene_mount_ms": {
+        "max": 1.849,
+        "median": 1.7668,
+        "p95": 1.849
+      },
+      "worst_frame_interval_ms": {
+        "max": 17.6217,
+        "median": 16.687,
+        "p95": 17.6217
+      }
+    }
+  },
+  "dialogue": {
+    "cold": {
+      "activation_to_draw_ms": {
+        "max": 42.7836,
+        "median": 39.5168,
+        "p95": 42.7836
+      },
+      "activation_to_presentation_ms": {
+        "max": 38.8294,
+        "median": 35.9264,
+        "p95": 38.8294
+      },
+      "baked_revision_lookup_count": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "baked_revision_lookup_ms": {
+        "max": 2.5445,
+        "median": 2.0379,
+        "p95": 2.5445
+      },
+      "durable_validation_ms": {
+        "max": 3.7245,
+        "median": 3.0638,
+        "p95": 3.7245
+      },
+      "early_graph_validation_ms": {
+        "max": 6.5717,
+        "median": 5.5982,
+        "p95": 6.5717
+      },
+      "early_scene_bindings_ms": {
+        "max": 0.5045,
+        "median": 0.4237,
+        "p95": 0.5045
+      },
+      "live_revision_count": {
+        "max": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "live_revision_ms": {
+        "max": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "load_mount_activation_to_draw_ms": {
+        "max": 88.81120000000001,
+        "median": 81.28999999999999,
+        "p95": 88.81120000000001
+      },
+      "preflight_ms": {
+        "max": 1.9949,
+        "median": 1.7229999999999999,
+        "p95": 1.9949
+      },
+      "preparation_ms": {
+        "max": 9.8694,
+        "median": 8.8977,
+        "p95": 9.8694
+      },
+      "presentation_setup_ms": {
+        "max": 2.8756,
+        "median": 2.383,
+        "p95": 2.8756
+      },
+      "registry_prewarm_ms": {
+        "max": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "registry_ready_after_load": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "registry_ready_after_presentation": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "registry_ready_before_activation": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "sampled_frames": {
+        "max": 2,
+        "median": 2,
+        "p95": 2
+      },
+      "scene_load_ms": {
+        "max": 30.4899,
+        "median": 26.4259,
+        "p95": 30.4899
+      },
+      "scene_mount_ms": {
+        "max": 16.7757,
+        "median": 15.7605,
+        "p95": 16.7757
+      },
+      "worst_frame_interval_ms": {
+        "max": 74.9816,
+        "median": 61.6809,
+        "p95": 74.9816
+      }
+    },
+    "warm": {
+      "activation_to_draw_ms": {
+        "max": 11.4371,
+        "median": 2.9867,
+        "p95": 11.4371
+      },
+      "activation_to_presentation_ms": {
+        "max": 1.4464,
+        "median": 1.2681,
+        "p95": 1.4464
+      },
+      "baked_revision_lookup_count": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "baked_revision_lookup_ms": {
+        "max": 0.17189999999999994,
+        "median": 0.1160000000000001,
+        "p95": 0.17189999999999994
+      },
+      "durable_validation_ms": {
+        "max": 0.21119999999999983,
+        "median": 0.15090000000000003,
+        "p95": 0.21119999999999983
+      },
+      "early_graph_validation_ms": {
+        "max": 0.06899999999999995,
+        "median": 0.052400000000000446,
+        "p95": 0.06899999999999995
+      },
+      "early_scene_bindings_ms": {
+        "max": 0.012499999999999956,
+        "median": 0.01090000000000002,
+        "p95": 0.012499999999999956
+      },
+      "live_revision_count": {
+        "max": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "live_revision_ms": {
+        "max": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "load_mount_activation_to_draw_ms": {
+        "max": 13.747,
+        "median": 4.8474,
+        "p95": 13.747
+      },
+      "preflight_ms": {
+        "max": 0.0685,
+        "median": 0.059800000000000075,
+        "p95": 0.0685
+      },
+      "preparation_ms": {
+        "max": 0.6753999999999998,
+        "median": 0.5580999999999996,
+        "p95": 0.6753999999999998
+      },
+      "presentation_setup_ms": {
+        "max": 0.2718,
+        "median": 0.219,
+        "p95": 0.2718
+      },
+      "registry_prewarm_ms": {
+        "max": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "registry_ready_after_load": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "registry_ready_after_presentation": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "registry_ready_before_activation": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "sampled_frames": {
+        "max": 2,
+        "median": 2,
+        "p95": 2
+      },
+      "scene_load_ms": {
+        "max": 0.0391,
+        "median": 0.024,
+        "p95": 0.0391
+      },
+      "scene_mount_ms": {
+        "max": 2.2708,
+        "median": 1.8687,
+        "p95": 2.2708
+      },
+      "worst_frame_interval_ms": {
+        "max": 30.7677,
+        "median": 17.2854,
+        "p95": 30.7677
+      }
+    }
+  },
+  "dialogue-prewarmed": {
+    "cold": {
+      "activation_to_draw_ms": {
+        "max": 45.483,
+        "median": 38.8537,
+        "p95": 45.483
+      },
+      "activation_to_presentation_ms": {
+        "max": 41.5476,
+        "median": 35.7065,
+        "p95": 41.5476
+      },
+      "baked_revision_lookup_count": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "baked_revision_lookup_ms": {
+        "max": 2.2572,
+        "median": 2.0609,
+        "p95": 2.2572
+      },
+      "durable_validation_ms": {
+        "max": 3.3545,
+        "median": 3.0255,
+        "p95": 3.3545
+      },
+      "early_graph_validation_ms": {
+        "max": 6.6113,
+        "median": 5.5168,
+        "p95": 6.6113
+      },
+      "early_scene_bindings_ms": {
+        "max": 0.4923,
+        "median": 0.4285,
+        "p95": 0.4923
+      },
+      "live_revision_count": {
+        "max": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "live_revision_ms": {
+        "max": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "load_mount_activation_to_draw_ms": {
+        "max": 93.04759999999999,
+        "median": 80.5969,
+        "p95": 93.04759999999999
+      },
+      "preflight_ms": {
+        "max": 2.0972999999999997,
+        "median": 1.7096,
+        "p95": 2.0972999999999997
+      },
+      "preparation_ms": {
+        "max": 10.8457,
+        "median": 8.8846,
+        "p95": 10.8457
+      },
+      "presentation_setup_ms": {
+        "max": 2.6132,
+        "median": 2.3311,
+        "p95": 2.6132
+      },
+      "registry_prewarm_ms": {
+        "max": 6.859,
+        "median": 6.6277,
+        "p95": 6.859
+      },
+      "registry_ready_after_load": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "registry_ready_after_presentation": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "registry_ready_before_activation": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "sampled_frames": {
+        "max": 2,
+        "median": 2,
+        "p95": 2
+      },
+      "scene_load_ms": {
+        "max": 23.607,
+        "median": 21.5355,
+        "p95": 23.607
+      },
+      "scene_mount_ms": {
+        "max": 17.0986,
+        "median": 15.003,
+        "p95": 17.0986
+      },
+      "worst_frame_interval_ms": {
+        "max": 77.063,
+        "median": 65.5885,
+        "p95": 77.063
+      }
+    },
+    "warm": {
+      "activation_to_draw_ms": {
+        "max": 12.5469,
+        "median": 3.3245,
+        "p95": 12.5469
+      },
+      "activation_to_presentation_ms": {
+        "max": 1.624,
+        "median": 1.305,
+        "p95": 1.624
+      },
+      "baked_revision_lookup_count": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "baked_revision_lookup_ms": {
+        "max": 0.16510000000000002,
+        "median": 0.14029999999999987,
+        "p95": 0.16510000000000002
+      },
+      "durable_validation_ms": {
+        "max": 0.21689999999999987,
+        "median": 0.17280000000000006,
+        "p95": 0.21689999999999987
+      },
+      "early_graph_validation_ms": {
+        "max": 0.06270000000000042,
+        "median": 0.05649999999999977,
+        "p95": 0.06270000000000042
+      },
+      "early_scene_bindings_ms": {
+        "max": 0.012400000000000022,
+        "median": 0.009500000000000008,
+        "p95": 0.012400000000000022
+      },
+      "live_revision_count": {
+        "max": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "live_revision_ms": {
+        "max": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "load_mount_activation_to_draw_ms": {
+        "max": 14.3931,
+        "median": 5.6858,
+        "p95": 14.3931
+      },
+      "preflight_ms": {
+        "max": 0.06699999999999995,
+        "median": 0.06010000000000004,
+        "p95": 0.06699999999999995
+      },
+      "preparation_ms": {
+        "max": 0.7225000000000001,
+        "median": 0.5622000000000007,
+        "p95": 0.7225000000000001
+      },
+      "presentation_setup_ms": {
+        "max": 0.2904,
+        "median": 0.2438,
+        "p95": 0.2904
+      },
+      "registry_prewarm_ms": {
+        "max": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "registry_ready_after_load": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "registry_ready_after_presentation": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "registry_ready_before_activation": {
+        "max": 1,
+        "median": 1,
+        "p95": 1
+      },
+      "sampled_frames": {
+        "max": 2,
+        "median": 2,
+        "p95": 2
+      },
+      "scene_load_ms": {
+        "max": 0.0312,
+        "median": 0.0219,
+        "p95": 0.0312
+      },
+      "scene_mount_ms": {
+        "max": 2.4252,
+        "median": 1.7897,
+        "p95": 2.4252
+      },
+      "worst_frame_interval_ms": {
+        "max": 32.2803,
+        "median": 17.2509,
+        "p95": 32.2803
+      }
+    }
+  }
+}

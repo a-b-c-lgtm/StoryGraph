@@ -189,3 +189,76 @@ The room checks passed after each lap. Both modes released all tracked graph cop
 Each waiting quest completed exactly one effect per tick and suspended again. The 128-quest event case made 640 in-memory commits per tick. Its checkpoint encoding phase had a 9.54 ms median. Wake results exclude disk I/O and report wall time on the execution owner.
 
 See the [stress summary](runtime-stress/summary.json), the individual trials and environment metadata beside it, and the [reproduction commands](../../book/src/benchmarks.md#stress-the-game-facing-runtime).
+
+### Cold-start command registry isolation
+
+Ran seven fresh macOS Release processes per configuration on the baseline hardware, with the collector on and a 60 FPS cap. The prewarmed processes initialized only the command registry before loading the scene. In all 14 control processes, the registry was cold before scene load and ready immediately after it. Deserializing a `StoryCall.CommandId` consults the registry to initialize command arguments.
+
+| Cold median (ms) | Dialogue baseline | Dialogue control | Dialogue prewarmed | Cutscene baseline | Cutscene control | Cutscene prewarmed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Registry prewarm | — | — | 6.93 | — | — | 6.50 |
+| Scene resource load | 30.10 | 28.57 | 21.73 | 36.26 | 36.97 | 30.79 |
+| Activation to first line | 44.66 | 41.46 | 42.64 | 60.89 | 58.64 | 61.43 |
+| Activation to first draw | 50.89 | 47.57 | 45.69 | 65.33 | 63.91 | 66.54 |
+| Prewarm + load + mount + activation to draw | 96.72 | 93.24 | 89.17 | 119.82 | 119.05 | 120.37 |
+| Early graph validation | — | 5.36 | 5.72 | — | 7.23 | 7.35 |
+| Early scene binding check | — | 0.41 | 0.43 | — | 0.74 | 0.77 |
+| Durable validation | 10.27 | 9.86 | 10.39 | 25.04 | 24.33 | 25.34 |
+| Baked revision lookup within durable validation | — | 8.89 | 9.36 | — | 9.30 | 9.81 |
+
+The earlier baseline had three processes per case and did not time the new subphases. Combined totals sum the measured phases within each trial and exclude frame waits between fixture phases. Prewarming moved about 6–7 ms out of scene load. Changes in activation-to-first-draw were smaller than the spread of individual trials and went in opposite directions for the two scenes.
+
+Both fixtures used baked revisions throughout, with one lookup per dialogue and two per cutscene. Runtime revision calculation occurred zero times. Warm control lookups took 0.17 ms and 0.22 ms, respectively. The cold lookup includes reading and decoding export metadata. This experiment did not isolate file access, JSON initialization, or CLR first-use costs within the lookup.
+
+See the [raw results](cold-start-registry/summary.json) and [reproduction command](../../book/src/benchmarks.md#isolate-command-registry-startup).
+
+### Text revision index versus JSON
+
+The text index preserves the existing content hash and its live fallback. The comparison uses the registry-untouched control from each run, with seven fresh macOS Release processes per scene, the profiler enabled and a 60 FPS cap. All 28 text-index trials, including the registry-prewarmed variants, used baked revisions without a live calculation.
+
+| Median (ms) | Dialogue JSON | Dialogue text | Cutscene JSON | Cutscene text |
+| --- | ---: | ---: | ---: | ---: |
+| Cold baked lookup | 8.89 | 2.17 | 9.30 | 2.10 |
+| Warm baked lookup | 0.17 | 0.13 | 0.22 | 0.19 |
+| Cold durable validation, including lookup | 9.86 | 3.22 | 24.32 | 24.42 |
+| Cold activation to first line | 41.46 | 38.31 | 58.64 | 59.16 |
+| Cold activation to first draw | 47.57 | 44.07 | 63.91 | 65.03 |
+
+Cold baked lookup saved 6.72 ms for dialogue and 7.20 ms for the cutscene. The earlier JSON phase probe put about 7 ms inside the first deserialization and about 1 ms in Godot file access. In the cutscene, the median durable-validation time after subtracting lookup rose from 14.95 ms to 22.32 ms. The cutscene exercises the unchanged durable argument codec, which still uses `System.Text.Json`. The timings are consistent with first-use work shifting to that codec. This run did not time the codec independently. First-draw timings also include frame pacing. One text dialogue trial drew its first frame at 89.63 ms, so the lower median did not extend to every trial.
+
+See the [JSON baseline](cold-start-registry/summary.json), [text results](text-revision-index/summary.json), and [reproduction command](../../book/src/benchmarks.md#isolate-command-registry-startup).
+
+### Durable arguments without JSON
+
+Reran the same rendered macOS Release fixtures on Apple M2 Pro with seven fresh processes per configuration, the profiler enabled and a 60 FPS cap. These are the registry-untouched cutscene medians. All 28 trials used baked revisions. One earlier export was discarded after Godot reported a native handle error. The fresh export and all measured processes finished cleanly with checks enabled.
+
+| Cutscene cold median (ms) | JSON index and codec | Text index, JSON codec | Text index, typed codec |
+| --- | ---: | ---: | ---: |
+| Baked revision lookup | 9.30 | 2.10 | 2.10 |
+| Durable validation, including lookup | 24.32 | 24.42 | 3.81 |
+| Activation to first line | 58.64 | 59.16 | 39.11 |
+| Activation to first draw | 63.91 | 65.03 | 45.39 |
+
+The typed arguments reduced the time to first line by 20.06 ms against the preceding text-index build. These startup fixtures use baked revisions, so the table does not measure the new live hashing algorithm. Fresh-save tests cover live and baked revision agreement and recovery across a process interruption.
+
+See the [raw startup results](no-runtime-json/summary.json) and [reproduction command](../../book/src/benchmarks.md#isolate-command-registry-startup).
+
+The separate codec probe timed the two validation round-trips before the first line, with seven fresh Release control processes on each build. It used the same outer encode/decode timers as the JSON investigation. The median sum is calculated per trial. The codec probe also discarded an export with the native handle diagnostic and used a clean rerun.
+
+| Cold argument validation median (ms) | JSON codec | Typed codec |
+| --- | ---: | ---: |
+| Encode | 19.09 | 0.21 |
+| Decode | 4.66 | 0.63 |
+| Encode and decode combined | 23.61 | 0.84 |
+
+See the individual [JSON](no-runtime-json/codec-before/) and [typed codec](no-runtime-json/codec-after/) trials.
+
+### Godot .NET export handle race
+
+The failing exports logged `gchandle.is_released()` from the Godot resource finalizer and `Handle is not initialized` from its handle-swap bridge during pack creation. Godot can hit this sequence when native code reacquires a ref-counted resource after its managed weak target has been collected and before its finalizer has finished. The export occasionally returned exit code zero despite errors, so the driver checks the diagnostics as well as the exit code. [Godot issue #83762](https://github.com/godotengine/godot/issues/83762)
+
+An isolated scan variant reproduced the error in all four trials. Retaining the resources visited by StoryGraph still failed in four matched trials. The final benchmark driver drains finalizers and holds bounded no-GC regions during packing in the disposable editor process. Each fresh export must log completion of the guard, and the driver rejects engine errors, native crash banners and shutdown leaks. Measured game processes use ordinary collection.
+
+The full Release suite passed all 42 processes from a single clean export. The on-demand residency fixture keeps each `PackedScene` wrapper alive through instantiation and drains queued finalizers after forced collection before loading the next room. The fixture measures released room graphs and keeps the same teardown assertions.
+
+The finished guard also passed the 28-process cold-start benchmark and the separate export regression with a 1,000-beat graph, checkpoint restore and index inspection. The full SDK verification passed. Two additional full stress runs packed cleanly and later stopped because a warm windowed trial missed the rendered-frame callback. The export guard reported success for both packages.

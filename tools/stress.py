@@ -12,10 +12,11 @@ from pathlib import Path
 
 from benchmark import source_hash
 from package import install
-from test_exported_revisions import PRESET, run
+from test_exported_revisions import PRESET, export_release, install_export_guard, run
 from verify import PROJECT
 
 STARTUP_MODES = ('dialogue', 'cutscene', 'dialogue-unprofiled', 'cutscene-unprofiled')
+REGISTRY_MODES = ('dialogue', 'dialogue-prewarmed', 'cutscene', 'cutscene-prewarmed')
 
 
 def generate_rooms(project, count):
@@ -80,6 +81,7 @@ def executable(godot, project, root, output, debug):
                 run(['dotnet', 'new', 'sln', '-n', 'SignalHouse', '--format', 'sln'],
                     project, output/'solution-format.log')
             run(['dotnet', 'sln', 'SignalHouse.sln', 'add', 'SignalHouse.csproj'], project, output/'add-project.log')
+        install_export_guard(project)
         (project/'export_presets.cfg').write_text(PRESET.replace('Revision Fixture', 'Stress Fixture')
                                                       .replace('org.storygraph.revisionfixture', 'org.storygraph.stress'))
     run(['dotnet', 'build', 'SignalHouse.csproj', '-v', 'quiet'], project, output/'build.log')
@@ -87,7 +89,7 @@ def executable(godot, project, root, output, debug):
     if debug:
         return [godot, '--path', str(project), '--scene', 'res://tests/Regression.tscn']
     archive = root/'StressFixture.zip'
-    run(editor+['--export-release', 'Stress Fixture', str(archive)], project, output/'export.log', sdk_check=True)
+    export_release(editor, project, 'Stress Fixture', archive, output/'export.log')
     run(['ditto', '-x', '-k', str(archive), str(root/'app')], project, output/'unpack.log')
     game, = (root/'app').glob('*.app/Contents/MacOS/*')
     return [str(game)]
@@ -109,7 +111,7 @@ def summarize(output, cases, repeats):
     summary = {}
     for label, mode, _, _ in cases:
         trials = [json.loads((output/f'{label}-{i}.json').read_text())['result'] for i in range(repeats)]
-        if mode in STARTUP_MODES:
+        if mode in STARTUP_MODES or mode in REGISTRY_MODES:
             summary[label] = {temperature: series_for([row for trial in trials for row in trial
                                                        if row['temperature'] == temperature])
                               for temperature in ('cold', 'warm')}
@@ -137,6 +139,8 @@ def main():
     parser.add_argument('--warm-starts', type=int, default=8)
     parser.add_argument('--wake-runners', type=int, nargs='+', default=[1, 8, 32, 128])
     parser.add_argument('--wake-waves', type=int, default=20)
+    parser.add_argument('--cold-start-registry', action='store_true',
+                        help='Compare startup with and without command registry prewarming.')
     parser.add_argument('--headless-debug', action='store_true',
                         help='Run without export templates or a display. Omit rendered-first-frame timings.')
     args = parser.parse_args()
@@ -151,17 +155,20 @@ def main():
         parser.error('Supply a Godot .NET executable with --godot.')
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
-    cases = [(name, name, 0, args.warm_starts) for name in STARTUP_MODES]
-    cases += [(name, name, args.rooms, args.rooms*args.laps) for name in ('direct','on-demand')]
-    cases += [(f'{name}-{count}', name, count, args.wake_waves)
-              for count in args.wake_runners for name in ('timer','event')]
+    startup_modes = REGISTRY_MODES if args.cold_start_registry else STARTUP_MODES
+    cases = [(name, name, 0, args.warm_starts) for name in startup_modes]
+    if not args.cold_start_registry:
+        cases += [(name, name, args.rooms, args.rooms*args.laps) for name in ('direct','on-demand')]
+        cases += [(f'{name}-{count}', name, count, args.wake_waves)
+                  for count in args.wake_runners for name in ('timer','event')]
 
     with tempfile.TemporaryDirectory(prefix='sg-stress-') as folder:
         root = Path(folder).resolve()
         project = root/'sample'
         shutil.copytree(PROJECT, project, ignore=shutil.ignore_patterns('.godot', 'bin', 'obj', '*.import'))
         install(project, force=False)
-        generate_rooms(project, args.rooms)
+        if not args.cold_start_registry:
+            generate_rooms(project, args.rooms)
         config = project/'project.godot'
         config.write_text(config.read_text().replace('run/main_scene="res://scenes/Samples.tscn"',
                                                     'run/main_scene="res://tests/Regression.tscn"')
@@ -179,7 +186,7 @@ def main():
             sequence = cases if trial % 2 == 0 else list(reversed(cases))
             for label, mode, size, count in sequence:
                 name = f'{label}-{trial}'
-                native = mode in STARTUP_MODES and not args.headless_debug
+                native = mode in startup_modes and not args.headless_debug
                 display = ['--windowed', '--resolution', '1152x720'] if native else ['--headless']
                 display += ['--max-fps', '60']
                 result = output/f'{name}.json'

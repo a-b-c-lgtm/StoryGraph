@@ -21,6 +21,8 @@ public static class StoryCommandRegistry
         PreparationMilliseconds=System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     }));
     public static IReadOnlyDictionary<string,Signature> Commands=>CachedCommands.Value;
+    /// <summary>Whether command discovery has completed in this process.</summary>
+    public static bool IsPrepared=>CachedCommands.IsValueCreated;
     public static double PreparationMilliseconds {get;private set;}
     // Pure CLR reflection only: no Godot objects, nodes, or scene data on this worker.
     public static Task PrepareAsync()=>Preparation.Value;

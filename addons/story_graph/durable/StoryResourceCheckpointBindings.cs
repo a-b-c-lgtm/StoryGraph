@@ -1,11 +1,31 @@
 using Godot;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 namespace StoryGraphKit;
+
+/// <summary>Why the runtime used a baked revision or calculated it live.</summary>
+public enum StoryRevisionLookupStatus
+{
+    Baked,
+    LiveOutsideExport,
+    LiveByConfiguration,
+    IneligibleResource,
+    DetachedResource,
+    IndexMissing,
+    UnsupportedFormat,
+    MalformedIndex,
+    EntryMissing,
+}
+
+/// <summary>The effective revision and the outcome of checking exported metadata.</summary>
+public sealed record StoryRevisionInspection(
+    string ResourcePath, string? IndexPath, StoryRevisionLookupStatus Status, string Revision);
+
 /// <summary>Default resource codec. Paths identify authored resources, never live scene objects.
 /// Supply identity/resolution callbacks for baked entities or consumer resources without authored paths.</summary>
 public sealed class StoryResourceCheckpointBindings : IStoryCheckpointBindings
@@ -34,37 +54,226 @@ public sealed class StoryResourceCheckpointBindings : IStoryCheckpointBindings
 
     public string GraphId(StoryGraph graph)=>_identity(graph);
 
-    public string Revision(StoryGraph graph) =>
-        (_useExportedRevisions ? StoryExportedRevisions.Find(graph) : null) ?? ComputeRevision(graph);
+    public string Revision(StoryGraph graph)
+    {
+        if (_useExportedRevisions)
+        {
+            string? baked;
+            using (Diagnostics.StoryProfiler.Measure("baked revision lookup", graph))
+                baked = StoryExportedRevisions.Find(graph);
+            if (baked != null) return baked;
+        }
+        using var timing = Diagnostics.StoryProfiler.Measure("live revision calculation", graph);
+        return ComputeRevision(graph);
+    }
+
+    /// <summary>Explain which revision these bindings use for a loaded graph. A fallback calculates
+    /// the live hash, so call on the Godot owner thread from debug tooling rather than per frame.</summary>
+    public StoryRevisionInspection InspectRevision(StoryGraph graph)
+    {
+        string? index = null;
+        string? baked = null;
+        var status = OS.HasFeature("template")
+            ? StoryRevisionLookupStatus.LiveByConfiguration
+            : StoryRevisionLookupStatus.LiveOutsideExport;
+        if (_useExportedRevisions) baked = StoryExportedRevisions.Find(graph, out index, out status);
+        return new(graph.ResourcePath, index, status, baked ?? ComputeRevision(graph));
+    }
+
+    /// <summary>Read the raw index for a graph path from the currently mounted export.
+    /// Returns null if the path is ineligible or the export has no index for it.</summary>
+    public static string? ReadExportedRevisionIndex(string graphResourcePath)
+    {
+        if (!StoryExportedRevisions.ValidPath(graphResourcePath)) return null;
+        string index = StoryExportedRevisions.IndexPath(graphResourcePath);
+        return Godot.FileAccess.FileExists(index) ? Godot.FileAccess.GetFileAsString(index) : null;
+    }
 
     // IgnoreDeep loads saved content without disturbing the editor cache but
     // can create multiple instances of the same external resource. Intern its
     // paths to reproduce the reference order of the game's normal cached load.
     internal static string BakeRevision(StoryGraph graph) => ComputeRevision(graph, internPaths: true);
 
+    internal const string RevisionAlgorithm = "2";
+
     static string ComputeRevision(StoryGraph graph, bool internPaths = false)
     {
         var seen = new Dictionary<object, int>();
-        var text = new StringBuilder();
+        using var bytes = new MemoryStream();
+        using var writer = new BinaryWriter(bytes, Encoding.UTF8, leaveOpen: true);
+        writer.Write("StoryGraph revision " + RevisionAlgorithm);
+
         void ResourceValue(Resource resource)
         {
             object key = internPaths && resource.ResourcePath is { Length: > 0 } path ? path : resource;
-            if (seen.TryGetValue(key, out int index)) { text.Append("ref:").Append(index); return; }
+            if (seen.TryGetValue(key, out int index))
+            {
+                writer.Write((byte)1);
+                writer.Write(index);
+                return;
+            }
             seen.Add(key, seen.Count);
-            text.Append(resource.GetType().FullName).Append('{');
+            writer.Write((byte)2);
+            writer.Write(resource.GetType().FullName!);
             foreach (string name in StoryNativeValues.StoredNames(resource).OrderBy(name => name, StringComparer.Ordinal))
             {
                 if (name is "resource_path" or "resource_scene_unique_id" or "EditorPosition") continue;
+                writer.Write(true);
+                writer.Write(name);
                 using var value = resource.Get(name);
-                text.Append(name).Append('=');
                 Value(value);
             }
-            text.Append('}');
+            writer.Write(false);
         }
-        void Value(Variant value){switch(value.VariantType){case Variant.Type.Object:if(value.AsGodotObject() is Resource r)ResourceValue(r);else if(value.AsGodotObject()!=null)throw new InvalidOperationException("Live object in durable content.");else text.Append("null");break;case Variant.Type.Array:foreach(var item in StoryNativeValues.Items(value))Value(item);break;case Variant.Type.Dictionary:StoryNativeValues.VisitOrderedDictionary(value,(key,item)=>{Value(key);Value(item);});break;default:text.Append((int)value.VariantType).Append(':').Append(JsonSerializer.Serialize(value.ToString()));break;}text.Append(';');}
-        ResourceValue(graph);return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
+
+        void Value(Variant value)
+        {
+            writer.Write((int)value.VariantType);
+            switch (value.VariantType)
+            {
+                case Variant.Type.Object:
+                    if (value.AsGodotObject() is Resource resource) ResourceValue(resource);
+                    else if (value.AsGodotObject() != null) throw new InvalidOperationException("Live object in durable content.");
+                    else writer.Write((byte)0);
+                    break;
+                case Variant.Type.Array:
+                    foreach (var item in StoryNativeValues.Items(value))
+                    {
+                        writer.Write(true);
+                        Value(item);
+                    }
+                    writer.Write(false);
+                    break;
+                case Variant.Type.Dictionary:
+                    StoryNativeValues.VisitOrderedDictionary(value, (key, item) =>
+                    {
+                        writer.Write(true);
+                        Value(key);
+                        Value(item);
+                    });
+                    writer.Write(false);
+                    break;
+                case Variant.Type.Nil:
+                    break;
+                case Variant.Type.Bool:
+                    writer.Write(value.AsBool());
+                    break;
+                case Variant.Type.Int:
+                    writer.Write(value.AsInt64());
+                    break;
+                case Variant.Type.Float:
+                    writer.Write(value.AsDouble());
+                    break;
+                case Variant.Type.String:
+                    writer.Write(value.AsString());
+                    break;
+                case Variant.Type.Rid:
+                case Variant.Type.Callable:
+                case Variant.Type.Signal:
+                    throw new InvalidOperationException("Live handle in durable content: " + value.VariantType);
+                default:
+                    // Native value encoding keeps full precision for vectors, colors, transforms,
+                    // packed arrays and other Godot data types without serializing objects.
+                    byte[] native = GD.VarToBytes(value);
+                    writer.Write(native.Length);
+                    writer.Write(native);
+                    break;
+            }
+        }
+
+        ResourceValue(graph);
+        writer.Flush();
+        return Convert.ToHexString(SHA256.HashData(bytes.GetBuffer().AsSpan(0, checked((int)bytes.Length))));
     }
-    public sealed class ValueData {public StoryArgument.ValueKind Kind {get;set;}public string Text {get;set;}="";public double Number {get;set;}public int Integer {get;set;}public bool Boolean {get;set;}public string Reference {get;set;}="";public double[] Components {get;set;}=Array.Empty<double>();}
-    public string Encode(StoryArgument argument){if(argument.Input!=null)throw new InvalidOperationException("Encode resolved arguments only.");var value=new ValueData{Kind=argument.Kind};switch(argument.Kind){case StoryArgument.ValueKind.Text:value.Text=argument.Text;break;case StoryArgument.ValueKind.Number:if(!double.IsFinite(argument.Number))throw new InvalidOperationException("Nonfinite argument.");value.Number=argument.Number;break;case StoryArgument.ValueKind.Integer:value.Integer=argument.Integer;break;case StoryArgument.ValueKind.Boolean:value.Boolean=argument.Boolean;break;case StoryArgument.ValueKind.Reference:value.Reference=_identity(argument.Reference??throw new InvalidOperationException("Missing durable reference."));if(string.IsNullOrWhiteSpace(value.Reference))throw new InvalidOperationException("Empty durable reference identity.");break;case StoryArgument.ValueKind.Vector:value.Components=new double[]{argument.Vector.X,argument.Vector.Y};break;case StoryArgument.ValueKind.Colour:value.Components=new double[]{argument.Colour.R,argument.Colour.G,argument.Colour.B,argument.Colour.A};break;default:throw new InvalidOperationException("Unsupported durable value.");}return JsonSerializer.Serialize(value);}
-    public StoryArgument Decode(string encoded){var v=JsonSerializer.Deserialize<ValueData>(encoded)??throw new InvalidOperationException("Missing durable value.");if(!Enum.IsDefined(v.Kind))throw new InvalidOperationException("Unknown durable value kind.");var a=new StoryArgument{Kind=v.Kind,Text=v.Text,Number=v.Number,Integer=v.Integer,Boolean=v.Boolean};switch(v.Kind){case StoryArgument.ValueKind.Reference:a.Reference=_resolve(v.Reference);a.ResourceTypes=a.Reference.GetType().Name;break;case StoryArgument.ValueKind.Vector:if(v.Components.Length!=2)throw new InvalidOperationException("Invalid vector.");a.Vector=new((float)v.Components[0],(float)v.Components[1]);break;case StoryArgument.ValueKind.Colour:if(v.Components.Length!=4)throw new InvalidOperationException("Invalid colour.");a.Colour=new((float)v.Components[0],(float)v.Components[1],(float)v.Components[2],(float)v.Components[3]);break;}return a;}
+
+    // The version and type prefix identify the entire payload. Text and resource identities
+    // occupy the rest of the string, so they need no escaping or delimiter restrictions.
+    const string ArgumentVersion = "a1:";
+    const NumberStyles RealStyle = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint |
+        NumberStyles.AllowExponent;
+
+    public string Encode(StoryArgument argument)
+    {
+        if (argument.Input != null) throw new InvalidOperationException("Encode resolved arguments only.");
+        return ArgumentVersion + (argument.Kind switch
+        {
+            StoryArgument.ValueKind.Text => "t:" + argument.Text,
+            StoryArgument.ValueKind.Number => "n:" + FormatNumber(argument.Number),
+            StoryArgument.ValueKind.Integer => "i:" + argument.Integer.ToString(CultureInfo.InvariantCulture),
+            StoryArgument.ValueKind.Boolean => argument.Boolean ? "b:1" : "b:0",
+            StoryArgument.ValueKind.Reference => "r:" + ResourceIdentity(argument),
+            StoryArgument.ValueKind.Vector => $"v:{FormatComponent(argument.Vector.X)},{FormatComponent(argument.Vector.Y)}",
+            StoryArgument.ValueKind.Colour => $"c:{FormatComponent(argument.Colour.R)},{FormatComponent(argument.Colour.G)}," +
+                $"{FormatComponent(argument.Colour.B)},{FormatComponent(argument.Colour.A)}",
+            _ => throw new InvalidOperationException("Unsupported durable value."),
+        });
+    }
+
+    public StoryArgument Decode(string encoded)
+    {
+        if (!encoded.StartsWith(ArgumentVersion, StringComparison.Ordinal) || encoded.Length < 5 || encoded[4] != ':')
+            throw new InvalidOperationException("Invalid or unsupported durable argument encoding.");
+
+        var payload = encoded.AsSpan(5);
+        switch (encoded[3])
+        {
+            case 't':
+                return new() { Kind = StoryArgument.ValueKind.Text, Text = payload.ToString() };
+            case 'n':
+                if (!double.TryParse(payload, RealStyle, CultureInfo.InvariantCulture, out double number) ||
+                    !double.IsFinite(number)) throw InvalidArgument();
+                return new() { Kind = StoryArgument.ValueKind.Number, Number = number };
+            case 'i':
+                if (!int.TryParse(payload, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int integer))
+                    throw InvalidArgument();
+                return new() { Kind = StoryArgument.ValueKind.Integer, Integer = integer };
+            case 'b':
+                if (!payload.SequenceEqual("0") && !payload.SequenceEqual("1")) throw InvalidArgument();
+                return new() { Kind = StoryArgument.ValueKind.Boolean, Boolean = payload[0] == '1' };
+            case 'r':
+                if (payload.IsWhiteSpace()) throw InvalidArgument();
+                var reference = _resolve(payload.ToString());
+                return new() { Kind = StoryArgument.ValueKind.Reference, Reference = reference, ResourceTypes = reference.GetType().Name };
+            case 'v':
+                Span<float> vector = stackalloc float[2];
+                ParseComponents(payload, vector);
+                return new() { Kind = StoryArgument.ValueKind.Vector, Vector = new(vector[0], vector[1]) };
+            case 'c':
+                Span<float> colour = stackalloc float[4];
+                ParseComponents(payload, colour);
+                return new() { Kind = StoryArgument.ValueKind.Colour, Colour = new(colour[0], colour[1], colour[2], colour[3]) };
+            default:
+                throw InvalidArgument();
+        }
+    }
+
+    string ResourceIdentity(StoryArgument argument)
+    {
+        string identity = _identity(argument.Reference ?? throw new InvalidOperationException("Missing durable reference."));
+        if (string.IsNullOrWhiteSpace(identity)) throw new InvalidOperationException("Empty durable reference identity.");
+        return identity;
+    }
+
+    static string FormatNumber(double value)
+    {
+        if (!double.IsFinite(value)) throw new InvalidOperationException("Nonfinite durable argument.");
+        return value.ToString("R", CultureInfo.InvariantCulture);
+    }
+
+    static string FormatComponent(float value)
+    {
+        if (!float.IsFinite(value)) throw new InvalidOperationException("Nonfinite durable argument.");
+        return value.ToString("R", CultureInfo.InvariantCulture);
+    }
+
+    static void ParseComponents(ReadOnlySpan<char> payload, Span<float> components)
+    {
+        Span<System.Range> ranges = stackalloc System.Range[components.Length + 1];
+        if (payload.Split(ranges, ',') != components.Length) throw InvalidArgument();
+        for (int i = 0; i < components.Length; i++)
+            if (!float.TryParse(payload[ranges[i]], RealStyle, CultureInfo.InvariantCulture, out components[i]) ||
+                !float.IsFinite(components[i])) throw InvalidArgument();
+    }
+
+    static InvalidOperationException InvalidArgument() => new("Invalid durable argument value.");
 }

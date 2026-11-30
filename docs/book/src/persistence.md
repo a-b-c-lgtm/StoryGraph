@@ -9,4 +9,6 @@ The tutorial's `DurableQuestStore` is a small file-backed host store for campaig
 
 A game with its own save system can restart short replayable conversations at Entry. Use a durable continuation where resuming the exact wait, dialogue, or operation matters. A production multiplayer host supplies its own authoritative store, participant authentication, clock, and subscription cleanup. See `DURABLE_EXECUTION.md` in the SDK for the host contracts.
 
+StoryGraph's default bindings encode resolved arguments and graph inputs as versioned, typed strings. Your store chooses the checkpoint's serialization and storage. This format change and revision algorithm 2 require a fresh save when upgrading from an SDK that used the earlier default bindings.
+
 For packaged games, see [Exported graph revisions](runtime.md#exported-graph-revisions) for the default lookup and when to opt out.

@@ -10,7 +10,7 @@ PROJECT=ROOT/'sample'
 def engine_diagnostics(output):
     """Never suppress shutdown resources, leaked instances, or script errors."""
     lines=re.sub(r'\x1b\[[0-9;]*m','',output).splitlines()
-    return [line for line in lines if line.startswith(('ERROR:','SCRIPT ERROR:','Leaked instance:','Resource still in use:')) or 'Failed to unload assemblies' in line or re.match(r'WARNING: \d+ ObjectDB instances? (?:was|were) leaked at exit',line)]
+    return [line for line in lines if line.startswith(('ERROR:','SCRIPT ERROR:','handle_crash:','Leaked instance:','Resource still in use:')) or 'Failed to unload assemblies' in line or re.match(r'WARNING: \d+ ObjectDB instances? (?:was|were) leaked at exit',line)]
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)

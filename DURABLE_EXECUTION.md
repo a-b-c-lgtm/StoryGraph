@@ -23,9 +23,38 @@ When the Story Graph editor plugin is enabled, exporting a game adds a revision 
 durability/use_exported_revisions=false
 ```
 
-Baked revisions assume that packaged graphs and their referenced resources stay immutable in the running game. Use live revisions for a host that edits cached graph resources, overrides or remaps them at runtime, or uses an export transform that changes their fingerprinted properties. For example, a host can use live bindings for modded graph packs. The index records the same content hash as live validation. Checkpoint fields, graph IDs and compatibility checks still use the existing format and rules.
+Baked revisions assume that packaged graphs and their referenced resources stay immutable in the running game. Use live revisions for a host that edits cached graph resources, overrides or remaps them at runtime, or uses an export transform that changes their fingerprinted properties. For example, a host can use live bindings for modded graph packs. The index records the same content hash as live validation. Checkpoint fields and graph IDs are independent of the index format.
 
 Editor play and hot reload always compute live revisions from the current resources. The next export rebuilds the index from saved assets and dependencies. Graphs created in code, detached loads, scene-local graph copies, and graphs without a usable index fall back to live calculation. Host command support, input validation and checkpoint cursor checks still run at runtime.
+
+### Inspect export metadata
+
+Exports store a UTF-8 `.idx` sidecar for each owner resource or scene under `res://addons/story_graph/.revisions-v2/`. That directory version identifies the revision algorithm. An index starts with `STORYGRAPH-REVISIONS`, a tab and the encoding version `1`. Each following line contains a 64-character revision hash, a tab and a resource path. Lines use LF. The path escapes backslash, tab, carriage return and newline as `\\`, `\t`, `\r` and `\n`. A scene or resource can own several embedded graphs, whose paths include their `::` subresource IDs.
+
+Re-export with the current editor plugin to bake revision algorithm 2. Missing, invalid and unsupported indexes fall back to live hashing. The index encoding remains at version 1.
+
+Use the same bindings as the runner, so the report reflects its per-binding override. In an exported game's debug console or logging code, query a loaded graph. For an embedded graph, use the instance assigned to the owning scene or resource.
+
+```csharp
+var info = bindings.InspectRevision(graph);
+GD.Print($"{info.Status} {info.ResourcePath} {info.IndexPath ?? "(no index)"} {info.Revision}");
+
+if (StoryResourceCheckpointBindings.ReadExportedRevisionIndex(graph.ResourcePath) is { } text)
+    System.IO.File.WriteAllText(ProjectSettings.GlobalizePath("user://story-revisions.idx"), text);
+```
+
+Inspection reports the effective revision and the reason for a live fallback, including a detached resource, missing entry, malformed index or unsupported version. It calculates a live revision when needed. Call it on the Godot owner thread when diagnosing a lookup. The dump reads from the mounted export, including files packed inside a PCK.
+
+Use the SDK CLI to read the dumped file or the extracted sidecars. Pass a directory to inspect its `.idx` files recursively, or pass `-` to read one index from standard input.
+
+```sh
+python3 tools/dump_revision_index.py story-revisions.idx
+python3 tools/dump_revision_index.py extracted/addons/story_graph/.revisions-v2 --json
+```
+
+### Durable argument format
+
+The default bindings encode resolved command arguments and graph inputs as versioned, typed strings. The host still chooses how to persist the checkpoint. The default codec and live revision hashing now run without a JSON serializer. Use a fresh save when upgrading from the previous default bindings. Revision algorithm 2 produces new hashes, and the argument decoder expects the new encoding.
 
 ## Recovery protocol
 

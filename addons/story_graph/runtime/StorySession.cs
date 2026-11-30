@@ -163,7 +163,19 @@ public partial class StorySession : Node,IStoryDialogueController
     public Task<bool> RunStaged(CutsceneDefinition definition,string completedId="",object? caller=null)=>RunCore(definition,completedId,true,caller,true);
     Task<bool> RunCore(CutsceneDefinition definition,string completedId,bool staged,object? caller,bool attachChoices){
         if(Active||InputBlocked)throw new InvalidOperationException("A story is already running or this host is unavailable.");
-        var graph=definition.Graph??throw new InvalidOperationException("Assign a graph.");var errors=staged?new List<string>():GraphValidator.Errors(graph);if(!staged&&errors.Count==0)errors.AddRange(ValidateBindings(graph,Scope??StorySceneValidation.ScopeFor(this)));if(errors.Count>0)throw new InvalidOperationException(string.Join("\n",errors));
+        var graph=definition.Graph??throw new InvalidOperationException("Assign a graph.");
+        if(!staged)
+        {
+            List<string> errors;
+            using(Diagnostics.StoryProfiler.Measure("early graph validation",graph))
+                errors=GraphValidator.Errors(graph);
+            if(errors.Count==0)
+            {
+                using var timing=Diagnostics.StoryProfiler.Measure("early scene bindings",graph);
+                errors.AddRange(ValidateBindings(graph,Scope??StorySceneValidation.ScopeFor(this)));
+            }
+            if(errors.Count>0)throw new InvalidOperationException(string.Join("\n",errors));
+        }
         CompletionId=completedId;Runner.AttachChoices=attachChoices;EnsureView();_result=new();var result=_result.Task;
         var effective=definition;
         if(string.IsNullOrWhiteSpace(definition.Id)){effective=new(){Id=Guid.NewGuid().ToString("N"),Graph=definition.Graph,AllowCancel=definition.AllowCancel,Outcomes=definition.Outcomes,InputValues=definition.InputValues};}

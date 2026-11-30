@@ -2,7 +2,6 @@
 using Godot;
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
 
 namespace StoryGraphKit.Editor;
 
@@ -41,7 +40,7 @@ internal partial class StoryRevisionExportPlugin : EditorExportPlugin
             return false;
         });
         if (revisions.Count != 0)
-            AddFile(StoryExportedRevisions.IndexPath(path), JsonSerializer.SerializeToUtf8Bytes(revisions), false);
+            AddFile(StoryExportedRevisions.IndexPath(path), StoryExportedRevisions.Encode(revisions), false);
     }
 }
 #endif

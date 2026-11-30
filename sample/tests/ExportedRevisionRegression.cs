@@ -1,7 +1,10 @@
 using Godot;
 using System;
 using System.Diagnostics;
+using System.Collections.Generic;
+using System.Text;
 using System.IO;
+using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using StoryGraphKit;
@@ -53,14 +56,25 @@ internal static class ExportedRevisionRegression
             {
                 string computed = Live().Revision(graph);
                 check(StoryExportedRevisions.Find(graph) == computed,
-                    $"Export contains the legacy content revision for {graph.ResourcePath}");
+                    $"Export contains the current live content revision for {graph.ResourcePath}");
                 check(Baked().Revision(graph) == computed, "Baked bindings preserve the checkpoint revision");
+                var inspection = Baked().InspectRevision(graph);
+                string? index = StoryResourceCheckpointBindings.ReadExportedRevisionIndex(graph.ResourcePath);
+                check(inspection.Status == StoryRevisionLookupStatus.Baked && inspection.Revision == computed &&
+                    inspection.IndexPath?.EndsWith(".idx", StringComparison.Ordinal) == true &&
+                    index?.StartsWith("STORYGRAPH-REVISIONS\t1\n", StringComparison.Ordinal) == true,
+                    "Debug lookup reports the effective baked revision and can read the mounted index");
             }
+            File.WriteAllText(args[verify + 2], StoryResourceCheckpointBindings.ReadExportedRevisionIndex(embedded.ResourcePath)!);
             var detached = ResourceLoader.Load<CutsceneDefinition>(EmbeddedPath,
                 cacheMode: ResourceLoader.CacheMode.IgnoreDeep).Graph!;
             detached.Beats[1].Text += " changed";
             check(StoryExportedRevisions.Find(detached) == null && Baked().Revision(detached) != Live().Revision(embedded),
                 "A detached, changed graph falls back even when an index exists for its original path");
+            var detachedInspection = Baked().InspectRevision(detached);
+            check(detachedInspection.Status == StoryRevisionLookupStatus.DetachedResource &&
+                detachedInspection.Revision == Live().Revision(detached),
+                "Debug lookup explains the detached resource fallback and returns the live revision");
             var dynamic = StoryPerformance.Graph(8);
             check(Baked().Revision(dynamic) == Live().Revision(dynamic), "An in-memory graph uses live revision calculation");
 
@@ -80,6 +94,8 @@ internal static class ExportedRevisionRegression
             ProjectSettings.SetSetting("story_graph/durability/use_exported_revisions", false);
             check(new StoryResourceCheckpointBindings().Revision(embedded) == liveRevision,
                 "The project setting opts out of baked lookup for modified packaged graphs");
+            check(new StoryResourceCheckpointBindings().InspectRevision(embedded).Status ==
+                StoryRevisionLookupStatus.LiveByConfiguration, "Debug lookup explains the project opt-out");
             check(Baked().Revision(embedded) == bakedRevision,
                 "An explicit binding override takes precedence over the project setting");
             return true;
@@ -96,6 +112,8 @@ internal static class ExportedRevisionRegression
 
     internal static void VerifyLiveChanges(Action<bool, string> check)
     {
+        VerifyIndexCodec(check);
+        VerifyArgumentCodec(check);
         const string path = "user://revision-reload.tres";
         var authored = StoryPerformance.Graph(8);
         check(ResourceSaver.Save(authored, path) == Error.Ok, "Write authored resource for revision reload");
@@ -114,6 +132,90 @@ internal static class ExportedRevisionRegression
         var isolated = ResourceLoader.Load<StoryGraph>(CampaignPath, cacheMode: ResourceLoader.CacheMode.IgnoreDeep);
         check(StoryResourceCheckpointBindings.BakeRevision(isolated) == Live().Revision(shared),
             "Export hashing preserves reference identity for shared dependencies loaded independently");
+    }
+
+    static void VerifyArgumentCodec(Action<bool, string> check)
+    {
+        const string identity = "quest:reward,猫\t\n";
+        var reward = new TestItem();
+        var codec = new StoryResourceCheckpointBindings(
+            resource => resource == reward ? identity : throw new InvalidOperationException("Unexpected reference."),
+            key => key == identity ? reward : throw new InvalidOperationException("Unexpected identity."));
+        var arguments = new StoryArgument[]
+        {
+            new() { Kind = StoryArgument.ValueKind.Text, Text = "" },
+            new() { Kind = StoryArgument.ValueKind.Text, Text = "a1:t: \"line\"\n猫\t,:" },
+            new() { Kind = StoryArgument.ValueKind.Number, Number = Math.BitIncrement(1.0) },
+            new() { Kind = StoryArgument.ValueKind.Number, Number = -0.0 },
+            new() { Kind = StoryArgument.ValueKind.Integer, Integer = int.MinValue },
+            new() { Kind = StoryArgument.ValueKind.Boolean, Boolean = false },
+            new() { Kind = StoryArgument.ValueKind.Boolean, Boolean = true },
+            new() { Kind = StoryArgument.ValueKind.Reference, Reference = reward },
+            new() { Kind = StoryArgument.ValueKind.Vector, Vector = new(float.Epsilon, -1.25f) },
+            new() { Kind = StoryArgument.ValueKind.Colour, Colour = new(0.25f, -0.5f, 1.25f, 0.75f) },
+        };
+
+        CultureInfo culture = CultureInfo.CurrentCulture;
+        string[] encoded = arguments.Select(codec.Encode).ToArray();
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+            check(arguments.Select(codec.Encode).SequenceEqual(encoded) &&
+                encoded.Zip(arguments).All(pair =>
+                {
+                    var decoded = codec.Decode(pair.First);
+                    return decoded.Kind == pair.Second.Kind && codec.Encode(decoded) == pair.First &&
+                        Equals(decoded.Value(), pair.Second.Value());
+                }), "Durable arguments round-trip every type across cultures with Unicode, delimiters and precise values");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
+
+        bool Rejected(Action action)
+        {
+            try { action(); return false; }
+            catch (InvalidOperationException) { return true; }
+        }
+
+        string[] invalid =
+        {
+            "{\"Kind\":0}", "a2:t:old", "a1:", "a1:x:unknown", "a1:b: true", "a1:r: ",
+            "a1:n:NaN", "a1:n:1e999", "a1:i:2147483648", "a1:v:1,2,3", "a1:v:1,",
+            "a1:c:1,2,3", "a1:c:1,2,3,Infinity",
+        };
+        check(invalid.All(value => Rejected(() => codec.Decode(value))) &&
+            Rejected(() => codec.Encode(new() { Kind = StoryArgument.ValueKind.Number, Number = double.NaN })) &&
+            Rejected(() => codec.Encode(new() { Kind = StoryArgument.ValueKind.Vector, Vector = new(float.PositiveInfinity, 0) })) &&
+            Rejected(() => codec.Encode(new() { Kind = StoryArgument.ValueKind.Reference })),
+            "Durable arguments reject old encodings, invalid values, missing references and nonfinite components");
+    }
+
+    static void VerifyIndexCodec(Action<bool, string> check)
+    {
+        const string header = "STORYGRAPH-REVISIONS\t1\n";
+        const string first = "res://" + "Graph.tscn::first";
+        const string second = "res://" + "Graph.tscn::localized-猫\\tab\tline\nend\r";
+        string revision = new('a', 64);
+        string secondRevision = new('b', 64);
+        var entries = new Dictionary<string, string> { [second] = secondRevision, [first] = revision };
+        string encoded = Encoding.UTF8.GetString(StoryExportedRevisions.Encode(entries));
+        check(encoded.StartsWith(header + revision + "\t" + first + "\n", StringComparison.Ordinal) &&
+            StoryExportedRevisions.Decode(encoded, first, out var baked) == revision &&
+            baked == StoryRevisionLookupStatus.Baked &&
+            StoryExportedRevisions.Decode(encoded, second, out _) == secondRevision,
+            "Revision index is deterministic and round-trips embedded and escaped resource paths");
+        check(StoryExportedRevisions.Decode(encoded, "res://" + "missing.tres", out var missing) == null &&
+            missing == StoryRevisionLookupStatus.EntryMissing, "An absent index entry falls back");
+        check(StoryExportedRevisions.Decode("STORYGRAPH-REVISIONS\t99\n", first, out var version) == null &&
+            version == StoryRevisionLookupStatus.UnsupportedFormat, "An unknown index format falls back");
+        foreach (string malformed in new[] { "", header + "short\t" + first, encoded + revision + "\t" + first,
+                     encoded + revision + "\tres://bad\\q" })
+        {
+            check(StoryExportedRevisions.Decode(malformed, first, out var status) == null &&
+                status == StoryRevisionLookupStatus.MalformedIndex, "An invalid revision index falls back");
+        }
     }
 
     static void Benchmark(string path, bool baked)

@@ -6,6 +6,7 @@ import platform
 import shutil
 import statistics
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -47,6 +48,29 @@ def run(command, project, log, *, sdk_check=False):
     print(f'PASS · {log.stem}', flush=True)
 
 
+EXPORT_GUARD = Path(__file__).with_name('export_guard')
+GUARD_COMPLETED = 'STORYGRAPH FIXTURE EXPORT GC REGION COMPLETED'
+
+
+def install_export_guard(project):
+    """Enable the editor-only guard in a disposable export fixture."""
+    plugin = 'res://addons/story_graph/plugin.cfg'
+    guard = 'res://addons/benchmark_export_guard/plugin.cfg'
+    shutil.copytree(EXPORT_GUARD, project/'addons/benchmark_export_guard')
+    config = project/'project.godot'
+    text = config.read_text()
+    original = f'enabled=PackedStringArray("{plugin}")'
+    if text.count(original) != 1:
+        raise SystemExit('The export fixture must enable the StoryGraph editor plugin.')
+    config.write_text(text.replace(original, f'enabled=PackedStringArray("{plugin}", "{guard}")'))
+
+
+def export_release(editor, project, preset, archive, log):
+    run(editor+['--export-release', preset, str(archive)], project, log, sdk_check=True)
+    if sum(line.startswith(GUARD_COMPLETED + ' (') for line in log.read_text().splitlines()) != 1:
+        raise SystemExit(f'{log.name}: the export GC guard did not complete. See {log}.')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--godot', default='godot')
@@ -78,6 +102,7 @@ def main():
         config.write_text(config.read_text()
                           .replace('run/main_scene="res://scenes/Samples.tscn"', 'run/main_scene="res://tests/Regression.tscn"')
                           .replace('[rendering]', '[rendering]\ntextures/vram_compression/import_etc2_astc=true'))
+        install_export_guard(project)
         (project/'export_presets.cfg').write_text(PRESET)
         if not (project/'SignalHouse.sln').exists():
             run(['dotnet', 'new', 'sln', '-n', 'SignalHouse'], project, output/'solution.log')
@@ -92,12 +117,22 @@ def main():
         run(runtime+['--sdk-build-revision-fixtures'], project, output/'fixtures.log', sdk_check=True)
         run(runtime+['--sdk-write-revision-checkpoint', str(checkpoint)], project, output/'checkpoint.log', sdk_check=True)
         archive = root/'RevisionFixture.zip'
-        run(editor+['--export-release', 'Revision Fixture', str(archive)], project, output/'export.log', sdk_check=True)
+        export_release(editor, project, 'Revision Fixture', archive, output/'export.log')
         run(['ditto', '-x', '-k', str(archive), str(root/'app')], project, output/'unpack.log')
         executable, = (root/'app').glob('*.app/Contents/MacOS/*')
         launch = [str(executable), '--headless', '--verbose', '-ApplePersistence', 'NO', '--']
-        run(launch+['--sdk-verify-exported-revisions', str(checkpoint)],
+        mounted_index = output/'exported-embedded.idx'
+        run(launch+['--sdk-verify-exported-revisions', str(checkpoint), str(mounted_index)],
             root, output/'exported-revisions.log', sdk_check=True)
+        dump = output/'dumped-index.json'
+        run([sys.executable, str(Path(__file__).with_name('dump_revision_index.py')),
+             str(mounted_index), '--json'], root, dump)
+        index, = json.loads(dump.read_text())
+        entry, = index['entries']
+        if index['format_version'] != 1 or not entry['path'].startswith('res://tests/ExportRevisionEmbedded.tres::'):
+            raise SystemExit('Dumped index did not contain the expected embedded revision.')
+        if json.loads(checkpoint.read_text())['Interpreter']['Revisions'].get(entry['path']) != entry['revision']:
+            raise SystemExit('Dumped revision did not match the live checkpoint.')
         for trial in range(args.repeats):
             modes = ('live', 'baked') if trial % 2 == 0 else ('baked', 'live')
             for mode in modes:

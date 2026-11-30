@@ -15,6 +15,9 @@ class DiagnosticsTests(unittest.TestCase):
     def test_script_errors_and_ansi_are_errors(self):
         self.assertEqual(engine_diagnostics('\x1b[31mSCRIPT ERROR: example\x1b[0m'),['SCRIPT ERROR: example'])
         self.assertEqual(engine_diagnostics('ERROR: unexpected game error'),['ERROR: unexpected game error'])
+    def test_native_crash_banner_is_an_error(self):
+        line = 'handle_crash: Program crashed with signal 11'
+        self.assertEqual(engine_diagnostics(line), [line])
     def test_assembly_unload_failure_is_an_error(self):
         line=".NET: Failed to unload assemblies. Please check the issue tracker."
         self.assertEqual(engine_diagnostics(line),[line])

@@ -25,6 +25,8 @@ internal static class StoryStress
         object result = mode switch
         {
             "dialogue" or "cutscene" => await Startup(owner, mode, count, profile: true),
+            "dialogue-prewarmed" or "cutscene-prewarmed" =>
+                await Startup(owner, mode.Split('-')[0], count, profile: true, prewarm: true),
             "dialogue-unprofiled" or "cutscene-unprofiled" =>
                 await Startup(owner, mode.Split('-')[0], count, profile: false),
             "direct" or "on-demand" => await Campaign(owner, mode, size, count),
@@ -51,7 +53,11 @@ internal static class StoryStress
         (after.Timings.GetValueOrDefault(key)?.TotalMs ?? 0) -
         (before.Timings.GetValueOrDefault(key)?.TotalMs ?? 0);
 
-    static async Task<object> Startup(Node owner, string mode, int count, bool profile)
+    static long PhaseCount(StoryProfileSnapshot before, StoryProfileSnapshot after, string key) =>
+        (after.Timings.GetValueOrDefault(key)?.Count ?? 0) -
+        (before.Timings.GetValueOrDefault(key)?.Count ?? 0);
+
+    static async Task<object> Startup(Node owner, string mode, int count, bool profile, bool prewarm = false)
     {
         string path = mode == "dialogue" ? "res://scenes/BasicDialogue.tscn" : "res://scenes/SignalHouse.tscn";
         bool rendered = DisplayServer.GetName() != "headless";
@@ -61,12 +67,26 @@ internal static class StoryStress
         for (int iteration = 0; iteration <= count; iteration++)
         {
             await Frame(owner);
+            double prewarmMs = 0;
+            if (iteration == 0)
+            {
+                Require(!StoryCommandRegistry.IsPrepared, "The command registry initialized before the startup probe.");
+                if (prewarm)
+                {
+                    long started = Stopwatch.GetTimestamp();
+                    _ = StoryCommandRegistry.Commands.Count;
+                    prewarmMs = Ms(started, Stopwatch.GetTimestamp());
+                    Require(StoryCommandRegistry.IsPrepared, "The command registry did not initialize.");
+                }
+            }
+            await Frame(owner);
             long loadStarted = Stopwatch.GetTimestamp();
             var packed = GD.Load<PackedScene>(path);
             double loadMs = Ms(loadStarted, Stopwatch.GetTimestamp());
             if (iteration == 0) warmScene = packed;
             else Require(ReferenceEquals(warmScene, packed), "Warm startup lost the cached authored scene.");
-            rows.Add(await StartScene(owner, packed, mode, rendered, profiler, iteration, loadMs));
+            rows.Add(await StartScene(owner, packed, mode, rendered, profiler, iteration, loadMs, prewarmMs,
+                StoryCommandRegistry.IsPrepared));
             await Frame(owner);
         }
         GC.KeepAlive(warmScene);
@@ -74,7 +94,7 @@ internal static class StoryStress
     }
 
     static async Task<object> StartScene(Node owner, PackedScene packed, string mode, bool rendered,
-        StoryProfiler? profile, int iteration, double loadMs)
+        StoryProfiler? profile, int iteration, double loadMs, double prewarmMs, bool registryAfterLoad)
     {
         long mountStarted = Stopwatch.GetTimestamp();
         var scene = packed.Instantiate();
@@ -110,6 +130,7 @@ internal static class StoryStress
         owner.GetTree().ProcessFrame += OnFrame;
         session.DurableChanged += OnDurable;
         session.LineShown += OnLine;
+        bool registryBeforeActivation = StoryCommandRegistry.IsPrepared;
         long activation = Stopwatch.GetTimestamp();
         Task<bool> run;
         try
@@ -134,6 +155,7 @@ internal static class StoryStress
             session.LineShown -= OnLine;
         }
 
+        bool registryAfterPresentation = StoryCommandRegistry.IsPrepared;
         var after = profile?.Sample();
         ulong framesSampled = Engine.GetProcessFrames() - firstFrame;
 
@@ -157,10 +179,21 @@ internal static class StoryStress
         return new
         {
             iteration, temperature = iteration == 0 ? "cold" : "warm", scene_load_ms = loadMs, scene_mount_ms = mountMs,
+            registry_prewarm_ms = prewarmMs,
+            registry_ready_after_load = registryAfterLoad ? 1 : 0,
+            registry_ready_before_activation = registryBeforeActivation ? 1 : 0,
+            registry_ready_after_presentation = registryAfterPresentation ? 1 : 0,
+            load_mount_activation_to_draw_ms = drawn == 0 ? (double?)null : prewarmMs + loadMs + mountMs + Ms(activation, drawn),
             activation_to_presentation_ms = Ms(activation, presented),
             activation_to_draw_ms = drawn == 0 ? (double?)null : Ms(activation, drawn),
             presentation_setup_ms = Ms(ready, presented), worst_frame_interval_ms = worst,
             sampled_frames = framesSampled, bound_response_to_line_ms = boundResponseMs,
+            early_graph_validation_ms = before == null ? (double?)null : Phase(before, after!, "early graph validation"),
+            early_scene_bindings_ms = before == null ? (double?)null : Phase(before, after!, "early scene bindings"),
+            baked_revision_lookup_ms = before == null ? (double?)null : Phase(before, after!, "baked revision lookup"),
+            baked_revision_lookup_count = before == null ? (long?)null : PhaseCount(before, after!, "baked revision lookup"),
+            live_revision_ms = before == null ? (double?)null : Phase(before, after!, "live revision calculation"),
+            live_revision_count = before == null ? (long?)null : PhaseCount(before, after!, "live revision calculation"),
             preflight_ms = before == null ? (double?)null : Phase(before, after!, "preflight"),
             durable_validation_ms = before == null ? (double?)null : Phase(before, after!, "durable validation"),
             preparation_ms = before == null ? (double?)null : Phase(before, after!, "execution preparation"),
@@ -193,7 +226,8 @@ internal static class StoryStress
     [MethodImpl(MethodImplOptions.NoInlining)]
     static async Task<WeakReference<Node>> VisitRoom(Node owner, int index)
     {
-        var room = GD.Load<PackedScene>(RoomScene(index)).Instantiate();
+        var packed = GD.Load<PackedScene>(RoomScene(index));
+        var room = packed.Instantiate();
         owner.AddChild(room);
         var trigger = room.GetNode<StoryTrigger>("Trigger");
         var run = trigger.Run();
@@ -202,6 +236,9 @@ internal static class StoryStress
         Require(run.IsCompleted && await run, "Local story did not complete before leaving.");
         var lifetime = new WeakReference<Node>(room);
         room.QueueFree();
+        // Keep the managed PackedScene wrapper alive through native instantiation
+        // and the room's run without carrying it into the next residency sample.
+        GC.KeepAlive(packed);
         return lifetime;
     }
 
@@ -226,6 +263,9 @@ internal static class StoryStress
             StoryPerformance.Collect();
             await Frame(owner);
             StoryPerformance.Collect();
+            // Collect ends with another collection. Drain that finalizer batch
+            // before the next room can acquire a shared cached resource.
+            GC.WaitForPendingFinalizers();
             var metrics = profiler.Sample();
             int retained = visited.Count(item => item.TryGetTarget(out var target) && GodotObject.IsInstanceValid(target));
             Require(retained == 0, "A completed room was still in the tree at a residency sample.");
