@@ -81,6 +81,7 @@ public partial class StorySession : Node,IStoryDialogueController
     /// </summary>
     [Export] public StoryCharacterContext? PresentationContext {get;set;}
     public StoryCharacterContext CharacterContext=>PresentationContext??=new();
+    internal bool IsWarmup { get; init; }
     public StoryRunner Runner {get;private set;}=null!;
     public StoryDialogueView Presenter=>View!;
     public StoryHostAdapter EffectiveAdapter {get;private set;}=null!;
@@ -187,7 +188,7 @@ public partial class StorySession : Node,IStoryDialogueController
         {
             List<string> errors;
             using(Diagnostics.StoryProfiler.Measure("early graph validation",graph))
-                errors=GraphValidator.Errors(graph);
+                errors=StoryRuntimeValidation.Errors(graph);
             if(errors.Count==0)
             {
                 using var timing=Diagnostics.StoryProfiler.Measure("early scene bindings",graph);

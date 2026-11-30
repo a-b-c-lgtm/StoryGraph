@@ -102,7 +102,8 @@ public sealed class StoryDurableRunner : IStoryEffects
     }
     StoryExecution Create(IEnumerable<StoryInputValue>? inputs, IReadOnlyDictionary<StoryGraph, (string Id, string Revision)> content) =>
         new(_graph,this,Read,(f,v)=>{Read(f);_writes[f.Id]=v;},call=>_host.Query(call,_checkpoint.Context?.Copy()!),
-            pauseAtConditions:false,inputs:inputs,content:content);
+            pauseAtConditions:false,inputs:inputs,content:content,
+            allowCertificate: _bindings is StoryResourceCheckpointBindings { UsesExportedRevisions: true });
     bool Read(FactDefinition fact){if(_writes.TryGetValue(fact.Id,out var value))return value;var read=_store.Read(_checkpoint.Scope,fact);if(_reads.TryGetValue(fact.Id,out var version)&&version!=read.Version)throw new InvalidOperationException("Fact changed during execution segment: "+fact.Id);_reads[fact.Id]=read.Version;return read.Value;}
     void IStoryEffects.Call(StoryAction action){} // Dispatch occurs only after the interpreter suspends and intent is saved.
     internal void CheckNotificationAccess(){if(_notifying)throw new InvalidOperationException("Queue commands on the execution owner after notification delivery.");}

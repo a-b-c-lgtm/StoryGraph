@@ -32,7 +32,9 @@ internal static class StoryStress
                 await Startup(owner, mode.Split('-')[0], count, profile: false),
             "preparation-off" or "preparation-on" or "preparation-view" or "preparation-staged" or "preparation-targeted" =>
                 await Preparation(owner, mode, count),
-            "activation-breakdown" or "activation-breakdown-control" => await Preparation(owner, mode, count, size),
+            "activation-breakdown" or "activation-breakdown-control" or "activation-opt-baseline" or
+                "activation-opt-warmup" or "activation-opt-certificates" or "activation-opt-combined" =>
+                await Preparation(owner, mode, count, size),
             "direct" or "on-demand" => await Campaign(owner, mode, size, count),
             "timer" or "event" => await Wake(owner, mode, size, count),
             _ => throw new ArgumentException("Unknown stress workload: " + mode),
@@ -270,6 +272,17 @@ internal static class StoryStress
     {
         bool directView = mode == "preparation-view";
         bool enabled = mode != "preparation-off";
+        bool compareOptimization = mode.StartsWith("activation-opt-", StringComparison.Ordinal);
+        if (compareOptimization)
+            ProjectSettings.SetSetting("story_graph/validation/use_exported_structure",
+                mode is "activation-opt-certificates" or "activation-opt-combined");
+        double warmupMs = 0;
+        if (mode is "activation-opt-warmup" or "activation-opt-combined")
+        {
+            long begin = Stopwatch.GetTimestamp();
+            await StoryWarmup.PrepareAsync(owner.GetTree());
+            warmupMs = Ms(begin, Stopwatch.GetTimestamp());
+        }
         using var profile = StoryProfiler.Start("scene-preparation");
         var before = profile.Sample();
         var root = new Node();
@@ -435,6 +448,9 @@ internal static class StoryStress
                 var result = new
                 {
                     scene_mount_ms = mountMs, scene_entry_frame_ms = entryFrameMs,
+                    loading_warmup_ms = compareOptimization ? (double?)warmupMs : null,
+                    exported_structure_reuses = compareOptimization
+                        ? (long?)PhaseCount(before, after, "exported structural validation reuse") : null,
                     walking_worst_frame_ms = walkingWorst, activation_worst_frame_ms = activationWorst,
                     activation_to_line_ms = Ms(activation, line),
                     activation_to_draw_ms = rendered ? (double?)Ms(activation, draw) : null,
@@ -478,6 +494,13 @@ internal static class StoryStress
                 if (queue != null && !directView) Require(queue.FailedPreparations == 0 && result.reused_snapshot == 1,
                     "The budgeted fixture did not consume a prepared snapshot.");
                 if (targeted) Require(result.ready_graphs == 1, "Targeted preparation readied an unrequested graph.");
+                if (compareOptimization && OS.HasFeature("template"))
+                {
+                    bool useCertificates = mode is "activation-opt-certificates" or "activation-opt-combined";
+                    Require(useCertificates ? result.structural_scans == 0 && result.exported_structure_reuses > 0
+                        : result.structural_scans > 0 && result.exported_structure_reuses == 0,
+                        "The benchmark did not use the requested structural validation path.");
+                }
                 if (run != null)
                 {
                     await session.Runner.Advance();

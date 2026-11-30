@@ -129,7 +129,7 @@ def main():
              str(mounted_index), '--json'], root, dump)
         index, = json.loads(dump.read_text())
         entry, = index['entries']
-        if index['format_version'] != 1 or not entry['path'].startswith('res://tests/ExportRevisionEmbedded.tres::'):
+        if index['format_version'] != 2 or 'structural_validation' not in entry or not entry['path'].startswith('res://tests/ExportRevisionEmbedded.tres::'):
             raise SystemExit('Dumped index did not contain the expected embedded revision.')
         if json.loads(checkpoint.read_text())['Interpreter']['Revisions'].get(entry['path']) != entry['revision']:
             raise SystemExit('Dumped revision did not match the live checkpoint.')

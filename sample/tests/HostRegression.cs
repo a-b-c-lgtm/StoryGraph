@@ -78,6 +78,40 @@ public static class HostRegression
         check(await stagedRun, "A staged dialogue completes through the ordinary runner");
         session.QueueFree();await root.ToSignal(root.GetTree(),SceneTree.SignalName.ProcessFrame);
         await VerifyApproachZone(root, check);
+        var oldIntegration = StoryHostIntegration.Current;
+        var integration = new WarmupHostIntegration();
+        StoryHostIntegration.Current = integration;
+        bool wasPaused = root.GetTree().Paused;
+        try
+        {
+            int children = root.GetTree().Root.GetChildCount();
+            root.GetTree().Paused = true;
+            var firstWarmup = StoryWarmup.PrepareAsync(root.GetTree());
+            var secondWarmup = StoryWarmup.PrepareAsync(root.GetTree());
+            check(ReferenceEquals(firstWarmup, secondWarmup), "Concurrent warm-up callers share the same probe");
+            await firstWarmup;
+            await Frame();
+            check(integration.Calls == 0 && root.GetTree().Root.GetChildCount() == children,
+                "Warm-up completes in a paused tree, bypasses game integration, and releases its viewport");
+            check(ReferenceEquals(firstWarmup, StoryWarmup.PrepareAsync(root.GetTree())),
+                "A later warm-up request returns the completed task");
+        }
+        finally
+        {
+            root.GetTree().Paused = wasPaused;
+            StoryHostIntegration.Current = oldIntegration;
+        }
+    }
+
+    sealed class WarmupHostIntegration : StoryHostIntegration
+    {
+        internal int Calls;
+        public override System.Collections.Generic.List<string> ValidateScene(StoryGraph graph, Node scope,
+            Node? session, System.Collections.Generic.IEnumerable<GodotObject>? providers = null)
+        {
+            Calls++;
+            return base.ValidateScene(graph, scope, session, providers);
+        }
     }
 
     static async Task VerifyApproachZone(Node owner, Action<bool, string> check)

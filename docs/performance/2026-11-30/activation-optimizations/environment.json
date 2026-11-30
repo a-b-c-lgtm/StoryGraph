@@ -1,0 +1,35 @@
+{
+  "source_sha256": "1e00c051b5a111b48db0c5713b60e90909a00438434571683803a64585f32ca8",
+  "godot": "4.7.2.stable.mono.official.ed1daf0bf",
+  "dotnet": "9.0.302",
+  "hardware": "Apple M2 Pro",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "configuration": "ExportRelease",
+  "repeats": 7,
+  "cases": [
+    [
+      "activation-opt-baseline",
+      "activation-opt-baseline",
+      3,
+      45
+    ],
+    [
+      "activation-opt-warmup",
+      "activation-opt-warmup",
+      3,
+      45
+    ],
+    [
+      "activation-opt-certificates",
+      "activation-opt-certificates",
+      3,
+      45
+    ],
+    [
+      "activation-opt-combined",
+      "activation-opt-combined",
+      3,
+      45
+    ]
+  ]
+}

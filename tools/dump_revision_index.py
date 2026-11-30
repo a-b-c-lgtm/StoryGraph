@@ -32,7 +32,7 @@ def read_index(text):
     header, _, version = lines.pop(0).partition('\t')
     if header != MAGIC or not version:
         raise ValueError('invalid index header')
-    if version != '1':
+    if version not in ('1', '2'):
         raise ValueError(f'unsupported format version {version!r}')
     if lines and lines[-1] == '':
         lines.pop()
@@ -43,6 +43,12 @@ def read_index(text):
         try:
             if not re.fullmatch('[0-9a-fA-F]{64}', revision):
                 raise ValueError('invalid revision hash')
+            certificate = None
+            if version == '2':
+                marker, separator, escaped = escaped.partition('\t')
+                if not separator or not re.fullmatch(r'-|[0-9a-fA-F]|[0-9a-fA-F]{64}', marker):
+                    raise ValueError('invalid structural validation certificate')
+                certificate = None if marker == '-' else marker
             path = unescape(escaped)
             if not path.startswith('res://') or len(path) == len('res://'):
                 raise ValueError('invalid resource path')
@@ -51,7 +57,10 @@ def read_index(text):
         except ValueError as error:
             raise ValueError(f'line {number}: {error}') from error
         seen.add(path)
-        entries.append({'path': path, 'revision': revision})
+        entry = {'path': path, 'revision': revision}
+        if version == '2':
+            entry['structural_validation'] = certificate
+        entries.append(entry)
     return {'format_version': int(version), 'entries': entries}
 
 
@@ -81,7 +90,9 @@ def main():
         for row in rows:
             print(f"{row['source']}  (index format {row['format_version']})")
             for entry in row['entries']:
-                print(f"{entry['revision']}  {entry['path']!r}")
+                certificate = entry.get('structural_validation')
+                suffix = f'  structural validation={certificate}' if certificate is not None else ''
+                print(f"{entry['revision']}  {entry['path']!r}{suffix}")
 
 
 if __name__ == '__main__':

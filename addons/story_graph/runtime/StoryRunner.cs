@@ -55,7 +55,7 @@ public partial class StoryRunner : Node
                 using (Diagnostics.StoryProfiler.Measure("preflight", graph))
                 using (_adapter.Measure("StoryPreflight"))
                 {
-                    errors = GraphValidator.Errors(graph);
+                    errors = StoryRuntimeValidation.Errors(graph);
                     errors.AddRange(StoryInputs.Errors(graph, definition.InputValues));
                     if (prepared?.AddOutcomeErrors(definition, errors) != true)
                         foreach (var beat in graph.Beats)
@@ -73,7 +73,7 @@ public partial class StoryRunner : Node
                     if (GraphSession != null)
                     {
                         var scope = StorySceneValidation.ScopeFor(GraphSession);
-                        errors.AddRange(errors.Count == 0 && staged
+                        errors.AddRange(errors.Count == 0 && (staged || StoryRuntimeValidation.IsCertified(graph))
                             ? StorySceneValidation.ErrorsAfterStructuralValidation(graph, scope, GraphSession, actions)
                             : StorySceneValidation.Errors(graph, scope, GraphSession, actions));
                     }

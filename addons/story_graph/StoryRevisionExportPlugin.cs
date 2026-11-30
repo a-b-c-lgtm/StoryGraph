@@ -25,13 +25,20 @@ internal partial class StoryRevisionExportPlugin : EditorExportPlugin
         // same saved content as the export, including external dependencies.
         if (ResourceLoader.Load(path, cacheMode: ResourceLoader.CacheMode.IgnoreDeep) is not {} owner) return;
 
-        var revisions = new Dictionary<string, string>(StringComparer.Ordinal);
+        var revisions = new Dictionary<string, StoryExportedRevisions.Entry>(StringComparer.Ordinal);
         StoryGraphAssets.Walk(owner, path, graph =>
         {
             if (graph.ResourcePath.Length == 0 || graph.ResourceLocalToScene) return false;
             try
             {
-                revisions.TryAdd(graph.ResourcePath, StoryResourceCheckpointBindings.BakeRevision(graph));
+                string revision = StoryResourceCheckpointBindings.BakeRevision(graph);
+                string? certificate = null;
+                try { certificate = StoryRuntimeValidation.Certify(graph); }
+                catch (Exception error)
+                {
+                    GD.PushWarning($"StoryGraph could not certify {graph.ResourcePath}: {error.Message}");
+                }
+                revisions.TryAdd(graph.ResourcePath, new(revision, certificate));
             }
             catch (InvalidOperationException error)
             {
@@ -40,7 +47,7 @@ internal partial class StoryRevisionExportPlugin : EditorExportPlugin
             return false;
         });
         if (revisions.Count != 0)
-            AddFile(StoryExportedRevisions.IndexPath(path), StoryExportedRevisions.Encode(revisions), false);
+            AddFile(StoryExportedRevisions.IndexPath(path), StoryExportedRevisions.EncodeCertified(revisions), false);
     }
 }
 #endif

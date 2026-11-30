@@ -36,11 +36,25 @@ The queue builds immutable execution snapshots. Live binding checks, invocation 
 
 Use `PendingCount`, `ReadyCount`, `PreparedActivations`, `WaitingActivations`, `PeakFrameMilliseconds` and `OverBudgetFrames` to inspect the queue. For several loaded scenes, place one queue at a common scope if they need to share a budget.
 
+## Warm up activation during loading
+
+Call and await `StoryWarmup.PrepareAsync(GetTree())` on the Godot owner thread before enabling player input.
+
+```csharp
+await StoryWarmup.PrepareAsync(GetTree());
+```
+
+StoryGraph prepares, starts, and completes a small built-in interaction in a private viewport with an in-memory host. This exercises local runner startup, presentation, and checkpoint code so .NET can compile those paths during loading. It uses no game graph, save store, scene integration, or command providers. Repeated calls for the same tree share the work. The call can span several frames. Profile its loading cost separately from interaction latency.
+
+The probe covers the built-in immediate dialogue path. Your custom providers, storage, and view code can have their own first-use costs. Keep scene graph preparation enabled where snapshot creation is also on the interaction path.
+
 ## Exported graph revisions
 
 A durable checkpoint records a content revision for the root graph and each graph it calls. On restore, StoryGraph compares those revisions before applying the saved continuation. With the editor plugin enabled, Godot exports include revisions computed from the saved graph assets and their dependencies. Exported games use those baked revisions by default, saving a resource traversal at startup and restore. Runtime checks still validate the inputs, host command support, and saved execution position where applicable.
 
-Editor play and hot reload compute revisions from the current resources. In exported games, generated or detached graphs and assets without a usable baked revision also use live hashing. Re-export after saving changes to packaged graph content or its dependencies.
+The exporter also checks graph structure and records a validation certificate in the same index. An immutable packaged graph with a matching certificate skips structural scans during activation. Graphs containing commands require a match with the shipped command signatures. Graphs with custom argument validators keep live structural validation. Scene bindings, invocation inputs, durable provider support, and checkpoint compatibility still run on the live activation path.
+
+Editor play and hot reload validate and compute revisions from the current resources. In exported games, generated or detached graphs and assets without a usable baked revision use live hashing. A missing or incompatible validation certificate also falls back to a live structural scan. Re-export after saving changes to packaged graph content or its dependencies.
 
 Leave the default enabled if the game changes quest state through inputs, facts, and commands. If it modifies or replaces packaged graph resources or their referenced resources at runtime, turn off baked lookup in `project.godot`. Add the key to the existing `[story_graph]` section if you already have one.
 
@@ -50,6 +64,8 @@ durability/use_exported_revisions=false
 ```
 
 A custom host can override the setting for a particular set of bindings with `new StoryResourceCheckpointBindings(useExportedRevisions: false)`. This lets it use live hashing for modded content while using baked revisions for the base game.
+
+Set `story_graph/validation/use_exported_structure=false` to keep structural validation live while retaining baked revisions. The project-wide baked revision opt-out also turns off certification reuse.
 
 ### Debug a revision lookup
 

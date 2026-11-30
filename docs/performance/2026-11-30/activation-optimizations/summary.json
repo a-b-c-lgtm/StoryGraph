@@ -1,0 +1,1826 @@
+{
+  "activation-opt-baseline": {
+    "cold": {
+      "count": 7,
+      "exclusive_phase_ms": {},
+      "max_accounting_delta_ms": 0,
+      "metrics": {
+        "activation_frames_over_budget": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "activation_to_draw_ms": {
+          "max": 44.5529,
+          "median": 40.9094,
+          "p95": 44.5529
+        },
+        "activation_to_line_ms": {
+          "max": 33.657,
+          "median": 31.4681,
+          "p95": 33.657
+        },
+        "activation_worst_frame_ms": {
+          "max": 44.8777,
+          "median": 41.265,
+          "p95": 44.8777
+        },
+        "checkpoint_encoding_ms": {
+          "max": 2.2864,
+          "median": 1.8161,
+          "p95": 2.2864
+        },
+        "dialogue_view_ms": {
+          "max": 2.0497,
+          "median": 1.7175,
+          "p95": 2.0497
+        },
+        "durable_binding_ms": {
+          "max": 0.2688,
+          "median": 0.2543,
+          "p95": 0.2688
+        },
+        "durable_start_ms": {
+          "max": 10.0954,
+          "median": 8.5457,
+          "p95": 10.0954
+        },
+        "durable_validation_ms": {
+          "max": 1.9945,
+          "median": 1.4665,
+          "p95": 1.9945
+        },
+        "early_bindings_ms": {
+          "max": 0.4299,
+          "median": 0.385,
+          "p95": 0.4299
+        },
+        "execution_preparation_ms": {
+          "max": 3.4912,
+          "median": 3.1391,
+          "p95": 3.4912
+        },
+        "exported_structure_reuses": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "frames_to_draw": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "frames_to_line": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "host_commit_ms": {
+          "max": 1.0836,
+          "median": 0.9439,
+          "p95": 1.0836
+        },
+        "interaction_prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "interpreter_ms": {
+          "max": 0.3922,
+          "median": 0.3606,
+          "p95": 0.3922
+        },
+        "loading_warmup_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "observation_frames_over_budget": {
+          "max": 5,
+          "median": 4,
+          "p95": 5
+        },
+        "observation_worst_frame_ms": {
+          "max": 44.8777,
+          "median": 41.265,
+          "p95": 44.8777
+        },
+        "owner_slice_count": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "owner_slice_peak_ms": {
+          "max": 34.209208,
+          "median": 31.889916999999997,
+          "p95": 34.209208
+        },
+        "preflight_ms": {
+          "max": 3.4432,
+          "median": 3.3346999999999998,
+          "p95": 3.4432
+        },
+        "preparation_failed": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "preparation_over_budget_frames": {
+          "max": 15,
+          "median": 15,
+          "p95": 15
+        },
+        "preparation_peak_ms": {
+          "max": 3.8869,
+          "median": 3.716,
+          "p95": 3.8869
+        },
+        "preparation_total_ms": {
+          "max": 25.969299999999997,
+          "median": 24.334700000000005,
+          "p95": 25.969299999999997
+        },
+        "prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "provider_collection_ms": {
+          "max": 0.2261,
+          "median": 0.2124,
+          "p95": 0.2261
+        },
+        "queue_ms": {
+          "max": 0.29700000000000004,
+          "median": 0.24770000000000003,
+          "p95": 0.29700000000000004
+        },
+        "queue_operations": {
+          "max": 5,
+          "median": 5,
+          "p95": 5
+        },
+        "ready_graphs": {
+          "max": 3,
+          "median": 3,
+          "p95": 3
+        },
+        "reused_interaction": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "reused_snapshot": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "scene_entry_frame_ms": {
+          "max": 39.5374,
+          "median": 33.6554,
+          "p95": 39.5374
+        },
+        "scene_mount_ms": {
+          "max": 19.9968,
+          "median": 16.3967,
+          "p95": 19.9968
+        },
+        "scene_provider_ms": {
+          "max": 2.4527,
+          "median": 2.288,
+          "p95": 2.4527
+        },
+        "staged_interpreter_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "staged_presentation_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "structural_ms": {
+          "max": 5.476,
+          "median": 5.0382,
+          "p95": 5.476
+        },
+        "structural_scans": {
+          "max": 4,
+          "median": 4,
+          "p95": 4
+        },
+        "synchronous_activation_ms": {
+          "max": 34.209208,
+          "median": 31.889916999999997,
+          "p95": 34.209208
+        },
+        "wait_for_preparation": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "walking_worst_frame_ms": {
+          "max": 44.066,
+          "median": 37.6001,
+          "p95": 44.066
+        }
+      }
+    },
+    "warm": {
+      "count": 21,
+      "exclusive_phase_ms": {},
+      "max_accounting_delta_ms": 0,
+      "metrics": {
+        "activation_frames_over_budget": {
+          "max": 1,
+          "median": 0,
+          "p95": 1
+        },
+        "activation_to_draw_ms": {
+          "max": 27.8248,
+          "median": 6.0945,
+          "p95": 24.9737
+        },
+        "activation_to_line_ms": {
+          "max": 23.1603,
+          "median": 4.3333,
+          "p95": 22.3932
+        },
+        "activation_worst_frame_ms": {
+          "max": 27.857,
+          "median": 16.6495,
+          "p95": 25.0854
+        },
+        "checkpoint_encoding_ms": {
+          "max": 0.10170000000000012,
+          "median": 0.04809999999999981,
+          "p95": 0.10099999999999998
+        },
+        "dialogue_view_ms": {
+          "max": 0.10890000000000022,
+          "median": 0.04830000000000001,
+          "p95": 0.09739999999999993
+        },
+        "durable_binding_ms": {
+          "max": 0.3013,
+          "median": 0.2273,
+          "p95": 0.2913
+        },
+        "durable_start_ms": {
+          "max": 0.20950000000000024,
+          "median": 0.0909999999999993,
+          "p95": 0.18069999999999986
+        },
+        "durable_validation_ms": {
+          "max": 0.45299999999999985,
+          "median": 0.3689,
+          "p95": 0.43100000000000005
+        },
+        "early_bindings_ms": {
+          "max": 0.019699999999999995,
+          "median": 0.004500000000000004,
+          "p95": 0.015699999999999992
+        },
+        "execution_preparation_ms": {
+          "max": 1.1060999999999996,
+          "median": 0.8033000000000001,
+          "p95": 1.0418000000000003
+        },
+        "exported_structure_reuses": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "frames_to_draw": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "frames_to_line": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "host_commit_ms": {
+          "max": 0.011900000000000022,
+          "median": 0.0031000000000001027,
+          "p95": 0.008499999999999952
+        },
+        "interaction_prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "interpreter_ms": {
+          "max": 0.014000000000000012,
+          "median": 0.0041999999999999815,
+          "p95": 0.010199999999999987
+        },
+        "loading_warmup_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "observation_frames_over_budget": {
+          "max": 6,
+          "median": 4,
+          "p95": 6
+        },
+        "observation_worst_frame_ms": {
+          "max": 27.857,
+          "median": 17.5155,
+          "p95": 25.0854
+        },
+        "owner_slice_count": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "owner_slice_peak_ms": {
+          "max": 23.174540999999998,
+          "median": 4.338833,
+          "p95": 22.413041999999997
+        },
+        "preflight_ms": {
+          "max": 18.749399999999994,
+          "median": 1.6905000000000001,
+          "p95": 18.313
+        },
+        "preparation_failed": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "preparation_over_budget_frames": {
+          "max": 15,
+          "median": 15,
+          "p95": 15
+        },
+        "preparation_peak_ms": {
+          "max": 3.8869,
+          "median": 3.716,
+          "p95": 3.8869
+        },
+        "preparation_total_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "provider_collection_ms": {
+          "max": 0.016399999999999998,
+          "median": 0.005399999999999988,
+          "p95": 0.015600000000000003
+        },
+        "queue_ms": {
+          "max": 0.016600000000000004,
+          "median": 0.006199999999999983,
+          "p95": 0.013700000000000018
+        },
+        "queue_operations": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "ready_graphs": {
+          "max": 3,
+          "median": 3,
+          "p95": 3
+        },
+        "reused_interaction": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "reused_snapshot": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "scene_entry_frame_ms": {
+          "max": 39.5374,
+          "median": 33.6554,
+          "p95": 39.5374
+        },
+        "scene_mount_ms": {
+          "max": 19.9968,
+          "median": 16.3967,
+          "p95": 19.9968
+        },
+        "scene_provider_ms": {
+          "max": 1.1712000000000002,
+          "median": 0.7791999999999999,
+          "p95": 1.0134000000000003
+        },
+        "staged_interpreter_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "staged_presentation_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "structural_ms": {
+          "max": 21.007900000000006,
+          "median": 2.2074000000000007,
+          "p95": 19.825699999999998
+        },
+        "structural_scans": {
+          "max": 4,
+          "median": 4,
+          "p95": 4
+        },
+        "synchronous_activation_ms": {
+          "max": 23.174540999999998,
+          "median": 4.338833,
+          "p95": 22.413041999999997
+        },
+        "wait_for_preparation": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "walking_worst_frame_ms": {
+          "max": 44.066,
+          "median": 37.6001,
+          "p95": 44.066
+        }
+      }
+    }
+  },
+  "activation-opt-certificates": {
+    "cold": {
+      "count": 7,
+      "exclusive_phase_ms": {},
+      "max_accounting_delta_ms": 0,
+      "metrics": {
+        "activation_frames_over_budget": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "activation_to_draw_ms": {
+          "max": 36.9901,
+          "median": 35.6836,
+          "p95": 36.9901
+        },
+        "activation_to_line_ms": {
+          "max": 27.1894,
+          "median": 25.9922,
+          "p95": 27.1894
+        },
+        "activation_worst_frame_ms": {
+          "max": 37.3254,
+          "median": 35.9499,
+          "p95": 37.3254
+        },
+        "checkpoint_encoding_ms": {
+          "max": 1.9843,
+          "median": 1.8194,
+          "p95": 1.9843
+        },
+        "dialogue_view_ms": {
+          "max": 1.803,
+          "median": 1.757,
+          "p95": 1.803
+        },
+        "durable_binding_ms": {
+          "max": 0.274,
+          "median": 0.2536,
+          "p95": 0.274
+        },
+        "durable_start_ms": {
+          "max": 8.8941,
+          "median": 8.4722,
+          "p95": 8.8941
+        },
+        "durable_validation_ms": {
+          "max": 1.5135,
+          "median": 1.4301,
+          "p95": 1.5135
+        },
+        "early_bindings_ms": {
+          "max": 0.4119,
+          "median": 0.3762,
+          "p95": 0.4119
+        },
+        "execution_preparation_ms": {
+          "max": 2.7964,
+          "median": 2.5285,
+          "p95": 2.7964
+        },
+        "exported_structure_reuses": {
+          "max": 3,
+          "median": 3,
+          "p95": 3
+        },
+        "frames_to_draw": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "frames_to_line": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "host_commit_ms": {
+          "max": 0.92,
+          "median": 0.8942,
+          "p95": 0.92
+        },
+        "interaction_prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "interpreter_ms": {
+          "max": 0.4791,
+          "median": 0.4244,
+          "p95": 0.4791
+        },
+        "loading_warmup_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "observation_frames_over_budget": {
+          "max": 5,
+          "median": 4,
+          "p95": 5
+        },
+        "observation_worst_frame_ms": {
+          "max": 37.3254,
+          "median": 35.9499,
+          "p95": 37.3254
+        },
+        "owner_slice_count": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "owner_slice_peak_ms": {
+          "max": 27.597458,
+          "median": 26.395083,
+          "p95": 27.597458
+        },
+        "preflight_ms": {
+          "max": 2.6319000000000004,
+          "median": 2.4177,
+          "p95": 2.6319000000000004
+        },
+        "preparation_failed": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "preparation_over_budget_frames": {
+          "max": 16,
+          "median": 15,
+          "p95": 16
+        },
+        "preparation_peak_ms": {
+          "max": 3.9717,
+          "median": 3.8548,
+          "p95": 3.9717
+        },
+        "preparation_total_ms": {
+          "max": 24.9618,
+          "median": 23.7007,
+          "p95": 24.9618
+        },
+        "prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "provider_collection_ms": {
+          "max": 0.2352,
+          "median": 0.2164,
+          "p95": 0.2352
+        },
+        "queue_ms": {
+          "max": 0.2636,
+          "median": 0.23560000000000003,
+          "p95": 0.2636
+        },
+        "queue_operations": {
+          "max": 5,
+          "median": 5,
+          "p95": 5
+        },
+        "ready_graphs": {
+          "max": 3,
+          "median": 3,
+          "p95": 3
+        },
+        "reused_interaction": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "reused_snapshot": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "scene_entry_frame_ms": {
+          "max": 36.9024,
+          "median": 33.1142,
+          "p95": 36.9024
+        },
+        "scene_mount_ms": {
+          "max": 18.6443,
+          "median": 15.6799,
+          "p95": 18.6443
+        },
+        "scene_provider_ms": {
+          "max": 2.0871,
+          "median": 1.874,
+          "p95": 2.0871
+        },
+        "staged_interpreter_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "staged_presentation_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "structural_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "structural_scans": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "synchronous_activation_ms": {
+          "max": 27.597458,
+          "median": 26.395083,
+          "p95": 27.597458
+        },
+        "wait_for_preparation": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "walking_worst_frame_ms": {
+          "max": 45.4827,
+          "median": 37.8598,
+          "p95": 45.4827
+        }
+      }
+    },
+    "warm": {
+      "count": 21,
+      "exclusive_phase_ms": {},
+      "max_accounting_delta_ms": 0,
+      "metrics": {
+        "activation_frames_over_budget": {
+          "max": 1,
+          "median": 0,
+          "p95": 1
+        },
+        "activation_to_draw_ms": {
+          "max": 9.9449,
+          "median": 3.6511,
+          "p95": 7.9094
+        },
+        "activation_to_line_ms": {
+          "max": 5.7512,
+          "median": 2.1628,
+          "p95": 5.0531
+        },
+        "activation_worst_frame_ms": {
+          "max": 17.131,
+          "median": 16.6258,
+          "p95": 16.8393
+        },
+        "checkpoint_encoding_ms": {
+          "max": 0.1983999999999999,
+          "median": 0.0506000000000002,
+          "p95": 0.19220000000000015
+        },
+        "dialogue_view_ms": {
+          "max": 0.20420000000000016,
+          "median": 0.05049999999999999,
+          "p95": 0.16489999999999982
+        },
+        "durable_binding_ms": {
+          "max": 0.6888,
+          "median": 0.24460000000000004,
+          "p95": 0.6230000000000001
+        },
+        "durable_start_ms": {
+          "max": 0.38840000000000074,
+          "median": 0.09600000000000009,
+          "p95": 0.2789999999999999
+        },
+        "durable_validation_ms": {
+          "max": 1.0423,
+          "median": 0.3832,
+          "p95": 0.8002000000000002
+        },
+        "early_bindings_ms": {
+          "max": 0.032299999999999995,
+          "median": 0.005800000000000027,
+          "p95": 0.015900000000000025
+        },
+        "execution_preparation_ms": {
+          "max": 0.7452000000000001,
+          "median": 0.36750000000000016,
+          "p95": 0.7168999999999999
+        },
+        "exported_structure_reuses": {
+          "max": 3,
+          "median": 3,
+          "p95": 3
+        },
+        "frames_to_draw": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "frames_to_line": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "host_commit_ms": {
+          "max": 0.019400000000000084,
+          "median": 0.0040000000000000036,
+          "p95": 0.015200000000000102
+        },
+        "interaction_prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "interpreter_ms": {
+          "max": 0.07780000000000009,
+          "median": 0.008099999999999996,
+          "p95": 0.028299999999999992
+        },
+        "loading_warmup_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "observation_frames_over_budget": {
+          "max": 7,
+          "median": 4,
+          "p95": 6
+        },
+        "observation_worst_frame_ms": {
+          "max": 17.4448,
+          "median": 16.8935,
+          "p95": 17.4429
+        },
+        "owner_slice_count": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "owner_slice_peak_ms": {
+          "max": 5.781833,
+          "median": 2.173,
+          "p95": 5.07675
+        },
+        "preflight_ms": {
+          "max": 2.1985,
+          "median": 0.6325000000000003,
+          "p95": 2.0303999999999998
+        },
+        "preparation_failed": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "preparation_over_budget_frames": {
+          "max": 16,
+          "median": 15,
+          "p95": 16
+        },
+        "preparation_peak_ms": {
+          "max": 3.9717,
+          "median": 3.8548,
+          "p95": 3.9717
+        },
+        "preparation_total_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "provider_collection_ms": {
+          "max": 0.027499999999999997,
+          "median": 0.004799999999999999,
+          "p95": 0.009399999999999992
+        },
+        "queue_ms": {
+          "max": 0.0131,
+          "median": 0.006000000000000005,
+          "p95": 0.01200000000000001
+        },
+        "queue_operations": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "ready_graphs": {
+          "max": 3,
+          "median": 3,
+          "p95": 3
+        },
+        "reused_interaction": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "reused_snapshot": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "scene_entry_frame_ms": {
+          "max": 36.9024,
+          "median": 33.1142,
+          "p95": 36.9024
+        },
+        "scene_mount_ms": {
+          "max": 18.6443,
+          "median": 15.6799,
+          "p95": 18.6443
+        },
+        "scene_provider_ms": {
+          "max": 1.4575,
+          "median": 0.34499999999999975,
+          "p95": 1.2397
+        },
+        "staged_interpreter_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "staged_presentation_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "structural_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "structural_scans": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "synchronous_activation_ms": {
+          "max": 5.781833,
+          "median": 2.173,
+          "p95": 5.07675
+        },
+        "wait_for_preparation": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "walking_worst_frame_ms": {
+          "max": 45.4827,
+          "median": 37.8598,
+          "p95": 45.4827
+        }
+      }
+    }
+  },
+  "activation-opt-combined": {
+    "cold": {
+      "count": 7,
+      "exclusive_phase_ms": {},
+      "max_accounting_delta_ms": 0,
+      "metrics": {
+        "activation_frames_over_budget": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "activation_to_draw_ms": {
+          "max": 13.7436,
+          "median": 13.394,
+          "p95": 13.7436
+        },
+        "activation_to_line_ms": {
+          "max": 3.2062,
+          "median": 2.8006,
+          "p95": 3.2062
+        },
+        "activation_worst_frame_ms": {
+          "max": 14.0685,
+          "median": 13.7105,
+          "p95": 14.0685
+        },
+        "checkpoint_encoding_ms": {
+          "max": 0.0955,
+          "median": 0.059,
+          "p95": 0.0955
+        },
+        "dialogue_view_ms": {
+          "max": 0.4636,
+          "median": 0.3372,
+          "p95": 0.4636
+        },
+        "durable_binding_ms": {
+          "max": 0.2179,
+          "median": 0.1733,
+          "p95": 0.2179
+        },
+        "durable_start_ms": {
+          "max": 0.2044,
+          "median": 0.1352,
+          "p95": 0.2044
+        },
+        "durable_validation_ms": {
+          "max": 0.3003,
+          "median": 0.2531,
+          "p95": 0.3003
+        },
+        "early_bindings_ms": {
+          "max": 0.0109,
+          "median": 0.0069,
+          "p95": 0.0109
+        },
+        "execution_preparation_ms": {
+          "max": 0.3032,
+          "median": 0.2772,
+          "p95": 0.3032
+        },
+        "exported_structure_reuses": {
+          "max": 3,
+          "median": 3,
+          "p95": 3
+        },
+        "frames_to_draw": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "frames_to_line": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "host_commit_ms": {
+          "max": 0.0076,
+          "median": 0.0038,
+          "p95": 0.0076
+        },
+        "interaction_prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "interpreter_ms": {
+          "max": 0.0168,
+          "median": 0.0131,
+          "p95": 0.0168
+        },
+        "loading_warmup_ms": {
+          "max": 118.8179,
+          "median": 107.642,
+          "p95": 118.8179
+        },
+        "observation_frames_over_budget": {
+          "max": 4,
+          "median": 3,
+          "p95": 4
+        },
+        "observation_worst_frame_ms": {
+          "max": 17.4887,
+          "median": 17.2115,
+          "p95": 17.4887
+        },
+        "owner_slice_count": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "owner_slice_peak_ms": {
+          "max": 3.219333,
+          "median": 2.810834,
+          "p95": 3.219333
+        },
+        "preflight_ms": {
+          "max": 0.6799,
+          "median": 0.598,
+          "p95": 0.6799
+        },
+        "preparation_failed": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "preparation_over_budget_frames": {
+          "max": 7,
+          "median": 6,
+          "p95": 7
+        },
+        "preparation_peak_ms": {
+          "max": 2.5076,
+          "median": 2.1849,
+          "p95": 2.5076
+        },
+        "preparation_total_ms": {
+          "max": 10.2493,
+          "median": 8.877699999999999,
+          "p95": 10.2493
+        },
+        "prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "provider_collection_ms": {
+          "max": 0.0685,
+          "median": 0.0549,
+          "p95": 0.0685
+        },
+        "queue_ms": {
+          "max": 0.0179,
+          "median": 0.0127,
+          "p95": 0.0179
+        },
+        "queue_operations": {
+          "max": 5,
+          "median": 5,
+          "p95": 5
+        },
+        "ready_graphs": {
+          "max": 3,
+          "median": 3,
+          "p95": 3
+        },
+        "reused_interaction": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "reused_snapshot": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "scene_entry_frame_ms": {
+          "max": 18.8073,
+          "median": 14.4237,
+          "p95": 18.8073
+        },
+        "scene_mount_ms": {
+          "max": 3.9352,
+          "median": 3.4605,
+          "p95": 3.9352
+        },
+        "scene_provider_ms": {
+          "max": 0.4268,
+          "median": 0.3415,
+          "p95": 0.4268
+        },
+        "staged_interpreter_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "staged_presentation_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "structural_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "structural_scans": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "synchronous_activation_ms": {
+          "max": 3.219333,
+          "median": 2.810834,
+          "p95": 3.219333
+        },
+        "wait_for_preparation": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "walking_worst_frame_ms": {
+          "max": 37.0655,
+          "median": 28.098,
+          "p95": 37.0655
+        }
+      }
+    },
+    "warm": {
+      "count": 21,
+      "exclusive_phase_ms": {},
+      "max_accounting_delta_ms": 0,
+      "metrics": {
+        "activation_frames_over_budget": {
+          "max": 1,
+          "median": 0,
+          "p95": 0
+        },
+        "activation_to_draw_ms": {
+          "max": 7.2345,
+          "median": 3.6476,
+          "p95": 5.1179
+        },
+        "activation_to_line_ms": {
+          "max": 5.1469,
+          "median": 1.9934,
+          "p95": 3.3232
+        },
+        "activation_worst_frame_ms": {
+          "max": 17.2972,
+          "median": 16.608,
+          "p95": 16.6564
+        },
+        "checkpoint_encoding_ms": {
+          "max": 0.135,
+          "median": 0.04380000000000006,
+          "p95": 0.09699999999999998
+        },
+        "dialogue_view_ms": {
+          "max": 0.1238999999999999,
+          "median": 0.05070000000000002,
+          "p95": 0.1036999999999999
+        },
+        "durable_binding_ms": {
+          "max": 0.6229,
+          "median": 0.2249,
+          "p95": 0.3840999999999999
+        },
+        "durable_start_ms": {
+          "max": 0.2915,
+          "median": 0.09489999999999998,
+          "p95": 0.21620000000000006
+        },
+        "durable_validation_ms": {
+          "max": 0.7406000000000001,
+          "median": 0.32850000000000007,
+          "p95": 0.6215000000000002
+        },
+        "early_bindings_ms": {
+          "max": 0.0178,
+          "median": 0.0055,
+          "p95": 0.0134
+        },
+        "execution_preparation_ms": {
+          "max": 0.7740000000000001,
+          "median": 0.32749999999999996,
+          "p95": 0.5266
+        },
+        "exported_structure_reuses": {
+          "max": 3,
+          "median": 3,
+          "p95": 3
+        },
+        "frames_to_draw": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "frames_to_line": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "host_commit_ms": {
+          "max": 0.014099999999999994,
+          "median": 0.0029,
+          "p95": 0.0092
+        },
+        "interaction_prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "interpreter_ms": {
+          "max": 0.020499999999999963,
+          "median": 0.007099999999999995,
+          "p95": 0.015200000000000102
+        },
+        "loading_warmup_ms": {
+          "max": 118.8179,
+          "median": 107.642,
+          "p95": 118.8179
+        },
+        "observation_frames_over_budget": {
+          "max": 6,
+          "median": 3,
+          "p95": 6
+        },
+        "observation_worst_frame_ms": {
+          "max": 17.7549,
+          "median": 16.8969,
+          "p95": 17.556
+        },
+        "owner_slice_count": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "owner_slice_peak_ms": {
+          "max": 5.167833,
+          "median": 1.999792,
+          "p95": 3.338125
+        },
+        "preflight_ms": {
+          "max": 2.0349000000000004,
+          "median": 0.6739999999999999,
+          "p95": 1.0821999999999998
+        },
+        "preparation_failed": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "preparation_over_budget_frames": {
+          "max": 7,
+          "median": 6,
+          "p95": 7
+        },
+        "preparation_peak_ms": {
+          "max": 2.5076,
+          "median": 2.1849,
+          "p95": 2.5076
+        },
+        "preparation_total_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "provider_collection_ms": {
+          "max": 0.035699999999999996,
+          "median": 0.0051,
+          "p95": 0.010800000000000004
+        },
+        "queue_ms": {
+          "max": 0.0162,
+          "median": 0.0052000000000000015,
+          "p95": 0.0116
+        },
+        "queue_operations": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "ready_graphs": {
+          "max": 3,
+          "median": 3,
+          "p95": 3
+        },
+        "reused_interaction": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "reused_snapshot": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "scene_entry_frame_ms": {
+          "max": 18.8073,
+          "median": 14.4237,
+          "p95": 18.8073
+        },
+        "scene_mount_ms": {
+          "max": 3.9352,
+          "median": 3.4605,
+          "p95": 3.9352
+        },
+        "scene_provider_ms": {
+          "max": 1.3411,
+          "median": 0.3546,
+          "p95": 0.5762
+        },
+        "staged_interpreter_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "staged_presentation_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "structural_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "structural_scans": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "synchronous_activation_ms": {
+          "max": 5.167833,
+          "median": 1.999792,
+          "p95": 3.338125
+        },
+        "wait_for_preparation": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "walking_worst_frame_ms": {
+          "max": 37.0655,
+          "median": 28.098,
+          "p95": 37.0655
+        }
+      }
+    }
+  },
+  "activation-opt-warmup": {
+    "cold": {
+      "count": 7,
+      "exclusive_phase_ms": {},
+      "max_accounting_delta_ms": 0,
+      "metrics": {
+        "activation_frames_over_budget": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "activation_to_draw_ms": {
+          "max": 15.774,
+          "median": 14.5265,
+          "p95": 15.774
+        },
+        "activation_to_line_ms": {
+          "max": 4.4038,
+          "median": 4.1133,
+          "p95": 4.4038
+        },
+        "activation_worst_frame_ms": {
+          "max": 16.1071,
+          "median": 14.8463,
+          "p95": 16.1071
+        },
+        "checkpoint_encoding_ms": {
+          "max": 0.0775,
+          "median": 0.0626,
+          "p95": 0.0775
+        },
+        "dialogue_view_ms": {
+          "max": 0.3885,
+          "median": 0.3516,
+          "p95": 0.3885
+        },
+        "durable_binding_ms": {
+          "max": 0.1759,
+          "median": 0.1644,
+          "p95": 0.1759
+        },
+        "durable_start_ms": {
+          "max": 0.1682,
+          "median": 0.1443,
+          "p95": 0.1682
+        },
+        "durable_validation_ms": {
+          "max": 0.3026,
+          "median": 0.2755,
+          "p95": 0.3026
+        },
+        "early_bindings_ms": {
+          "max": 0.0092,
+          "median": 0.0072,
+          "p95": 0.0092
+        },
+        "execution_preparation_ms": {
+          "max": 0.7056,
+          "median": 0.6667,
+          "p95": 0.7056
+        },
+        "exported_structure_reuses": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "frames_to_draw": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "frames_to_line": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "host_commit_ms": {
+          "max": 0.0175,
+          "median": 0.0049,
+          "p95": 0.0175
+        },
+        "interaction_prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "interpreter_ms": {
+          "max": 0.013,
+          "median": 0.0071,
+          "p95": 0.013
+        },
+        "loading_warmup_ms": {
+          "max": 116.2147,
+          "median": 112.2131,
+          "p95": 116.2147
+        },
+        "observation_frames_over_budget": {
+          "max": 3,
+          "median": 3,
+          "p95": 3
+        },
+        "observation_worst_frame_ms": {
+          "max": 17.4982,
+          "median": 17.2248,
+          "p95": 17.4982
+        },
+        "owner_slice_count": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "owner_slice_peak_ms": {
+          "max": 4.417208,
+          "median": 4.124167,
+          "p95": 4.417208
+        },
+        "preflight_ms": {
+          "max": 1.5296,
+          "median": 1.369,
+          "p95": 1.5296
+        },
+        "preparation_failed": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "preparation_over_budget_frames": {
+          "max": 6,
+          "median": 6,
+          "p95": 6
+        },
+        "preparation_peak_ms": {
+          "max": 2.408,
+          "median": 2.1884,
+          "p95": 2.408
+        },
+        "preparation_total_ms": {
+          "max": 9.1007,
+          "median": 8.755099999999999,
+          "p95": 9.1007
+        },
+        "prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "provider_collection_ms": {
+          "max": 0.0706,
+          "median": 0.0586,
+          "p95": 0.0706
+        },
+        "queue_ms": {
+          "max": 0.0144,
+          "median": 0.0117,
+          "p95": 0.0144
+        },
+        "queue_operations": {
+          "max": 5,
+          "median": 5,
+          "p95": 5
+        },
+        "ready_graphs": {
+          "max": 3,
+          "median": 3,
+          "p95": 3
+        },
+        "reused_interaction": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "reused_snapshot": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "scene_entry_frame_ms": {
+          "max": 28.2974,
+          "median": 15.7768,
+          "p95": 28.2974
+        },
+        "scene_mount_ms": {
+          "max": 3.9944,
+          "median": 3.4375,
+          "p95": 3.9944
+        },
+        "scene_provider_ms": {
+          "max": 0.733,
+          "median": 0.6327,
+          "p95": 0.733
+        },
+        "staged_interpreter_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "staged_presentation_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "structural_ms": {
+          "max": 1.9451,
+          "median": 1.784,
+          "p95": 1.9451
+        },
+        "structural_scans": {
+          "max": 4,
+          "median": 4,
+          "p95": 4
+        },
+        "synchronous_activation_ms": {
+          "max": 4.417208,
+          "median": 4.124167,
+          "p95": 4.417208
+        },
+        "wait_for_preparation": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "walking_worst_frame_ms": {
+          "max": 31.7291,
+          "median": 25.8208,
+          "p95": 31.7291
+        }
+      }
+    },
+    "warm": {
+      "count": 21,
+      "exclusive_phase_ms": {},
+      "max_accounting_delta_ms": 0,
+      "metrics": {
+        "activation_frames_over_budget": {
+          "max": 1,
+          "median": 0,
+          "p95": 1
+        },
+        "activation_to_draw_ms": {
+          "max": 19.9565,
+          "median": 8.384,
+          "p95": 18.9338
+        },
+        "activation_to_line_ms": {
+          "max": 15.8444,
+          "median": 6.6167,
+          "p95": 15.4221
+        },
+        "activation_worst_frame_ms": {
+          "max": 20.006,
+          "median": 16.6067,
+          "p95": 18.9887
+        },
+        "checkpoint_encoding_ms": {
+          "max": 0.1723999999999999,
+          "median": 0.0529,
+          "p95": 0.13260000000000005
+        },
+        "dialogue_view_ms": {
+          "max": 0.19999999999999996,
+          "median": 0.0645,
+          "p95": 0.10649999999999993
+        },
+        "durable_binding_ms": {
+          "max": 0.5605,
+          "median": 0.23109999999999997,
+          "p95": 0.49559999999999993
+        },
+        "durable_start_ms": {
+          "max": 0.38460000000000005,
+          "median": 0.098,
+          "p95": 0.32020000000000004
+        },
+        "durable_validation_ms": {
+          "max": 0.7792,
+          "median": 0.3648,
+          "p95": 0.7207000000000001
+        },
+        "early_bindings_ms": {
+          "max": 0.024399999999999998,
+          "median": 0.0055,
+          "p95": 0.019000000000000003
+        },
+        "execution_preparation_ms": {
+          "max": 1.5936,
+          "median": 0.8776999999999999,
+          "p95": 1.5600999999999998
+        },
+        "exported_structure_reuses": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "frames_to_draw": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "frames_to_line": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "host_commit_ms": {
+          "max": 0.012300000000000005,
+          "median": 0.0030999999999999986,
+          "p95": 0.011300000000000004
+        },
+        "interaction_prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "interpreter_ms": {
+          "max": 0.04489999999999994,
+          "median": 0.004899999999999988,
+          "p95": 0.013700000000000045
+        },
+        "loading_warmup_ms": {
+          "max": 116.2147,
+          "median": 112.2131,
+          "p95": 116.2147
+        },
+        "observation_frames_over_budget": {
+          "max": 6,
+          "median": 4,
+          "p95": 6
+        },
+        "observation_worst_frame_ms": {
+          "max": 24.6034,
+          "median": 17.3021,
+          "p95": 20.006
+        },
+        "owner_slice_count": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "owner_slice_peak_ms": {
+          "max": 15.855834,
+          "median": 6.62775,
+          "p95": 15.428249999999998
+        },
+        "preflight_ms": {
+          "max": 13.375499999999999,
+          "median": 2.641099999999998,
+          "p95": 13.150200000000002
+        },
+        "preparation_failed": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "preparation_over_budget_frames": {
+          "max": 6,
+          "median": 6,
+          "p95": 6
+        },
+        "preparation_peak_ms": {
+          "max": 2.408,
+          "median": 2.1884,
+          "p95": 2.408
+        },
+        "preparation_total_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "provider_collection_ms": {
+          "max": 0.018600000000000005,
+          "median": 0.004699999999999996,
+          "p95": 0.012300000000000005
+        },
+        "queue_ms": {
+          "max": 0.012200000000000003,
+          "median": 0.006499999999999999,
+          "p95": 0.011800000000000001
+        },
+        "queue_operations": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "ready_graphs": {
+          "max": 3,
+          "median": 3,
+          "p95": 3
+        },
+        "reused_interaction": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "reused_snapshot": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "scene_entry_frame_ms": {
+          "max": 28.2974,
+          "median": 15.7768,
+          "p95": 28.2974
+        },
+        "scene_mount_ms": {
+          "max": 3.9944,
+          "median": 3.4375,
+          "p95": 3.9944
+        },
+        "scene_provider_ms": {
+          "max": 1.7194000000000003,
+          "median": 0.8319999999999999,
+          "p95": 1.6588999999999996
+        },
+        "staged_interpreter_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "staged_presentation_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "structural_ms": {
+          "max": 13.884500000000001,
+          "median": 3.8050999999999995,
+          "p95": 13.743400000000001
+        },
+        "structural_scans": {
+          "max": 4,
+          "median": 4,
+          "p95": 4
+        },
+        "synchronous_activation_ms": {
+          "max": 15.855834,
+          "median": 6.62775,
+          "p95": 15.428249999999998
+        },
+        "wait_for_preparation": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "walking_worst_frame_ms": {
+          "max": 31.7291,
+          "median": 25.8208,
+          "p95": 31.7291
+        }
+      }
+    }
+  }
+}

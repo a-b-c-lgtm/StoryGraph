@@ -10,7 +10,7 @@ public static class StorySceneValidation
     public static Node ScopeFor(Node session){Node root=session;while(root.Owner!=null)root=root.Owner;return root==session?session.GetParent()??session:root;}
     public static List<string> Errors(StoryGraph graph,Node scope,Node? session,IEnumerable<GodotObject>? providers=null)
     {
-        var errors = StoryHostIntegration.Current.ValidateScene(graph, scope, session, providers);
+        var errors = HostIntegration(session).ValidateScene(graph, scope, session, providers);
         if (GraphValidator.Errors(graph).Count == 0) ValidateProviders(graph, scope, session, providers, errors);
         return errors;
     }
@@ -18,10 +18,15 @@ public static class StorySceneValidation
     internal static List<string> ErrorsAfterStructuralValidation(StoryGraph graph, Node scope,
         Node? session, IEnumerable<GodotObject> providers)
     {
-        var errors = StoryHostIntegration.Current.ValidateScene(graph, scope, session, providers);
+        var errors = HostIntegration(session).ValidateScene(graph, scope, session, providers);
         ValidateProviders(graph, scope, session, providers, errors);
         return errors;
     }
+
+    static readonly StoryHostIntegration DefaultIntegration = new();
+
+    static StoryHostIntegration HostIntegration(Node? session) =>
+        session is StorySession { IsWarmup: true } ? DefaultIntegration : StoryHostIntegration.Current;
 
     static void ValidateProviders(StoryGraph graph, Node scope, Node? session,
         IEnumerable<GodotObject>? providers, List<string> errors)

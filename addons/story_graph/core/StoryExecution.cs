@@ -98,9 +98,9 @@ public sealed partial class StoryExecution
 
     internal StoryExecution(StoryGraph graph, IStoryEffects effects, Func<FactDefinition,bool>? readState,
         Action<FactDefinition,bool>? writeState, Func<StoryCall,object?>? query, bool pauseAtConditions,
-        IEnumerable<StoryInputValue>? inputs, IReadOnlyDictionary<StoryGraph, (string Id, string Revision)>? content)
+        IEnumerable<StoryInputValue>? inputs, IReadOnlyDictionary<StoryGraph, (string Id, string Revision)>? content, bool allowCertificate = false)
     {
-        var errors=GraphValidator.Errors(graph);if(errors.Count>0)throw new InvalidOperationException(string.Join("\n",errors));
+        var errors = allowCertificate ? StoryRuntimeValidation.Errors(graph) : GraphValidator.Errors(graph);if(errors.Count>0)throw new InvalidOperationException(string.Join("\n",errors));
         var arguments=(inputs??System.Array.Empty<StoryInputValue>()).ToArray();var inputErrors=StoryInputs.Errors(graph,arguments);if(inputErrors.Count>0)throw new InvalidOperationException(string.Join("\n",inputErrors));
         using (Diagnostics.StoryActivationTrace.Enter("select prepared snapshot")) _snapshot = Prepare(graph, content);
         using var timing = Diagnostics.StoryActivationTrace.Enter("initialize interpreter state");

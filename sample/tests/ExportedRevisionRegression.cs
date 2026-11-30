@@ -17,6 +17,8 @@ internal static class ExportedRevisionRegression
     const string FixtureDirectory = "res://tests/";
     const string LargePath = FixtureDirectory + "ExportRevisionLarge.tres";
     const string EmbeddedPath = FixtureDirectory + "ExportRevisionEmbedded.tres";
+    const string InvalidPath = FixtureDirectory + "ExportRevisionInvalid.tres";
+    const string CommandPath = "res://content/SignalHouse/LightBeacon.tres";
     const string CampaignPath = "res://content/Harbor/CampaignDirect.tres";
 
     static StoryResourceCheckpointBindings Live() => new(useExportedRevisions: false);
@@ -28,6 +30,9 @@ internal static class ExportedRevisionRegression
         {
             var large = StoryPerformance.Graph(1000);
             check(ResourceSaver.Save(large, LargePath) == Error.Ok, "Write large authored graph for export");
+            var invalid = StoryPerformance.Graph(8);
+            invalid.Beats[1].Text = "";
+            check(ResourceSaver.Save(invalid, InvalidPath) == Error.Ok, "Write an invalid authored graph for export fallback");
             var definition = new CutsceneDefinition { Graph = StoryPerformance.Graph(8), Id = "export-embedded" };
             check(ResourceSaver.Save(definition, EmbeddedPath) == Error.Ok, "Write embedded authored graph for export");
 
@@ -62,8 +67,26 @@ internal static class ExportedRevisionRegression
                 string? index = StoryResourceCheckpointBindings.ReadExportedRevisionIndex(graph.ResourcePath);
                 check(inspection.Status == StoryRevisionLookupStatus.Baked && inspection.Revision == computed &&
                     inspection.IndexPath?.EndsWith(".idx", StringComparison.Ordinal) == true &&
-                    index?.StartsWith("STORYGRAPH-REVISIONS\t1\n", StringComparison.Ordinal) == true,
+                    index?.StartsWith("STORYGRAPH-REVISIONS\t2\n", StringComparison.Ordinal) == true,
                     "Debug lookup reports the effective baked revision and can read the mounted index");
+            }
+            check(StoryRuntimeValidation.IsCertified(large) && StoryRuntimeValidation.IsCertified(embedded) &&
+                StoryRuntimeValidation.IsCertified(campaign),
+                "Valid packaged graphs and their called graphs have usable structural certificates");
+            var withCommand = GD.Load<StoryGraph>(CommandPath);
+            check(StoryExportedRevisions.FindEntry(withCommand, out _, out _)?.Validation is { Length: 64 } &&
+                StoryRuntimeValidation.IsCertified(withCommand),
+                "Export validation binds command graphs to the shipped command contract");
+            var invalid = GD.Load<StoryGraph>(InvalidPath);
+            check(StoryExportedRevisions.FindEntry(invalid, out _, out _) is { Validation: null } &&
+                StoryRuntimeValidation.Errors(invalid).Count > 0,
+                "Invalid packaged graphs retain their revision and are rejected by live validation");
+            using (var profile = StoryGraphKit.Diagnostics.StoryProfiler.Start("exported-structure"))
+            {
+                check(StoryRuntimeValidation.Errors(large).Count == 0 &&
+                    profile.Sample().Timings.ContainsKey("exported structural validation reuse") &&
+                    !profile.Sample().Timings.ContainsKey("structural validation"),
+                    "A structural certificate bypasses a live graph scan");
             }
             File.WriteAllText(args[verify + 2], StoryResourceCheckpointBindings.ReadExportedRevisionIndex(embedded.ResourcePath)!);
             var detached = ResourceLoader.Load<CutsceneDefinition>(EmbeddedPath,
@@ -71,6 +94,8 @@ internal static class ExportedRevisionRegression
             detached.Beats[1].Text += " changed";
             check(StoryExportedRevisions.Find(detached) == null && Baked().Revision(detached) != Live().Revision(embedded),
                 "A detached, changed graph falls back even when an index exists for its original path");
+            check(!StoryRuntimeValidation.IsCertified(detached),
+                "A detached resource cannot use a packaged structural certificate");
             var detachedInspection = Baked().InspectRevision(detached);
             check(detachedInspection.Status == StoryRevisionLookupStatus.DetachedResource &&
                 detachedInspection.Revision == Live().Revision(detached),
@@ -85,6 +110,12 @@ internal static class ExportedRevisionRegression
             check(resumed.Execution.Current.Id == "b1" && resumed.Execution.State == StoryExecution.ExecutionState.Dialogue,
                 "An exported runner resumes an existing checkpoint written using live revisions");
 
+            ProjectSettings.SetSetting("story_graph/validation/use_exported_structure", false);
+            check(!StoryRuntimeValidation.IsCertified(embedded) &&
+                new StoryResourceCheckpointBindings().Revision(embedded) == Live().Revision(embedded),
+                "Structural validation can be disabled independently of revision lookup");
+            ProjectSettings.SetSetting("story_graph/validation/use_exported_structure", true);
+
             // An in-place edit preserves the cached instance and its baked index.
             string bakedRevision = Baked().Revision(embedded);
             embedded.Beats[1].Text += " changed in place";
@@ -92,7 +123,10 @@ internal static class ExportedRevisionRegression
             check(liveRevision != bakedRevision && new StoryResourceCheckpointBindings().Revision(embedded) == bakedRevision,
                 "Exports use the baked revision by default");
             ProjectSettings.SetSetting("story_graph/durability/use_exported_revisions", false);
-            check(new StoryResourceCheckpointBindings().Revision(embedded) == liveRevision,
+            embedded.Beats[1].Text = "";
+            check(!StoryRuntimeValidation.IsCertified(embedded) && StoryRuntimeValidation.Errors(embedded).Count > 0,
+                "Mutable packaged graphs retain live structural validation");
+            check(new StoryResourceCheckpointBindings().Revision(embedded) == Live().Revision(embedded),
                 "The project setting opts out of baked lookup for modified packaged graphs");
             check(new StoryResourceCheckpointBindings().InspectRevision(embedded).Status ==
                 StoryRevisionLookupStatus.LiveByConfiguration, "Debug lookup explains the project opt-out");
@@ -206,6 +240,14 @@ internal static class ExportedRevisionRegression
             baked == StoryRevisionLookupStatus.Baked &&
             StoryExportedRevisions.Decode(encoded, second, out _) == secondRevision,
             "Revision index is deterministic and round-trips embedded and escaped resource paths");
+        string certified = Encoding.UTF8.GetString(StoryExportedRevisions.EncodeCertified(
+            new Dictionary<string, StoryExportedRevisions.Entry> { [second] = new(secondRevision, null), [first] = new(revision, "0") }));
+        check(StoryExportedRevisions.DecodeEntry(certified, first, out _) is { Validation: "0" } entry &&
+            entry.Revision == revision && StoryExportedRevisions.DecodeEntry(certified, second, out _) is { Validation: null } &&
+            StoryExportedRevisions.DecodeEntry(encoded, first, out _) is { Validation: null },
+            "The new index retains revision-only entries and round-trips validation certificates");
+        check(StoryExportedRevisions.DecodeEntry(certified.Replace("\t0\t", "\tz\t"), first, out var invalidCertificate) == null &&
+            invalidCertificate == StoryRevisionLookupStatus.MalformedIndex, "Malformed structural metadata falls back");
         check(StoryExportedRevisions.Decode(encoded, "res://" + "missing.tres", out var missing) == null &&
             missing == StoryRevisionLookupStatus.EntryMissing, "An absent index entry falls back");
         check(StoryExportedRevisions.Decode("STORYGRAPH-REVISIONS\t99\n", first, out var version) == null &&

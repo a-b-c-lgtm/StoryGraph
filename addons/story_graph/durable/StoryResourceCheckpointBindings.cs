@@ -32,6 +32,9 @@ public sealed class StoryResourceCheckpointBindings : IStoryCheckpointBindings
 {
     readonly Func<Resource,string> _identity;readonly Func<string,Resource> _resolve;
     readonly bool _useExportedRevisions;
+    internal bool UsesExportedRevisions => _useExportedRevisions;
+    internal static bool UsesDefaultExportedRevisions =>
+        OS.HasFeature("template") && ProjectSettings.GetSetting("story_graph/durability/use_exported_revisions", true).AsBool();
 
     /// <summary>Uses baked revisions in packaged games unless disabled in Project Settings.</summary>
     public StoryResourceCheckpointBindings(Func<Resource,string>? identity=null, Func<string,Resource>? resolve=null)

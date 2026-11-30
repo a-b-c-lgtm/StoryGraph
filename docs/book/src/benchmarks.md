@@ -84,6 +84,15 @@ The fixture runs the prepared immediate trigger from the scene preparation bench
 
 Each per-trial row has `metrics.synchronous_activation_ms`, `exclusive_phase_ms`, and `accounting_delta_ms`. The total ends when the trigger call returns. Child phases are removed from their parent phases, so the phase values sum to the measured owner-thread wall time. `benchmark boundary` accounts for the start and return of the measured call. These values include first-use work and any pauses inside each timed call. The separate first-draw metric also includes rendering and frame pacing. Compare individual warm iterations when investigating intermittent startup spikes.
 
+### Compare loading warm-up and exported validation
+
+```sh
+python3 tools/stress.py --godot /path/to/godot --output /tmp/story-activation-optimizations \
+  --activation-optimizations --repeats 7 --warm-starts 3
+```
+
+This runs the same prepared immediate trigger with live structural validation, loading warm-up alone, export certificates alone, and both. Every case uses baked graph revisions. The fixture checks whether activation actually used the configured validation path. It records warm-up time separately under `loading_warmup_ms`. Compare the first activation across modes and the individual repeat activations within each mode.
+
 ### Measure scene preparation
 
 ```sh

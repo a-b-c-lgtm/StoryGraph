@@ -10,6 +10,8 @@ internal static class StoryExportedRevisions
 {
     const string Format = "STORYGRAPH-REVISIONS\t";
     const string Header = Format + "1";
+    const string CertifiedHeader = Format + "2";
+    internal readonly record struct Entry(string Revision, string? Validation);
 
     // This directory version identifies the revision algorithm. Header versions
     // identify the index encoding and do not change saved revision hashes.
@@ -26,15 +28,29 @@ internal static class StoryExportedRevisions
         var text = new StringBuilder().Append(Header).Append('\n');
         foreach (var (path, revision) in revisions.OrderBy(entry => entry.Key, StringComparer.Ordinal))
         {
-            text.Append(revision).Append('\t').Append(path.Replace("\\", "\\\\").Replace("\t", "\\t")
-                .Replace("\r", "\\r").Replace("\n", "\\n")).Append('\n');
+            text.Append(revision).Append('\t').Append(Escape(path)).Append('\n');
         }
         return Encoding.UTF8.GetBytes(text.ToString());
     }
 
+    internal static byte[] EncodeCertified(IReadOnlyDictionary<string, Entry> revisions)
+    {
+        var text = new StringBuilder().Append(CertifiedHeader).Append('\n');
+        foreach (var (path, entry) in revisions.OrderBy(item => item.Key, StringComparer.Ordinal))
+            text.Append(entry.Revision).Append('\t').Append(entry.Validation ?? "-").Append('\t')
+                .Append(Escape(path)).Append('\n');
+        return Encoding.UTF8.GetBytes(text.ToString());
+    }
+
+    static string Escape(string path) => path.Replace("\\", "\\\\").Replace("\t", "\\t")
+        .Replace("\r", "\\r").Replace("\n", "\\n");
+
     internal static string? Find(StoryGraph graph) => Find(graph, out _, out _);
 
-    internal static string? Find(StoryGraph graph, out string? index, out StoryRevisionLookupStatus status)
+    internal static string? Find(StoryGraph graph, out string? index, out StoryRevisionLookupStatus status) =>
+        FindEntry(graph, out index, out status)?.Revision;
+
+    internal static Entry? FindEntry(StoryGraph graph, out string? index, out StoryRevisionLookupStatus status)
     {
         index = null;
         string path = graph.ResourcePath;
@@ -56,18 +72,22 @@ internal static class StoryExportedRevisions
             return null;
         }
 
-        return Decode(FileAccess.GetFileAsString(index), path, out status);
+        return DecodeEntry(FileAccess.GetFileAsString(index), path, out status);
     }
 
     internal static bool ValidPath(string path) =>
         path.Length > "res://".Length && path.StartsWith("res://", StringComparison.Ordinal);
 
-    internal static string? Decode(string text, string path, out StoryRevisionLookupStatus status)
+    internal static string? Decode(string text, string path, out StoryRevisionLookupStatus status) =>
+        DecodeEntry(text, path, out status)?.Revision;
+
+    internal static Entry? DecodeEntry(string text, string path, out StoryRevisionLookupStatus status)
     {
         status = StoryRevisionLookupStatus.MalformedIndex;
         var remaining = text.AsSpan();
         var header = ReadLine(ref remaining);
-        if (!header.SequenceEqual(Header))
+        bool certifiedFormat = header.SequenceEqual(CertifiedHeader);
+        if (!certifiedFormat && !header.SequenceEqual(Header))
         {
             if (header.StartsWith(Format, StringComparison.Ordinal) && header.Length > Format.Length)
                 status = StoryRevisionLookupStatus.UnsupportedFormat;
@@ -75,7 +95,7 @@ internal static class StoryExportedRevisions
         }
 
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        string? revision = null;
+        Entry? result = null;
         while (!remaining.IsEmpty)
         {
             var line = ReadLine(ref remaining);
@@ -84,13 +104,29 @@ internal static class StoryExportedRevisions
             foreach (char c in hash)
                 if (!Uri.IsHexDigit(c)) return null;
 
-            string? entry = Unescape(line[65..]);
+            var body = line[65..];
+            string? validation = null;
+            if (certifiedFormat)
+            {
+                int separator = body.IndexOf('\t');
+                if (separator < 1) return null;
+                var certificate = body[..separator];
+                if (!certificate.SequenceEqual("-"))
+                {
+                    if (certificate.Length is not (1 or 64)) return null;
+                    foreach (char c in certificate)
+                        if (!Uri.IsHexDigit(c)) return null;
+                    validation = certificate.ToString();
+                }
+                body = body[(separator + 1)..];
+            }
+            string? entry = Unescape(body);
             if (entry == null || !ValidPath(entry) || !seen.Add(entry)) return null;
-            if (string.Equals(entry, path, StringComparison.Ordinal)) revision = hash.ToString();
+            if (string.Equals(entry, path, StringComparison.Ordinal)) result = new(hash.ToString(), validation);
         }
 
-        status = revision == null ? StoryRevisionLookupStatus.EntryMissing : StoryRevisionLookupStatus.Baked;
-        return revision;
+        status = result == null ? StoryRevisionLookupStatus.EntryMissing : StoryRevisionLookupStatus.Baked;
+        return result;
     }
 
     static ReadOnlySpan<char> ReadLine(ref ReadOnlySpan<char> remaining)
