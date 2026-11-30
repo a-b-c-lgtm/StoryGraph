@@ -21,6 +21,8 @@ public partial class StoryPreparationQueue : Node
     [Export(PropertyHint.Range, "1,64,1,or_greater")] public int MaxReadyGraphs { get; set; } = 4;
     /// <summary>Optional host estimate of available time this frame, capped by FrameBudgetMs.</summary>
     public Func<double>? AvailableFrameBudget { get; set; }
+    internal Action<ulong, StoryExecution.PreparationPhase, long>? MeasureStep { get; set; }
+    internal Action<ulong, double>? MeasureFrame { get; set; }
     public int PendingCount { get; private set; }
     public int ReadyCount => _ready.Count;
     public int PreparedActivations { get; private set; }
@@ -47,7 +49,7 @@ public partial class StoryPreparationQueue : Node
         internal readonly LinkedListNode<Job> Link;
         internal readonly TaskCompletionSource<bool> Completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal int Priority;
-        internal IEnumerator<int>? Steps;
+        internal IEnumerator<StoryExecution.PreparationPhase>? Steps;
         internal object? Snapshot;
         internal Job(StoryGraph graph) { Graph = graph; Link = new(this); }
     }
@@ -192,16 +194,29 @@ public partial class StoryPreparationQueue : Node
         if (!double.IsFinite(budget) || budget <= 0) return;
         using var timing = StoryProfiler.Measure("preparation slice");
         long started = Stopwatch.GetTimestamp();
+        var measure = MeasureStep;
+        var measureFrame = MeasureFrame;
+        ulong frame = measure != null || measureFrame != null ? Engine.GetProcessFrames() : 0;
         do
         {
-            if (_pending[2].First == null && ProcessInteraction()) continue;
+            long stepStarted = measure != null ? Stopwatch.GetTimestamp() : 0;
+            if (_pending[2].First == null && ProcessInteraction())
+            {
+                measure?.Invoke(frame, StoryExecution.PreparationPhase.Interaction, Stopwatch.GetTimestamp() - stepStarted);
+                continue;
+            }
             var job = _pending[2].First?.Value ?? _pending[1].First?.Value ?? _pending[0].First?.Value;
             if (job == null) break;
             try
             {
                 job.Steps ??= StoryExecution.PrepareSnapshotSteps(job.Graph, snapshot => job.Snapshot = snapshot).GetEnumerator();
-                if (job.Steps.MoveNext()) continue;
+                if (job.Steps.MoveNext())
+                {
+                    measure?.Invoke(frame, job.Steps.Current, Stopwatch.GetTimestamp() - stepStarted);
+                    continue;
+                }
                 Complete(job);
+                measure?.Invoke(frame, StoryExecution.PreparationPhase.Publish, Stopwatch.GetTimestamp() - stepStarted);
                 if (job.Priority == 2) break;
             }
             catch (Exception error)
@@ -213,6 +228,7 @@ public partial class StoryPreparationQueue : Node
         } while (Stopwatch.GetElapsedTime(started).TotalMilliseconds < budget);
 
         LastFrameMilliseconds = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        measureFrame?.Invoke(frame, LastFrameMilliseconds);
         PeakFrameMilliseconds = Math.Max(PeakFrameMilliseconds, LastFrameMilliseconds);
         if (LastFrameMilliseconds > budget) OverBudgetFrames++;
         if (PendingCount == 0 && _interactions.Count == 0) SetProcess(false);

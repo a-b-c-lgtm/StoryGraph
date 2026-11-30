@@ -27,6 +27,7 @@ public partial class StoryTrigger : Node
     public override void _Ready()
     {
         if (Engine.IsEditorHint()) return;
+        using var timing = StoryActivationTrace.Enter("initialize trigger");
         _lifetime = new();
         if (Definition?.Graph is {} graph)
         {

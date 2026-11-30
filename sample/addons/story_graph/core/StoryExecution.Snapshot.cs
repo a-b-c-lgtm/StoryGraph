@@ -93,8 +93,21 @@ public sealed partial class StoryExecution
         return snapshot;
     }
 
+    internal enum PreparationPhase
+    {
+        DiscoverGraphs,
+        ReadRevision,
+        CollectResources,
+        CopyGraphs,
+        IndexGraphs,
+        IndexFacts,
+        CheckRevision,
+        Publish,
+        Interaction,
+    }
+
     // A scene retains the returned snapshot. The cache itself holds only weak references.
-    internal static IEnumerable<int> PrepareSnapshotSteps(StoryGraph root, Action<object> completed)
+    internal static IEnumerable<PreparationPhase> PrepareSnapshotSteps(StoryGraph root, Action<object> completed)
     {
         var graphs = new List<StoryGraph>();
         var copies = new Dictionary<StoryGraph, StoryGraph>();
@@ -108,7 +121,7 @@ public sealed partial class StoryExecution
             foreach (var beat in graph.Beats)
             {
                 if (beat?.Kind == StoryBeat.BeatKind.CallGraph && beat.CalledGraph is {} child) pending.Push(child);
-                yield return 0;
+                yield return PreparationPhase.DiscoverGraphs;
             }
         }
 
@@ -116,23 +129,23 @@ public sealed partial class StoryExecution
         var revisions = new Dictionary<StoryGraph, string>();
         foreach (var graph in graphs)
         {
-            foreach (var step in bindings.PrepareRevision(graph, revision => revisions.Add(graph, revision))) yield return step;
+            foreach (var _ in bindings.PrepareRevision(graph, revision => revisions.Add(graph, revision))) yield return PreparationPhase.ReadRevision;
         }
 
         var assets = new List<Resource>();
-        foreach (var step in CollectAssets(graphs, assets)) yield return step;
-        foreach (var step in GraphCopy.PrepareClosure(graphs, copies)) yield return step;
+        foreach (var _ in CollectAssets(graphs, assets)) yield return PreparationPhase.CollectResources;
+        foreach (var _ in GraphCopy.PrepareClosure(graphs, copies)) yield return PreparationPhase.CopyGraphs;
         var snapshot = new Snapshot(copies[root], revisions, assets.ToArray());
         foreach (var graph in graphs)
-            foreach (var step in snapshot.Index(copies[graph], graph)) yield return step;
-        foreach (var step in snapshot.IndexCatalog()) yield return step;
+            foreach (var _ in snapshot.Index(copies[graph], graph)) yield return PreparationPhase.IndexGraphs;
+        foreach (var _ in snapshot.IndexCatalog()) yield return PreparationPhase.IndexFacts;
 
         // Live resources can change between steps. Check again before publishing.
         // Activation also independently checks the complete closure and resource identities.
         foreach (var graph in graphs)
         {
             string? revision = null;
-            foreach (var step in bindings.PrepareRevision(graph, value => revision = value)) yield return step;
+            foreach (var _ in bindings.PrepareRevision(graph, value => revision = value)) yield return PreparationPhase.CheckRevision;
             if (revisions[graph] != revision)
                 throw new InvalidOperationException("Story graph changed during preparation.");
         }

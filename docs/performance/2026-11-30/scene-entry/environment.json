@@ -1,0 +1,47 @@
+{
+  "source_sha256": "91fdad91f6f6aa6102db22d3befafcb4844939added207b8b6b807f9c16c3b71",
+  "godot": "4.7.2.stable.mono.official.ed1daf0bf",
+  "dotnet": "9.0.302",
+  "hardware": "Apple M2 Pro",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "configuration": "ExportRelease",
+  "repeats": 7,
+  "cases": [
+    [
+      "entry-off",
+      "entry-off",
+      3,
+      45
+    ],
+    [
+      "entry-background-control",
+      "entry-background-control",
+      3,
+      45
+    ],
+    [
+      "entry-background",
+      "entry-background",
+      3,
+      45
+    ],
+    [
+      "entry-warmed",
+      "entry-warmed",
+      3,
+      45
+    ],
+    [
+      "entry-warmed-index",
+      "entry-warmed-index",
+      3,
+      45
+    ],
+    [
+      "entry-targeted",
+      "entry-targeted",
+      3,
+      45
+    ]
+  ]
+}

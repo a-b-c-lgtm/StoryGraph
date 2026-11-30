@@ -34,6 +34,8 @@ internal sealed class StoryInteractionPreparation
     internal static IEnumerable<int> Prepare(StoryPreparationQueue queue, CutsceneDefinition definition,
         StorySession session, StoryGraph graph, object token, Action<StoryInteractionPreparation> completed)
     {
+        // Mount the view before capturing the tree version used by provider preparation.
+        if (session.PrepareDialogueView()) yield return 0;
         ulong sceneVersion = queue.SceneVersion;
         var paths = new NodePath[session.CommandProviders.Count];
         var providers = new Node[paths.Length];

@@ -32,6 +32,10 @@ internal static class StoryStress
                 await Startup(owner, mode.Split('-')[0], count, profile: false),
             "preparation-off" or "preparation-on" or "preparation-view" or "preparation-staged" or "preparation-targeted" =>
                 await Preparation(owner, mode, count),
+            "entry-off" or "entry-background" or "entry-background-control" or "entry-warmed" or "entry-warmed-index" or "entry-targeted" =>
+                await Preparation(owner, mode, count),
+            "view-cold-eager" or "view-cold-deferred" or "view-warm-eager" or "view-warm-deferred" or
+                "view-graph-only-eager" or "view-graph-only-deferred" => await Preparation(owner, mode, count),
             "activation-breakdown" or "activation-breakdown-control" or "activation-opt-baseline" or
                 "activation-opt-warmup" or "activation-opt-certificates" or "activation-opt-combined" =>
                 await Preparation(owner, mode, count, size),
@@ -271,71 +275,170 @@ internal static class StoryStress
     static async Task<object> Preparation(Node owner, string mode, int walkingFrames, int warmStarts = 0)
     {
         bool directView = mode == "preparation-view";
-        bool enabled = mode != "preparation-off";
+        bool viewExperiment = mode.StartsWith("view-", StringComparison.Ordinal);
+        bool entryProfile = viewExperiment || mode.StartsWith("entry-", StringComparison.Ordinal);
+        bool deferView = viewExperiment && mode.EndsWith("-deferred", StringComparison.Ordinal);
+        bool graphOnlyHint = mode.StartsWith("view-graph-only-", StringComparison.Ordinal);
+        bool enabled = mode is not ("preparation-off" or "entry-off");
         bool compareOptimization = mode.StartsWith("activation-opt-", StringComparison.Ordinal);
         if (compareOptimization)
             ProjectSettings.SetSetting("story_graph/validation/use_exported_structure",
                 mode is "activation-opt-certificates" or "activation-opt-combined");
         double warmupMs = 0;
-        if (mode is "activation-opt-warmup" or "activation-opt-combined")
+        if (mode is "activation-opt-warmup" or "activation-opt-combined" or "entry-warmed" or "entry-warmed-index" or
+            "view-warm-eager" or "view-warm-deferred" or "view-graph-only-eager" or "view-graph-only-deferred")
         {
             long begin = Stopwatch.GetTimestamp();
             await StoryWarmup.PrepareAsync(owner.GetTree());
             warmupMs = Ms(begin, Stopwatch.GetTimestamp());
         }
+        double indexWarmupMs = 0;
+        if (mode == "entry-warmed-index" && OS.HasFeature("template"))
+        {
+            // Prime the reader using a different room's index from the first graph queued below.
+            const int probeRoom = 1;
+            long begin = Stopwatch.GetTimestamp();
+            string path = RoomGraph(probeRoom);
+            var text = StoryResourceCheckpointBindings.ReadExportedRevisionIndex(path);
+            Require(text != null && StoryExportedRevisions.DecodeEntry(text, path, out _) != null,
+                "The index reader warm-up requires a baked revision index.");
+            indexWarmupMs = Ms(begin, Stopwatch.GetTimestamp());
+        }
         using var profile = StoryProfiler.Start("scene-preparation");
         var before = profile.Sample();
         var root = new Node();
-        bool targeted = mode == "preparation-targeted";
+        bool targeted = viewExperiment || mode is "preparation-targeted" or "entry-targeted";
         var queue = enabled ? new StoryPreparationQueue
         {
             FrameBudgetMs = 1,
             RegisterSceneGraphs = !targeted,
-            StageActivation = targeted || mode == "preparation-staged",
+            StageActivation = mode is "preparation-targeted" or "preparation-staged",
         } : null;
         var triggers = new List<StoryTrigger>();
         var packedScenes = new List<PackedScene>();
+        var viewTrace = entryProfile ? new StoryActivationTrace() : null;
+        if (entryProfile)
+        {
+            // Warm the measurement code without touching the scene-loading path.
+            var recorder = new StoryActivationTrace();
+            recorder.Start(Stopwatch.GetTimestamp());
+            using (StoryActivationTrace.Enter("recorder warm-up")) { }
+            recorder.Stop(Stopwatch.GetTimestamp());
+            await Frame(owner);
+        }
+
+        var samples = new Dictionary<(ulong Frame, StoryExecution.PreparationPhase Phase), (long Sum, long Peak, int Count)>();
+        var queueFrames = new Dictionary<ulong, double>();
+        if (entryProfile && queue != null)
+        {
+            queue.MeasureFrame = (frame, elapsed) => queueFrames[frame] = elapsed;
+            if (mode != "entry-background-control")
+                queue.MeasureStep = (frame, phase, ticks) =>
+                {
+                    var key = (frame, phase);
+                    var previous = samples.GetValueOrDefault(key);
+                    samples[key] = (previous.Sum + ticks, Math.Max(previous.Peak, ticks), previous.Count + 1);
+                };
+        }
+
+        long loadStart = Stopwatch.GetTimestamp();
         for (int i = 0; i < 3; i++) packedScenes.Add(GD.Load<PackedScene>(RoomScene(i)));
+        long roomsLoaded = Stopwatch.GetTimestamp();
         var view = GD.Load<PackedScene>("res://addons/story_graph/runtime/Dialogue.tscn");
+        long viewLoaded = Stopwatch.GetTimestamp();
         await Frame(owner);
+        double loadFrameMs = Ms(loadStart, Stopwatch.GetTimestamp());
         long enteredAt = Stopwatch.GetTimestamp();
-        owner.AddChild(root);
+        viewTrace?.Start(enteredAt);
         var movement = new ColorRect { Size = new Vector2(6, 6), MouseFilter = Control.MouseFilterEnum.Ignore };
-        root.AddChild(movement);
+        using (StoryActivationTrace.Enter("mount fixture root"))
+        {
+            owner.AddChild(root);
+            root.AddChild(movement);
+        }
         // Add the queue last so the fixture exercises registration across sibling order.
         foreach (var packed in packedScenes)
         {
-            var room = packed.Instantiate();
-            var trigger = room.GetNode<StoryTrigger>("Trigger");
-            trigger.Session!.ConversationScene = view;
-            root.AddChild(room);
+            Node room;
+            using (StoryActivationTrace.Enter("instantiate room scene")) room = packed.Instantiate();
+            StoryTrigger trigger;
+            using (StoryActivationTrace.Enter("resolve trigger and assign view"))
+            {
+                trigger = room.GetNode<StoryTrigger>("Trigger");
+                trigger.Session!.ConversationScene = view;
+                trigger.Session.DeferDialogueView = deferView;
+            }
+            using (StoryActivationTrace.Enter("add room to tree")) root.AddChild(room);
             triggers.Add(trigger);
         }
         if (queue != null)
         {
+            using var timing = StoryActivationTrace.Enter("attach queue and register graphs");
             root.AddChild(queue);
             // Runtime-composed scenes register existing triggers explicitly. In
             // an authored scene, the queue enters before trigger ready callbacks.
             if (queue.RegisterSceneGraphs)
                 foreach (var trigger in triggers) queue.Register(trigger.Definition!.Graph!);
         }
-        double mountMs = Ms(enteredAt, Stopwatch.GetTimestamp());
+        long mountedAt = Stopwatch.GetTimestamp();
+        double mountMs = Ms(enteredAt, mountedAt);
+        var mountPhases = viewTrace?.Stop(mountedAt);
+        int? viewsAtMount = viewExperiment ? triggers.Count(trigger => trigger.Session!.View != null) : null;
         await Frame(owner);
         double entryFrameMs = Ms(enteredAt, Stopwatch.GetTimestamp());
         double walkingWorst = 0;
+        var walking = new List<(ulong Frame, double Ms, double QueueMs)>();
         var selected = triggers[2];
         var selectedGraph = selected.Definition!.Graph!;
+        int? framesUntilReady = null;
+        int? framesUntilView = viewsAtMount is > 0 ? 0 : null;
+        double? viewFrameMs = null;
+        double? viewQueueMs = null;
         for (int frame = 0; frame < walkingFrames; frame++)
         {
             long start = Stopwatch.GetTimestamp();
-            if (frame == 2) selected.PrioritizePreparation();
+            ulong processFrame = Engine.GetProcessFrames();
+            if (frame == 2)
+            {
+                if (graphOnlyHint) queue!.Prioritize(selectedGraph);
+                else selected.PrioritizePreparation();
+            }
             movement.Position = new Vector2(frame % 2, 0);
             await Frame(owner);
-            walkingWorst = Math.Max(walkingWorst, Ms(start, Stopwatch.GetTimestamp()));
+            double elapsed = Ms(start, Stopwatch.GetTimestamp());
+            walkingWorst = Math.Max(walkingWorst, elapsed);
+            if (entryProfile)
+            {
+                walking.Add((processFrame, elapsed, queueFrames.GetValueOrDefault(processFrame)));
+                if (framesUntilReady == null && queue?.IsPrepared(selectedGraph) == true) framesUntilReady = frame + 1;
+                if (viewExperiment && framesUntilView == null && selected.Session!.View != null)
+                {
+                    framesUntilView = frame + 1;
+                    viewFrameMs = elapsed;
+                    viewQueueMs = queueFrames.GetValueOrDefault(processFrame);
+                }
+            }
         }
         bool preparedAtActivation = queue?.IsPrepared(selectedGraph) == true;
         bool interactionPreparedAtActivation = selected.IsInteractionPrepared;
         var session = selected.Session!;
+        var viewBeforeActivation = session.View;
+        int? viewsBeforeActivation = viewExperiment ? triggers.Count(trigger => trigger.Session!.View != null) : null;
+        var beforeActivation = viewExperiment ? profile.Sample() : before;
+        if (viewExperiment)
+        {
+            Require(session.Execution == null && session.Runner.Line == null && viewBeforeActivation?.Visible != true,
+                "View preparation must not start the story or show the view.");
+            Require(viewsAtMount == (deferView ? 0 : 3), "Unexpected view count at scene mount.");
+            if (walkingFrames >= 45)
+            {
+                Require(preparedAtActivation, "The graph must be ready before timing activation.");
+                Require(viewsBeforeActivation == (deferView ? graphOnlyHint ? 0 : 1 : 3),
+                    "Unexpected number of views prepared before activation.");
+                if (!graphOnlyHint)
+                    Require(interactionPreparedAtActivation, "The actual interaction must be ready before input.");
+            }
+        }
         var beat = selectedGraph.Beats[1];
         if (warmStarts > 0)
         {
@@ -448,7 +551,23 @@ internal static class StoryStress
                 var result = new
                 {
                     scene_mount_ms = mountMs, scene_entry_frame_ms = entryFrameMs,
-                    loading_warmup_ms = compareOptimization ? (double?)warmupMs : null,
+                    loading_warmup_ms = compareOptimization || entryProfile ? (double?)warmupMs : null,
+                    loading_index_probe_ms = entryProfile ? (double?)indexWarmupMs : null,
+                    room_load_ms = entryProfile ? (double?)Ms(loadStart, roomsLoaded) : null,
+                    view_load_ms = entryProfile ? (double?)Ms(roomsLoaded, viewLoaded) : null,
+                    load_frame_ms = entryProfile ? (double?)loadFrameMs : null,
+                    walking_frames_until_selected_graph_ready = framesUntilReady,
+                    views_at_mount = viewsAtMount,
+                    views_before_activation = viewsBeforeActivation,
+                    views_after_activation = viewExperiment ? (int?)triggers.Count(trigger => trigger.Session!.View != null) : null,
+                    frames_until_selected_view_ready = framesUntilView,
+                    view_preparation_frame_ms = viewFrameMs,
+                    view_preparation_queue_ms = viewQueueMs,
+                    view_preparation_ms = viewExperiment ? (double?)Phase(before, beforeActivation, "prepare dialogue view") : null,
+                    view_creation_during_activation_ms = viewExperiment
+                        ? (double?)Phase(beforeActivation, after, "instantiate dialogue view") : null,
+                    walking_frames_with_queue_over_budget = entryProfile
+                        ? (int?)walking.Count(frame => frame.QueueMs > 1) : null,
                     exported_structure_reuses = compareOptimization
                         ? (long?)PhaseCount(before, after, "exported structural validation reuse") : null,
                     walking_worst_frame_ms = walkingWorst, activation_worst_frame_ms = activationWorst,
@@ -494,6 +613,8 @@ internal static class StoryStress
                 if (queue != null && !directView) Require(queue.FailedPreparations == 0 && result.reused_snapshot == 1,
                     "The budgeted fixture did not consume a prepared snapshot.");
                 if (targeted) Require(result.ready_graphs == 1, "Targeted preparation readied an unrequested graph.");
+                if (viewExperiment && viewBeforeActivation != null)
+                    Require(ReferenceEquals(viewBeforeActivation, session.View), "Activation recreated the prepared view.");
                 if (compareOptimization && OS.HasFeature("template"))
                 {
                     bool useCertificates = mode is "activation-opt-certificates" or "activation-opt-combined";
@@ -508,6 +629,23 @@ internal static class StoryStress
                     await session.Runner.Advance();
                     Require(run.IsCompleted && await run, "The selected graph did not finish.");
                 }
+                if (entryProfile)
+                    return new
+                    {
+                        metrics = result,
+                        mount_phase_ms = mountPhases,
+                        walking = walking.Select(frame => new
+                        {
+                            process_frame = frame.Frame, elapsed_ms = frame.Ms, queue_ms = frame.QueueMs,
+                        }),
+                        preparation_phases = samples.Select(pair => new
+                        {
+                            process_frame = pair.Key.Frame, phase = pair.Key.Phase.ToString(),
+                            total_ms = pair.Value.Sum * (1000.0 / Stopwatch.Frequency),
+                            peak_step_ms = pair.Value.Peak * (1000.0 / Stopwatch.Frequency),
+                            count = pair.Value.Count,
+                        }),
+                    };
                 if (warmStarts == 0) return result;
                 return new
                 {

@@ -82,6 +82,7 @@ public partial class StorySession : Node,IStoryDialogueController
     [Export] public StoryCharacterContext? PresentationContext {get;set;}
     public StoryCharacterContext CharacterContext=>PresentationContext??=new();
     internal bool IsWarmup { get; init; }
+    internal bool DeferDialogueView { get; set; }
     public StoryRunner Runner {get;private set;}=null!;
     public StoryDialogueView Presenter=>View!;
     public StoryHostAdapter EffectiveAdapter {get;private set;}=null!;
@@ -121,7 +122,11 @@ public partial class StorySession : Node,IStoryDialogueController
     /// precedence.
     /// </summary>
     protected virtual StoryHostAdapter CreateAdapter()=>new();
-    public override void _EnterTree()=>EnsureComponents();
+    public override void _EnterTree()
+    {
+        using var timing = StoryActivationTrace.Enter("create session components");
+        EnsureComponents();
+    }
     public void EnsureComponents(){
         if(GodotObject.IsInstanceValid(Runner))return;
         Runner=new(){Name="Runner",GraphSession=this};AddChild(Runner,false,InternalMode.Back);
@@ -131,9 +136,28 @@ public partial class StorySession : Node,IStoryDialogueController
         Runner.Started+=Started;Runner.LineReady+=Line;Runner.Finished+=Complete;Runner.Failed+=Failure;Runner.Cancelled+=CancelCompleted;Runner.PreparingSave+=Capture;_subscribed=true;
 
     }
-    public override void _Ready(){if(Engine.IsEditorHint()){UpdateConfigurationWarnings();return;}EnsureView();EffectiveAdapter.Initialize();}
+    public override void _Ready()
+    {
+        if (Engine.IsEditorHint()) { UpdateConfigurationWarnings(); return; }
+        using (StoryActivationTrace.Enter("create dialogue view on ready"))
+        {
+            if (DeferDialogueView && ConversationScene != null) View?.Bind(this);
+            else EnsureView();
+        }
+        using (StoryActivationTrace.Enter("initialize host adapter")) EffectiveAdapter.Initialize();
+    }
+    internal bool PrepareDialogueView()
+    {
+        if (!DeferDialogueView || ConversationScene == null || _configuredScene == ConversationScene && View != null)
+            return false;
+        using var timing = StoryProfiler.Measure("prepare dialogue view");
+        EnsureView();
+        return true;
+    }
+
     void EnsureView(){
         if(ConversationScene!=null&&(_configuredScene!=ConversationScene||View==null)){
+            using var timing = StoryProfiler.Measure("instantiate dialogue view");
             var parent=ConversationParent??View?.GetParent()??this;
             if(View!=null){View.Hide();View.Unbind();if(_ownsView)View.QueueFree();}
             View=ConversationScene.Instantiate<StoryDialogueView>();View.Name="Dialogue";parent.AddChild(View);_ownsView=true;_configuredScene=ConversationScene;

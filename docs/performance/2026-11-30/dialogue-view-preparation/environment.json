@@ -1,0 +1,48 @@
+{
+  "source_sha256": "4867c2df19fac2eeaad8dd1c01f86328e88dcaa0c894030fb0235de8b66148be",
+  "godot": "4.7.2.stable.mono.official.ed1daf0bf",
+  "dotnet": "9.0.302",
+  "hardware": "Apple M2 Pro",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "configuration": "ExportRelease",
+  "background_window": true,
+  "repeats": 7,
+  "cases": [
+    [
+      "view-cold-eager",
+      "view-cold-eager",
+      3,
+      45
+    ],
+    [
+      "view-cold-deferred",
+      "view-cold-deferred",
+      3,
+      45
+    ],
+    [
+      "view-warm-eager",
+      "view-warm-eager",
+      3,
+      45
+    ],
+    [
+      "view-warm-deferred",
+      "view-warm-deferred",
+      3,
+      45
+    ],
+    [
+      "view-graph-only-eager",
+      "view-graph-only-eager",
+      3,
+      45
+    ],
+    [
+      "view-graph-only-deferred",
+      "view-graph-only-deferred",
+      3,
+      45
+    ]
+  ]
+}

@@ -1,0 +1,411 @@
+{
+  "mode": "view-warm-eager",
+  "size": 3,
+  "count": 45,
+  "exported": true,
+  "rendered": true,
+  "result": [
+    {
+      "metrics": {
+        "scene_mount_ms": 2.7497,
+        "scene_entry_frame_ms": 11.5099,
+        "loading_warmup_ms": 96.6625,
+        "loading_index_probe_ms": 0,
+        "room_load_ms": 10.9637,
+        "view_load_ms": 0.0035,
+        "load_frame_ms": 11.8887,
+        "walking_frames_until_selected_graph_ready": 11,
+        "views_at_mount": 3,
+        "views_before_activation": 3,
+        "views_after_activation": 3,
+        "frames_until_selected_view_ready": 0,
+        "view_preparation_frame_ms": null,
+        "view_preparation_queue_ms": null,
+        "view_preparation_ms": 0,
+        "view_creation_during_activation_ms": 0,
+        "walking_frames_with_queue_over_budget": 8,
+        "exported_structure_reuses": null,
+        "walking_worst_frame_ms": 17.5008,
+        "activation_worst_frame_ms": 17.0316,
+        "activation_to_line_ms": 3.8322,
+        "activation_to_draw_ms": 16.6177,
+        "queue_operations": 2,
+        "queue_ms": 0.0149,
+        "preparation_total_ms": 12.235199999999999,
+        "preparation_peak_ms": 2.8864,
+        "preparation_over_budget_frames": 8,
+        "execution_preparation_ms": 0.3427,
+        "synchronous_activation_ms": 3.8467089999999997,
+        "owner_slice_peak_ms": 3.8467089999999997,
+        "activation_frames_over_budget": 1,
+        "observation_worst_frame_ms": 17.1196,
+        "observation_frames_over_budget": 5,
+        "owner_slice_count": 0,
+        "frames_to_line": 0,
+        "frames_to_draw": 0,
+        "structural_ms": 0,
+        "structural_scans": 0,
+        "early_bindings_ms": 0.0106,
+        "preflight_ms": 0.7955,
+        "provider_collection_ms": 0.08,
+        "scene_provider_ms": 0.4667,
+        "durable_binding_ms": 0.2036,
+        "durable_validation_ms": 0.3207,
+        "durable_start_ms": 0.1639,
+        "staged_interpreter_ms": 0,
+        "staged_presentation_ms": 0,
+        "checkpoint_encoding_ms": 0.066,
+        "host_commit_ms": 0.004,
+        "interpreter_ms": 0.0161,
+        "dialogue_view_ms": 0.5395,
+        "prepared_at_activation": 1,
+        "interaction_prepared_at_activation": 1,
+        "reused_interaction": 1,
+        "reused_snapshot": 1,
+        "wait_for_preparation": 0,
+        "preparation_failed": 0,
+        "ready_graphs": 1
+      },
+      "mount_phase_ms": {
+        "benchmark boundary": 0.235292,
+        "mount fixture root": 0.025457999999999998,
+        "instantiate room scene": 0.647291,
+        "resolve trigger and assign view": 0.27975099999999997,
+        "add room to tree": 0.065541,
+        "create session components": 0.515334,
+        "create dialogue view on ready": 0.012332,
+        "instantiate dialogue view": 0.858543,
+        "initialize host adapter": 0.004667,
+        "initialize trigger": 0.096,
+        "attach queue and register graphs": 0.009583
+      },
+      "walking": [
+        {
+          "process_frame": 6,
+          "elapsed_ms": 11.388,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 7,
+          "elapsed_ms": 15.4215,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 8,
+          "elapsed_ms": 16.7212,
+          "queue_ms": 1.0807
+        },
+        {
+          "process_frame": 9,
+          "elapsed_ms": 16.6643,
+          "queue_ms": 2.8864
+        },
+        {
+          "process_frame": 10,
+          "elapsed_ms": 16.6265,
+          "queue_ms": 1.008
+        },
+        {
+          "process_frame": 11,
+          "elapsed_ms": 16.675,
+          "queue_ms": 1.0015
+        },
+        {
+          "process_frame": 12,
+          "elapsed_ms": 16.6525,
+          "queue_ms": 1.0012
+        },
+        {
+          "process_frame": 13,
+          "elapsed_ms": 16.7047,
+          "queue_ms": 1.001
+        },
+        {
+          "process_frame": 14,
+          "elapsed_ms": 16.1373,
+          "queue_ms": 1.0004
+        },
+        {
+          "process_frame": 15,
+          "elapsed_ms": 16.762,
+          "queue_ms": 1.2387
+        },
+        {
+          "process_frame": 16,
+          "elapsed_ms": 17.3117,
+          "queue_ms": 0.75
+        },
+        {
+          "process_frame": 17,
+          "elapsed_ms": 16.5386,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 18,
+          "elapsed_ms": 16.6516,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 19,
+          "elapsed_ms": 16.8108,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 20,
+          "elapsed_ms": 16.5487,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 21,
+          "elapsed_ms": 16.7323,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 22,
+          "elapsed_ms": 16.541,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 23,
+          "elapsed_ms": 16.4185,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 24,
+          "elapsed_ms": 17.0115,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 25,
+          "elapsed_ms": 16.5949,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 26,
+          "elapsed_ms": 16.2393,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 27,
+          "elapsed_ms": 17.1877,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 28,
+          "elapsed_ms": 16.6159,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 29,
+          "elapsed_ms": 17.3967,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 30,
+          "elapsed_ms": 15.2147,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 31,
+          "elapsed_ms": 16.3067,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 32,
+          "elapsed_ms": 17.5008,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 33,
+          "elapsed_ms": 16.8665,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 34,
+          "elapsed_ms": 16.4554,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 35,
+          "elapsed_ms": 16.7389,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 36,
+          "elapsed_ms": 15.8974,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 37,
+          "elapsed_ms": 17.2923,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 38,
+          "elapsed_ms": 16.5015,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 39,
+          "elapsed_ms": 16.7171,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 40,
+          "elapsed_ms": 16.6447,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 41,
+          "elapsed_ms": 16.9212,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 42,
+          "elapsed_ms": 16.5862,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 43,
+          "elapsed_ms": 16.6564,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 44,
+          "elapsed_ms": 15.799,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 45,
+          "elapsed_ms": 17.0255,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 46,
+          "elapsed_ms": 16.2777,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 47,
+          "elapsed_ms": 17.284,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 48,
+          "elapsed_ms": 16.3814,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 49,
+          "elapsed_ms": 17.1466,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 50,
+          "elapsed_ms": 16.0723,
+          "queue_ms": 0
+        }
+      ],
+      "preparation_phases": [
+        {
+          "process_frame": 8,
+          "phase": "DiscoverGraphs",
+          "total_ms": 0.037876,
+          "peak_step_ms": 0.033416999999999995,
+          "count": 2
+        },
+        {
+          "process_frame": 9,
+          "phase": "DiscoverGraphs",
+          "total_ms": 0.20038,
+          "peak_step_ms": 0.005124999999999999,
+          "count": 382
+        },
+        {
+          "process_frame": 9,
+          "phase": "ReadRevision",
+          "total_ms": 2.575542,
+          "peak_step_ms": 2.575542,
+          "count": 1
+        },
+        {
+          "process_frame": 10,
+          "phase": "CollectResources",
+          "total_ms": 0.22713999999999998,
+          "peak_step_ms": 0.01575,
+          "count": 385
+        },
+        {
+          "process_frame": 10,
+          "phase": "CopyGraphs",
+          "total_ms": 0.5195069999999999,
+          "peak_step_ms": 0.037375,
+          "count": 76
+        },
+        {
+          "process_frame": 11,
+          "phase": "CopyGraphs",
+          "total_ms": 0.9565859999999999,
+          "peak_step_ms": 0.077584,
+          "count": 129
+        },
+        {
+          "process_frame": 12,
+          "phase": "CopyGraphs",
+          "total_ms": 0.9502499999999999,
+          "peak_step_ms": 0.02375,
+          "count": 135
+        },
+        {
+          "process_frame": 13,
+          "phase": "CopyGraphs",
+          "total_ms": 0.895961,
+          "peak_step_ms": 0.03775,
+          "count": 269
+        },
+        {
+          "process_frame": 14,
+          "phase": "CopyGraphs",
+          "total_ms": 0.7042069999999999,
+          "peak_step_ms": 0.038709,
+          "count": 543
+        },
+        {
+          "process_frame": 14,
+          "phase": "IndexGraphs",
+          "total_ms": 0.053337999999999997,
+          "peak_step_ms": 0.025917,
+          "count": 42
+        },
+        {
+          "process_frame": 15,
+          "phase": "IndexGraphs",
+          "total_ms": 0.732297,
+          "peak_step_ms": 0.203834,
+          "count": 725
+        },
+        {
+          "process_frame": 15,
+          "phase": "CheckRevision",
+          "total_ms": 0.2535,
+          "peak_step_ms": 0.2535,
+          "count": 1
+        },
+        {
+          "process_frame": 16,
+          "phase": "Publish",
+          "total_ms": 0.018625,
+          "peak_step_ms": 0.018625,
+          "count": 1
+        },
+        {
+          "process_frame": 16,
+          "phase": "Interaction",
+          "total_ms": 0.5109159999999999,
+          "peak_step_ms": 0.161791,
+          "count": 385
+        }
+      ]
+    }
+  ]
+}

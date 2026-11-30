@@ -93,6 +93,30 @@ python3 tools/stress.py --godot /path/to/godot --output /tmp/story-activation-op
 
 This runs the same prepared immediate trigger with live structural validation, loading warm-up alone, export certificates alone, and both. Every case uses baked graph revisions. The fixture checks whether activation actually used the configured validation path. It records warm-up time separately under `loading_warmup_ms`. Compare the first activation across modes and the individual repeat activations within each mode.
 
+### Profile scene-entry and preparation hitches
+
+```sh
+python3 tools/stress.py --godot /path/to/godot --output /tmp/story-entry \
+  --scene-entry --repeats 7
+```
+
+The fixture loads and mounts the same three interactions in each case. It compares queue disabled, automatic preparation with and without step timing, loading warm-up, loading warm-up plus a probe of a different room's baked revision index, and targeted-only preparation. The baked revision probe runs before the measured scene load and leaves scene instantiation to the fixture.
+
+Inspect each trial's `mount_phase_ms` for exclusive mount times, including creation of session components and dialogue views. `walking` records the elapsed process-frame interval and queue time for the same frame. `preparation_phases` records the total and longest individual queue step in each phase per frame. The probe-off comparison measures how per-step instrumentation affects reported queue timings. `walking_frames_until_selected_graph_ready` counts completed walking frames before the selected graph's snapshot is ready. The metric is absent when the graph is still unprepared at activation.
+
+### Compare eager and prepared dialogue views
+
+```sh
+python3 tools/stress.py --godot /path/to/godot --output /tmp/story-views \
+  --dialogue-view-preparation --background-window --repeats 7
+```
+
+The Release fixture mounts three sessions that use the same packaged dialogue scene. It compares eager view creation with an internal experiment that creates only the approached view during targeted interaction preparation. It measures both in fresh processes with and without the existing loading warm-up. The two graph-only hint cases prepare the same graph and leave deferred view creation to activation. They measure the fallback when a player interacts without a view preparation hint.
+
+Check scene mount, peak queue slice, the frame that created the selected view, and activation to first draw. In each trial the fixture checks how many views are created and verifies that activation reuses an already prepared view. The experiment leaves the SDK's default presentation lifecycle unchanged.
+
+On macOS, `--background-window` uses the temporary export's non-activating window mode. It requires the macOS command-line tools to build the test-only AppKit helper and sign the disposable app. The test window stays visible without taking keyboard focus so Godot can deliver the render callback used to measure first draw. Use `--case view-cold-deferred --repeats 1` for a single smoke run.
+
 ### Measure scene preparation
 
 ```sh

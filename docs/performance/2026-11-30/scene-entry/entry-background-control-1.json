@@ -1,0 +1,304 @@
+{
+  "mode": "entry-background-control",
+  "size": 3,
+  "count": 45,
+  "exported": true,
+  "rendered": true,
+  "result": [
+    {
+      "metrics": {
+        "scene_mount_ms": 16.853,
+        "scene_entry_frame_ms": 27.7814,
+        "loading_warmup_ms": 0,
+        "loading_index_probe_ms": 0,
+        "room_load_ms": 23.1494,
+        "view_load_ms": 5.3488,
+        "load_frame_ms": 32.1191,
+        "walking_frames_until_selected_graph_ready": 11,
+        "walking_frames_with_queue_over_budget": 13,
+        "exported_structure_reuses": null,
+        "walking_worst_frame_ms": 24.874,
+        "activation_worst_frame_ms": 40.5966,
+        "activation_to_line_ms": 27.1111,
+        "activation_to_draw_ms": 40.2782,
+        "queue_operations": 5,
+        "queue_ms": 0.21459999999999999,
+        "preparation_total_ms": 24.325500000000005,
+        "preparation_peak_ms": 4.134,
+        "preparation_over_budget_frames": 14,
+        "execution_preparation_ms": 2.7467,
+        "synchronous_activation_ms": 27.676541999999998,
+        "owner_slice_peak_ms": 27.676541999999998,
+        "activation_frames_over_budget": 1,
+        "observation_worst_frame_ms": 40.5966,
+        "observation_frames_over_budget": 4,
+        "owner_slice_count": 0,
+        "frames_to_line": 0,
+        "frames_to_draw": 0,
+        "structural_ms": 0,
+        "structural_scans": 0,
+        "early_bindings_ms": 0.4861,
+        "preflight_ms": 2.5202999999999998,
+        "provider_collection_ms": 0.2205,
+        "scene_provider_ms": 1.9457,
+        "durable_binding_ms": 0.2958,
+        "durable_validation_ms": 1.5542,
+        "durable_start_ms": 8.8602,
+        "staged_interpreter_ms": 0,
+        "staged_presentation_ms": 0,
+        "checkpoint_encoding_ms": 1.8302,
+        "host_commit_ms": 0.9301,
+        "interpreter_ms": 0.4699,
+        "dialogue_view_ms": 1.999,
+        "prepared_at_activation": 1,
+        "interaction_prepared_at_activation": 1,
+        "reused_interaction": 1,
+        "reused_snapshot": 1,
+        "wait_for_preparation": 0,
+        "preparation_failed": 0,
+        "ready_graphs": 3
+      },
+      "mount_phase_ms": {
+        "benchmark boundary": 0.294794,
+        "mount fixture root": 0.089958,
+        "instantiate room scene": 1.4915399999999999,
+        "resolve trigger and assign view": 0.288166,
+        "add room to tree": 0.256919,
+        "create session components": 2.672208,
+        "create dialogue view on ready": 9.638541,
+        "initialize host adapter": 0.900874,
+        "initialize trigger": 0.207667,
+        "attach queue and register graphs": 0.627251,
+        "preparation queue": 0.385166
+      },
+      "walking": [
+        {
+          "process_frame": 2,
+          "elapsed_ms": 22.5027,
+          "queue_ms": 4.134
+        },
+        {
+          "process_frame": 3,
+          "elapsed_ms": 5.1725,
+          "queue_ms": 1.176
+        },
+        {
+          "process_frame": 4,
+          "elapsed_ms": 10.3424,
+          "queue_ms": 3.841
+        },
+        {
+          "process_frame": 5,
+          "elapsed_ms": 19.508,
+          "queue_ms": 1.0036
+        },
+        {
+          "process_frame": 6,
+          "elapsed_ms": 8.3667,
+          "queue_ms": 1.0045
+        },
+        {
+          "process_frame": 7,
+          "elapsed_ms": 24.874,
+          "queue_ms": 1.1335
+        },
+        {
+          "process_frame": 8,
+          "elapsed_ms": 8.0847,
+          "queue_ms": 1.4517
+        },
+        {
+          "process_frame": 9,
+          "elapsed_ms": 17.5179,
+          "queue_ms": 1.8415
+        },
+        {
+          "process_frame": 10,
+          "elapsed_ms": 16.8967,
+          "queue_ms": 1.077
+        },
+        {
+          "process_frame": 11,
+          "elapsed_ms": 17.7877,
+          "queue_ms": 1.4109
+        },
+        {
+          "process_frame": 12,
+          "elapsed_ms": 15.2305,
+          "queue_ms": 1.5592
+        },
+        {
+          "process_frame": 13,
+          "elapsed_ms": 16.5794,
+          "queue_ms": 1.0037
+        },
+        {
+          "process_frame": 14,
+          "elapsed_ms": 16.6787,
+          "queue_ms": 1.0006
+        },
+        {
+          "process_frame": 15,
+          "elapsed_ms": 16.4501,
+          "queue_ms": 0.3939
+        },
+        {
+          "process_frame": 16,
+          "elapsed_ms": 16.5815,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 17,
+          "elapsed_ms": 16.969,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 18,
+          "elapsed_ms": 16.7028,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 19,
+          "elapsed_ms": 16.6532,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 20,
+          "elapsed_ms": 15.9383,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 21,
+          "elapsed_ms": 16.4313,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 22,
+          "elapsed_ms": 17.3005,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 23,
+          "elapsed_ms": 16.6802,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 24,
+          "elapsed_ms": 16.258,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 25,
+          "elapsed_ms": 16.6484,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 26,
+          "elapsed_ms": 16.6866,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 27,
+          "elapsed_ms": 16.9124,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 28,
+          "elapsed_ms": 16.8509,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 29,
+          "elapsed_ms": 16.3155,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 30,
+          "elapsed_ms": 17.0154,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 31,
+          "elapsed_ms": 16.7094,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 32,
+          "elapsed_ms": 16.588,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 33,
+          "elapsed_ms": 16.2275,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 34,
+          "elapsed_ms": 17.146,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 35,
+          "elapsed_ms": 16.1817,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 36,
+          "elapsed_ms": 17.0328,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 37,
+          "elapsed_ms": 16.5503,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 38,
+          "elapsed_ms": 16.3949,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 39,
+          "elapsed_ms": 17.0682,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 40,
+          "elapsed_ms": 16.6263,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 41,
+          "elapsed_ms": 16.6878,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 42,
+          "elapsed_ms": 16.6444,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 43,
+          "elapsed_ms": 16.6847,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 44,
+          "elapsed_ms": 16.6542,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 45,
+          "elapsed_ms": 16.6485,
+          "queue_ms": 0
+        },
+        {
+          "process_frame": 46,
+          "elapsed_ms": 15.7693,
+          "queue_ms": 0
+        }
+      ],
+      "preparation_phases": []
+    }
+  ]
+}
