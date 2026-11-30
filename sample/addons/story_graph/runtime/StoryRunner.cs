@@ -1,4 +1,5 @@
 using Godot;
+using StoryGraphKit.Diagnostics;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -78,17 +79,21 @@ public partial class StoryRunner : Node
                     }
                     if (errors.Count > 0) throw new InvalidOperationException(string.Join("\n", errors));
                 }
-                PreparingSave?.Invoke();
+                using (StoryActivationTrace.Enter("host state capture")) PreparingSave?.Invoke();
                 if (!Current()) return false;
                 Definition = definition; Caller = caller; _active = true; _starting = false;
                 var context = new System.Collections.Generic.List<GodotObject>(actions);
-                _adapter.AddExecutionProviders(context);
-                Started?.Invoke();
+                using (StoryActivationTrace.Enter("execution provider setup"))
+                    _adapter.AddExecutionProviders(context);
+                using (StoryActivationTrace.Enter("host start callbacks")) Started?.Invoke();
                 if (!Current()) return false;
                 actions = context;
             }
             if (staged) { await PreparationFrame(); if (!Current()) return false; }
-            await StartGraph(actions, staged, Current);
+            Task start;
+            using (StoryActivationTrace.Enter("graph startup orchestration"))
+                start = StartGraph(actions, staged, Current);
+            await start;
             return Current();
         }
         catch(Exception error){if(Current()&&Active&&!_leaving)Abort(error.Message);throw;}

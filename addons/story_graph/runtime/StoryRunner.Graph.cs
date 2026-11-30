@@ -1,4 +1,5 @@
 using Godot;
+using StoryGraphKit.Diagnostics;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,9 +14,13 @@ public partial class StoryRunner
     StoryDurableInfo _durableInfo;StoryPresentationRequest? _durableRequest;
     StorySessionDurableHost? _durableHost;StoryLine? _lastDialogue;string _lastTimer="";
     void DurableStateChanged(StoryDurableChange change){
-        _durableInfo=change.Info;
-        _durableRequest=!change.Info.IsTerminal&&!change.Info.PresentationCompleted&&change.Info.State is StoryExecution.ExecutionState.Dialogue or StoryExecution.ExecutionState.Choice?DurableExecution!.Presentation:null;
-        GraphSession!.NotifyDurableChanged(change);
+        using (StoryActivationTrace.Enter("copy committed presentation to session"))
+        {
+            _durableInfo=change.Info;
+            _durableRequest=!change.Info.IsTerminal&&!change.Info.PresentationCompleted&&change.Info.State is StoryExecution.ExecutionState.Dialogue or StoryExecution.ExecutionState.Choice?DurableExecution!.Presentation:null;
+        }
+        using (StoryActivationTrace.Enter("session durable change callbacks"))
+            GraphSession!.NotifyDurableChanged(change);
     }
     async Task StartGraph(List<GodotObject> context, bool staged, Func<bool> current)
     {
@@ -34,7 +39,7 @@ public partial class StoryRunner
                 }
                 _durableRequest = null; _lastTimer = ""; _lastDialogue = null;
                 if (GraphSession == null) throw new InvalidOperationException("Assign a StorySession.");
-                bindings = BuildBindings(definition);
+                using (StoryActivationTrace.Enter("resource binding dispatch")) bindings = BuildBindings(definition);
                 using (Diagnostics.StoryProfiler.Measure("checkpoint load", graph))
                     saved = _adapter.LoadCheckpoint(definition);
             }
@@ -42,12 +47,16 @@ public partial class StoryRunner
 
             using (staged ? Diagnostics.StoryProfiler.Measure("activation slice", graph) : default)
             {
-                _durableHost = new(GraphSession, context.Where(GodotObject.IsInstanceValid).Distinct().ToArray(), bindings);
-                DurableExecution = new(graph, bindings, new StoryAdapterDurableStore(_adapter, definition, saved?.Revision ?? 0),
-                    _durableHost, saved?.Execution ?? Guid.NewGuid().ToString("N"), saved?.Scope ?? definition.Id,
-                    inputs: definition.InputValues) { AttachChoices = AttachChoices };
-                DurableExecution.DurableChanged += DurableStateChanged;
-                DurableExecution.NotificationFailed += GraphSession.NotifyDurableNotificationFailed;
+                using (StoryActivationTrace.Enter("create durable host"))
+                    _durableHost = new(GraphSession, context.Where(GodotObject.IsInstanceValid).Distinct().ToArray(), bindings);
+                using (StoryActivationTrace.Enter("construct durable runner"))
+                {
+                    DurableExecution = new(graph, bindings, new StoryAdapterDurableStore(_adapter, definition, saved?.Revision ?? 0),
+                        _durableHost, saved?.Execution ?? Guid.NewGuid().ToString("N"), saved?.Scope ?? definition.Id,
+                        inputs: definition.InputValues) { AttachChoices = AttachChoices };
+                    DurableExecution.DurableChanged += DurableStateChanged;
+                    DurableExecution.NotificationFailed += GraphSession.NotifyDurableNotificationFailed;
+                }
             }
             if (staged) { await PreparationFrame(); if (!current() || !Active) return; }
 
@@ -84,6 +93,7 @@ public partial class StoryRunner
             // work before it returns control, rather than the operation's wall time.
             Task drive;
             using (staged ? Diagnostics.StoryProfiler.Measure("activation slice", graph) : default)
+            using (StoryActivationTrace.Enter("deliver first line"))
                 drive = DriveGraph();
             await drive;
         }

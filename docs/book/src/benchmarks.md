@@ -73,6 +73,17 @@ This runs the two scene startup fixtures in fresh Release processes, with the co
 
 Compare scene load and activation separately to see where the cost lands. The `load_mount_activation_to_draw_ms` field sums prewarm, load, mount, and activation-to-draw time in each trial. It excludes the fixture's settling frames.
 
+### Account for immediate activation time
+
+```sh
+python3 tools/stress.py --godot /path/to/godot --output /tmp/story-activation \
+  --activation-breakdown --repeats 7 --warm-starts 3
+```
+
+The fixture runs the prepared immediate trigger from the scene preparation benchmark. Each process measures its first activation and then completes and restarts the same interaction for the configured number of warm starts. The paired control uses the same build and aggregate profiler with exclusive tracing disabled.
+
+Each per-trial row has `metrics.synchronous_activation_ms`, `exclusive_phase_ms`, and `accounting_delta_ms`. The total ends when the trigger call returns. Child phases are removed from their parent phases, so the phase values sum to the measured owner-thread wall time. `benchmark boundary` accounts for the start and return of the measured call. These values include first-use work and any pauses inside each timed call. The separate first-draw metric also includes rendering and frame pacing. Compare individual warm iterations when investigating intermittent startup spikes.
+
 ### Measure scene preparation
 
 ```sh

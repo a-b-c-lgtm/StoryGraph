@@ -1,0 +1,650 @@
+[
+  {
+    "file": "activation-breakdown-0.nettrace",
+    "iteration": 0,
+    "elapsed_ms": 31.116084,
+    "jit_ms": 23.585186000002295,
+    "gc_pause_ms": 0,
+    "methods": 382,
+    "unmatched_starts": 0,
+    "slowest": [
+      {
+        "Name": "StoryGraphKit.GraphValidator.LocalErrors",
+        "Tier": "QuickJitted",
+        "milliseconds": 1.2148329999999987
+      },
+      {
+        "Name": "StoryGraphKit.StoryRunner\u002B\u003CStartCore\u003Ed__50.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.9757499999998345
+      },
+      {
+        "Name": "StoryGraphKit.StoryRunner\u002B\u003CStartGraph\u003Ed__76.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.8997079999999187
+      },
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.Drive",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.6792080000000169
+      },
+      {
+        "Name": "StoryGraphKit.StoryExecution.Pump",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.677791999999954
+      },
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.Validate",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.6083750000000236
+      },
+      {
+        "Name": "StoryGraphKit.StoryTrigger\u002B\u003CRun\u003Ed__42.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.5792500000000018
+      },
+      {
+        "Name": "StoryGraphKit.StoryRunner\u002B\u003CDriveGraph\u003Ed__79.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.5623339999999644
+      },
+      {
+        "Name": "StoryGraphKit.StoryExecution..ctor",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.5003750000000764
+      },
+      {
+        "Name": "System.Linq.Enumerable.Select",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.4509170000001177
+      }
+    ]
+  },
+  {
+    "file": "activation-breakdown-0.nettrace",
+    "iteration": 1,
+    "elapsed_ms": 3.0308330000000296,
+    "jit_ms": 0.1656260000002021,
+    "gc_pause_ms": 0,
+    "methods": 2,
+    "unmatched_starts": 0,
+    "slowest": [
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.remove_DurableChanged",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.10408400000005713
+      },
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.remove_NotificationFailed",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.06154200000014498
+      }
+    ]
+  },
+  {
+    "file": "activation-breakdown-0.nettrace",
+    "iteration": 2,
+    "elapsed_ms": 10.324084000000084,
+    "jit_ms": 7.164416000000074,
+    "gc_pause_ms": 0,
+    "methods": 1,
+    "unmatched_starts": 0,
+    "slowest": [
+      {
+        "Name": "StoryGraphKit.GraphValidator.LocalErrors",
+        "Tier": "OptimizedTier1OSR",
+        "milliseconds": 7.164416000000074
+      }
+    ]
+  },
+  {
+    "file": "activation-breakdown-0.nettrace",
+    "iteration": 3,
+    "elapsed_ms": 3.5408330000000205,
+    "jit_ms": 0,
+    "gc_pause_ms": 0,
+    "methods": 0,
+    "unmatched_starts": 0,
+    "slowest": []
+  },
+  {
+    "file": "activation-breakdown-1.nettrace",
+    "iteration": 0,
+    "elapsed_ms": 30.461624999999913,
+    "jit_ms": 23.05374300000085,
+    "gc_pause_ms": 0,
+    "methods": 382,
+    "unmatched_starts": 0,
+    "slowest": [
+      {
+        "Name": "StoryGraphKit.GraphValidator.LocalErrors",
+        "Tier": "QuickJitted",
+        "milliseconds": 1.105167000000165
+      },
+      {
+        "Name": "StoryGraphKit.StoryRunner\u002B\u003CStartCore\u003Ed__50.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.9190830000000005
+      },
+      {
+        "Name": "StoryGraphKit.StoryRunner\u002B\u003CStartGraph\u003Ed__76.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.889667000000145
+      },
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.Drive",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.6803749999999127
+      },
+      {
+        "Name": "StoryGraphKit.StoryExecution.Pump",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.6787919999999303
+      },
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.Validate",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.6166659999998956
+      },
+      {
+        "Name": "StoryGraphKit.StoryRunner\u002B\u003CDriveGraph\u003Ed__79.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.5885840000000826
+      },
+      {
+        "Name": "StoryGraphKit.StoryExecution..ctor",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.49900000000002365
+      },
+      {
+        "Name": "StoryGraphKit.StoryTrigger\u002B\u003CRun\u003Ed__42.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.4713329999999587
+      },
+      {
+        "Name": "System.Linq.Enumerable.Select",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.4635840000000826
+      }
+    ]
+  },
+  {
+    "file": "activation-breakdown-1.nettrace",
+    "iteration": 1,
+    "elapsed_ms": 2.7852909999999156,
+    "jit_ms": 0.1692920000000413,
+    "gc_pause_ms": 0,
+    "methods": 2,
+    "unmatched_starts": 0,
+    "slowest": [
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.remove_DurableChanged",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.11904200000003584
+      },
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.remove_NotificationFailed",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.05025000000000546
+      }
+    ]
+  },
+  {
+    "file": "activation-breakdown-1.nettrace",
+    "iteration": 2,
+    "elapsed_ms": 8.606791000000158,
+    "jit_ms": 5.774958999999853,
+    "gc_pause_ms": 0,
+    "methods": 1,
+    "unmatched_starts": 0,
+    "slowest": [
+      {
+        "Name": "StoryGraphKit.GraphValidator.LocalErrors",
+        "Tier": "OptimizedTier1OSR",
+        "milliseconds": 5.774958999999853
+      }
+    ]
+  },
+  {
+    "file": "activation-breakdown-1.nettrace",
+    "iteration": 3,
+    "elapsed_ms": 3.036540999999943,
+    "jit_ms": 0,
+    "gc_pause_ms": 0,
+    "methods": 0,
+    "unmatched_starts": 0,
+    "slowest": []
+  },
+  {
+    "file": "activation-breakdown-2.nettrace",
+    "iteration": 0,
+    "elapsed_ms": 31.08920799999987,
+    "jit_ms": 23.40520799999831,
+    "gc_pause_ms": 0,
+    "methods": 382,
+    "unmatched_starts": 0,
+    "slowest": [
+      {
+        "Name": "StoryGraphKit.GraphValidator.LocalErrors",
+        "Tier": "QuickJitted",
+        "milliseconds": 1.143500000000131
+      },
+      {
+        "Name": "StoryGraphKit.StoryRunner\u002B\u003CStartCore\u003Ed__50.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.9335000000000946
+      },
+      {
+        "Name": "StoryGraphKit.StoryRunner\u002B\u003CStartGraph\u003Ed__76.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.9045840000001135
+      },
+      {
+        "Name": "StoryGraphKit.StoryExecution.Pump",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.6923749999998563
+      },
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.Drive",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.6888330000001588
+      },
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.Validate",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.6051660000000538
+      },
+      {
+        "Name": "StoryGraphKit.StoryRunner\u002B\u003CDriveGraph\u003Ed__79.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.5845420000000559
+      },
+      {
+        "Name": "StoryGraphKit.StoryExecution..ctor",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.5066670000001068
+      },
+      {
+        "Name": "StoryGraphKit.StoryTrigger\u002B\u003CRun\u003Ed__42.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.4900840000000244
+      },
+      {
+        "Name": "System.Linq.Enumerable.Select",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.46558299999992414
+      }
+    ]
+  },
+  {
+    "file": "activation-breakdown-2.nettrace",
+    "iteration": 1,
+    "elapsed_ms": 2.8902080000000296,
+    "jit_ms": 0.1937080000000151,
+    "gc_pause_ms": 0,
+    "methods": 2,
+    "unmatched_starts": 0,
+    "slowest": [
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.remove_DurableChanged",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.13345800000001873
+      },
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.remove_NotificationFailed",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.06024999999999636
+      }
+    ]
+  },
+  {
+    "file": "activation-breakdown-2.nettrace",
+    "iteration": 2,
+    "elapsed_ms": 8.781292000000121,
+    "jit_ms": 5.948958000000175,
+    "gc_pause_ms": 0,
+    "methods": 1,
+    "unmatched_starts": 0,
+    "slowest": [
+      {
+        "Name": "StoryGraphKit.GraphValidator.LocalErrors",
+        "Tier": "OptimizedTier1OSR",
+        "milliseconds": 5.948958000000175
+      }
+    ]
+  },
+  {
+    "file": "activation-breakdown-2.nettrace",
+    "iteration": 3,
+    "elapsed_ms": 2.8544580000000224,
+    "jit_ms": 0,
+    "gc_pause_ms": 0,
+    "methods": 0,
+    "unmatched_starts": 0,
+    "slowest": []
+  },
+  {
+    "file": "activation-breakdown-control-0.nettrace",
+    "iteration": 0,
+    "elapsed_ms": 33.525290999999925,
+    "jit_ms": 24.807707000000164,
+    "gc_pause_ms": 0,
+    "methods": 382,
+    "unmatched_starts": 0,
+    "slowest": [
+      {
+        "Name": "StoryGraphKit.GraphValidator.LocalErrors",
+        "Tier": "QuickJitted",
+        "milliseconds": 1.1348749999999654
+      },
+      {
+        "Name": "StoryGraphKit.StoryRunner\u002B\u003CStartGraph\u003Ed__76.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.9474159999999756
+      },
+      {
+        "Name": "StoryGraphKit.StoryRunner\u002B\u003CStartCore\u003Ed__50.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.9297079999998914
+      },
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.Drive",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.7729580000000169
+      },
+      {
+        "Name": "StoryGraphKit.StoryExecution.Pump",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.7102500000000873
+      },
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.Validate",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.6287500000000819
+      },
+      {
+        "Name": "StoryGraphKit.StoryTrigger\u002B\u003CRun\u003Ed__42.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.5640829999999823
+      },
+      {
+        "Name": "StoryGraphKit.StoryRunner\u002B\u003CDriveGraph\u003Ed__79.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.5571669999999358
+      },
+      {
+        "Name": "StoryGraphKit.StoryExecution..ctor",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.5567080000000715
+      },
+      {
+        "Name": "StoryGraphKit.StorySceneValidation.ValidateProviders",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.47116699999992306
+      }
+    ]
+  },
+  {
+    "file": "activation-breakdown-control-0.nettrace",
+    "iteration": 1,
+    "elapsed_ms": 3.255333999999948,
+    "jit_ms": 0.2188330000001315,
+    "gc_pause_ms": 0,
+    "methods": 2,
+    "unmatched_starts": 0,
+    "slowest": [
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.remove_DurableChanged",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.15908300000000963
+      },
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.remove_NotificationFailed",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.05975000000012187
+      }
+    ]
+  },
+  {
+    "file": "activation-breakdown-control-0.nettrace",
+    "iteration": 2,
+    "elapsed_ms": 9.175375000000031,
+    "jit_ms": 6.142166000000088,
+    "gc_pause_ms": 0,
+    "methods": 1,
+    "unmatched_starts": 0,
+    "slowest": [
+      {
+        "Name": "StoryGraphKit.GraphValidator.LocalErrors",
+        "Tier": "OptimizedTier1OSR",
+        "milliseconds": 6.142166000000088
+      }
+    ]
+  },
+  {
+    "file": "activation-breakdown-control-0.nettrace",
+    "iteration": 3,
+    "elapsed_ms": 2.9223749999998745,
+    "jit_ms": 0,
+    "gc_pause_ms": 0,
+    "methods": 0,
+    "unmatched_starts": 0,
+    "slowest": []
+  },
+  {
+    "file": "activation-breakdown-control-1.nettrace",
+    "iteration": 0,
+    "elapsed_ms": 31.346750000000156,
+    "jit_ms": 23.74958900000047,
+    "gc_pause_ms": 0,
+    "methods": 382,
+    "unmatched_starts": 0,
+    "slowest": [
+      {
+        "Name": "StoryGraphKit.GraphValidator.LocalErrors",
+        "Tier": "QuickJitted",
+        "milliseconds": 1.146874999999909
+      },
+      {
+        "Name": "StoryGraphKit.StoryRunner\u002B\u003CStartCore\u003Ed__50.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.9258330000000115
+      },
+      {
+        "Name": "StoryGraphKit.StoryRunner\u002B\u003CStartGraph\u003Ed__76.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.8603749999999764
+      },
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.Drive",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.7901249999999891
+      },
+      {
+        "Name": "StoryGraphKit.StoryExecution.Pump",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.6922079999999369
+      },
+      {
+        "Name": "StoryGraphKit.StoryRunner\u002B\u003CDriveGraph\u003Ed__79.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.6552500000000236
+      },
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.Validate",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.6150840000000244
+      },
+      {
+        "Name": "StoryGraphKit.StoryTrigger\u002B\u003CRun\u003Ed__42.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.5036669999999503
+      },
+      {
+        "Name": "StoryGraphKit.StoryExecution..ctor",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.48241699999994125
+      },
+      {
+        "Name": "System.Linq.Enumerable.Select",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.46316699999988487
+      }
+    ]
+  },
+  {
+    "file": "activation-breakdown-control-1.nettrace",
+    "iteration": 1,
+    "elapsed_ms": 3.2133749999998145,
+    "jit_ms": 0.16454099999987193,
+    "gc_pause_ms": 0,
+    "methods": 2,
+    "unmatched_starts": 0,
+    "slowest": [
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.remove_DurableChanged",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.11129099999993741
+      },
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.remove_NotificationFailed",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.053249999999934516
+      }
+    ]
+  },
+  {
+    "file": "activation-breakdown-control-1.nettrace",
+    "iteration": 2,
+    "elapsed_ms": 10.539957999999842,
+    "jit_ms": 7.075749999999971,
+    "gc_pause_ms": 0,
+    "methods": 1,
+    "unmatched_starts": 0,
+    "slowest": [
+      {
+        "Name": "StoryGraphKit.GraphValidator.LocalErrors",
+        "Tier": "OptimizedTier1OSR",
+        "milliseconds": 7.075749999999971
+      }
+    ]
+  },
+  {
+    "file": "activation-breakdown-control-1.nettrace",
+    "iteration": 3,
+    "elapsed_ms": 4.890791999999919,
+    "jit_ms": 0,
+    "gc_pause_ms": 0,
+    "methods": 0,
+    "unmatched_starts": 0,
+    "slowest": []
+  },
+  {
+    "file": "activation-breakdown-control-2.nettrace",
+    "iteration": 0,
+    "elapsed_ms": 31.042207999999846,
+    "jit_ms": 23.41671599999836,
+    "gc_pause_ms": 0,
+    "methods": 382,
+    "unmatched_starts": 0,
+    "slowest": [
+      {
+        "Name": "StoryGraphKit.GraphValidator.LocalErrors",
+        "Tier": "QuickJitted",
+        "milliseconds": 1.1350420000001122
+      },
+      {
+        "Name": "StoryGraphKit.StoryRunner\u002B\u003CStartCore\u003Ed__50.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.918416999999863
+      },
+      {
+        "Name": "StoryGraphKit.StoryRunner\u002B\u003CStartGraph\u003Ed__76.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.8875829999999496
+      },
+      {
+        "Name": "StoryGraphKit.StoryExecution.Pump",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.6856670000001941
+      },
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.Drive",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.6730419999998958
+      },
+      {
+        "Name": "StoryGraphKit.StoryRunner\u002B\u003CDriveGraph\u003Ed__79.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.5897090000000844
+      },
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.Validate",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.5851659999998446
+      },
+      {
+        "Name": "StoryGraphKit.StoryExecution..ctor",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.48383399999988796
+      },
+      {
+        "Name": "StoryGraphKit.StoryTrigger\u002B\u003CRun\u003Ed__42.MoveNext",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.47320799999988594
+      },
+      {
+        "Name": "System.Linq.Enumerable.Select",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.45079099999998107
+      }
+    ]
+  },
+  {
+    "file": "activation-breakdown-control-2.nettrace",
+    "iteration": 1,
+    "elapsed_ms": 2.548458999999866,
+    "jit_ms": 0.14679200000000492,
+    "gc_pause_ms": 0,
+    "methods": 2,
+    "unmatched_starts": 0,
+    "slowest": [
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.remove_DurableChanged",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.10054199999990487
+      },
+      {
+        "Name": "StoryGraphKit.StoryDurableRunner.remove_NotificationFailed",
+        "Tier": "QuickJitted",
+        "milliseconds": 0.046250000000100044
+      }
+    ]
+  },
+  {
+    "file": "activation-breakdown-control-2.nettrace",
+    "iteration": 2,
+    "elapsed_ms": 8.141750000000002,
+    "jit_ms": 5.503165999999965,
+    "gc_pause_ms": 0,
+    "methods": 1,
+    "unmatched_starts": 0,
+    "slowest": [
+      {
+        "Name": "StoryGraphKit.GraphValidator.LocalErrors",
+        "Tier": "OptimizedTier1OSR",
+        "milliseconds": 5.503165999999965
+      }
+    ]
+  },
+  {
+    "file": "activation-breakdown-control-2.nettrace",
+    "iteration": 3,
+    "elapsed_ms": 2.792708000000175,
+    "jit_ms": 0,
+    "gc_pause_ms": 0,
+    "methods": 0,
+    "unmatched_starts": 0,
+    "slowest": []
+  }
+]

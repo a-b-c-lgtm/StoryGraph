@@ -19,6 +19,7 @@ STARTUP_MODES = ('dialogue', 'cutscene', 'dialogue-unprofiled', 'cutscene-unprof
 REGISTRY_MODES = ('dialogue', 'dialogue-prewarmed', 'cutscene', 'cutscene-prewarmed')
 PREPARATION_MODES = ('preparation-off', 'preparation-on', 'preparation-view',
                      'preparation-staged', 'preparation-targeted')
+ACTIVATION_MODES = ('activation-breakdown', 'activation-breakdown-control')
 
 
 def generate_rooms(project, count, sizes=None):
@@ -120,6 +121,18 @@ def summarize(output, cases, repeats):
             summary[label] = {temperature: series_for([row for trial in trials for row in trial
                                                        if row['temperature'] == temperature])
                               for temperature in ('cold', 'warm')}
+        elif mode in ACTIVATION_MODES:
+            summary[label] = {}
+            for temperature in ('cold', 'warm'):
+                rows = [row for trial in trials for row in trial if row['temperature'] == temperature]
+                phases = sorted({name for row in rows for name in (row['exclusive_phase_ms'] or {})})
+                summary[label][temperature] = {
+                    'metrics': series_for([row['metrics'] for row in rows]),
+                    'exclusive_phase_ms': {name: statistics_for([
+                        row['exclusive_phase_ms'].get(name, 0) for row in rows]) for name in phases},
+                    'max_accounting_delta_ms': max(abs(row['accounting_delta_ms'] or 0) for row in rows),
+                    'count': len(rows),
+                }
         elif mode in ('direct', 'on-demand'):
             phases = trials[0]['samples']
             summary[label] = {
@@ -149,6 +162,8 @@ def main():
                         help='Compare startup with and without command registry prewarming.')
     workload.add_argument('--scene-preparation', action='store_true',
                           help='Compare background and targeted preparation in a three-graph scene.')
+    workload.add_argument('--activation-breakdown', action='store_true',
+                          help='Profile exclusive time during prepared immediate activation, cold and warm.')
     parser.add_argument('--preparation-frames', type=int, default=45,
                         help='Process frames between scene entry and activating the large graph.')
     parser.add_argument('--headless-debug', action='store_true',
@@ -169,6 +184,8 @@ def main():
     cases = [(name, name, 0, args.warm_starts) for name in startup_modes]
     if args.scene_preparation:
         cases = [(name, name, 3, args.preparation_frames) for name in PREPARATION_MODES]
+    elif args.activation_breakdown:
+        cases = [(name, name, args.warm_starts, args.preparation_frames) for name in ACTIVATION_MODES]
     elif not args.cold_start_registry:
         cases += [(name, name, args.rooms, args.rooms*args.laps) for name in ('direct','on-demand')]
         cases += [(f'{name}-{count}', name, count, args.wake_waves)
@@ -179,7 +196,7 @@ def main():
         project = root/'sample'
         shutil.copytree(PROJECT, project, ignore=shutil.ignore_patterns('.godot', 'bin', 'obj', '*.import'))
         install(project, force=False)
-        if args.scene_preparation:
+        if args.scene_preparation or args.activation_breakdown:
             generate_rooms(project, 3, sizes=(64, 64, 384))
         elif not args.cold_start_registry:
             generate_rooms(project, args.rooms)
@@ -200,9 +217,9 @@ def main():
             sequence = cases if trial % 2 == 0 else list(reversed(cases))
             for label, mode, size, count in sequence:
                 name = f'{label}-{trial}'
-                native = (mode in startup_modes or mode in PREPARATION_MODES) and not args.headless_debug
+                native = (mode in startup_modes or mode in PREPARATION_MODES or mode in ACTIVATION_MODES) and not args.headless_debug
                 display = ['--windowed', '--resolution', '1152x720'] if native else ['--headless']
-                if native and mode in PREPARATION_MODES:
+                if native and (mode in PREPARATION_MODES or mode in ACTIVATION_MODES):
                     display += ['--always-on-top']
                 display += ['--max-fps', '60']
                 result = output/f'{name}.json'

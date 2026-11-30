@@ -1,0 +1,23 @@
+{
+  "source_sha256": "2206884e462fb716b8dd427e1265121645a231d9da0401557b8d481743be1f24",
+  "godot": "4.7.2.stable.mono.official.ed1daf0bf",
+  "dotnet": "9.0.302",
+  "hardware": "Apple M2 Pro",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "configuration": "ExportRelease",
+  "repeats": 7,
+  "cases": [
+    [
+      "activation-breakdown",
+      "activation-breakdown",
+      3,
+      45
+    ],
+    [
+      "activation-breakdown-control",
+      "activation-breakdown-control",
+      3,
+      45
+    ]
+  ]
+}

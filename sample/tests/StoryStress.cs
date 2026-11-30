@@ -32,6 +32,7 @@ internal static class StoryStress
                 await Startup(owner, mode.Split('-')[0], count, profile: false),
             "preparation-off" or "preparation-on" or "preparation-view" or "preparation-staged" or "preparation-targeted" =>
                 await Preparation(owner, mode, count),
+            "activation-breakdown" or "activation-breakdown-control" => await Preparation(owner, mode, count, size),
             "direct" or "on-demand" => await Campaign(owner, mode, size, count),
             "timer" or "event" => await Wake(owner, mode, size, count),
             _ => throw new ArgumentException("Unknown stress workload: " + mode),
@@ -265,7 +266,7 @@ internal static class StoryStress
         check(!GodotObject.IsInstanceValid(root), "Scene exit releases queued work and completes its waiters");
     }
 
-    static async Task<object> Preparation(Node owner, string mode, int walkingFrames)
+    static async Task<object> Preparation(Node owner, string mode, int walkingFrames, int warmStarts = 0)
     {
         bool directView = mode == "preparation-view";
         bool enabled = mode != "preparation-off";
@@ -323,129 +324,183 @@ internal static class StoryStress
         bool interactionPreparedAtActivation = selected.IsInteractionPrepared;
         var session = selected.Session!;
         var beat = selectedGraph.Beats[1];
-        long line = 0, draw = 0, activation = 0, previousFrame = 0;
-        ulong activationFrame = 0, lineFrame = 0, drawFrame = 0;
-        double activationWorst = 0;
-        int activationFramesOverBudget = 0, observationFramesOverBudget = 0;
-        const int observationFrames = 9;
-        double observationWorst = 0;
-        bool rendered = DisplayServer.GetName() != "headless";
-        void Line()
+        if (warmStarts > 0)
         {
-            if (line != 0) return;
-            line = Stopwatch.GetTimestamp();
-            lineFrame = Engine.GetProcessFrames();
+            // Warm the recorder itself before measuring the first story.
+            var exercise = new StoryActivationTrace();
+            exercise.Start(Stopwatch.GetTimestamp());
+            using (StoryActivationTrace.Enter("trace warm-up"))
+            using (StoryProfiler.Measure("trace warm-up")) { }
+            exercise.Stop(Stopwatch.GetTimestamp());
         }
-        void Draw()
-        {
-            if (line == 0 || draw != 0) return;
-            draw = Stopwatch.GetTimestamp();
-            drawFrame = Engine.GetProcessFrames();
-        }
-        if (rendered) RenderingServer.Singleton.FramePostDraw += Draw;
-        session.LineShown += Line;
         try
         {
-            activationFrame = Engine.GetProcessFrames();
-            activation = previousFrame = Stopwatch.GetTimestamp();
-            Task<bool>? run = null;
-            if (directView)
+            var results = new List<object>(warmStarts + 1);
+            for (int iteration = 0; iteration <= warmStarts; iteration++)
             {
-                using (StoryProfiler.Measure("dialogue view"))
-                    session.View!.Present(new StoryLine { Character = beat.Character!.Id, Speaker = beat.Character, Text = beat.Text });
-                Line();
-            }
-            else run = selected.Run();
-            double synchronousActivationMs = Ms(activation, Stopwatch.GetTimestamp());
-            int frameLimit = rendered ? 300 : 900;
-            for (int frame = 0; frame < frameLimit && !(line == 0 && run?.IsCompleted == true); frame++)
-            {
-                bool waitingForPresentation = activationWorst == 0 || line == 0 || rendered && draw == 0;
-                if (!waitingForPresentation && frame >= observationFrames) break;
-                movement.Position = new Vector2(frame % 2 + 3, 0);
-                await Frame(owner);
-                long now = Stopwatch.GetTimestamp();
-                double interval = Ms(previousFrame, now);
-                if (waitingForPresentation)
+                if (iteration > 0)
                 {
-                    activationWorst = Math.Max(activationWorst, interval);
-                    if (interval > 1000.0 / 60) activationFramesOverBudget++;
+                    await Frame(owner);
+                    before = profile.Sample();
                 }
-                if (frame < observationFrames)
-                {
-                    observationWorst = Math.Max(observationWorst, interval);
-                    if (interval > 1000.0 / 60) observationFramesOverBudget++;
-                }
-                previousFrame = now;
+                results.Add(await MeasureActivation(iteration));
             }
-            if (line == 0 && run?.IsFaulted == true) await run;
-            Require(line != 0 && session.View?.Visible == true && !session.Faulted,
-                $"Prepared scene did not present the first line. Ready={queue?.ReadyCount}, " +
-                $"pending={queue?.PendingCount}, errors={queue?.LastPreparationError}, " +
-                $"completed={run?.IsCompleted}, line={line != 0}.");
-            Require(!rendered || draw != 0, "The preparation fixture presented a line but did not draw it.");
-            var after = profile.Sample();
-            var result = new
-            {
-                scene_mount_ms = mountMs, scene_entry_frame_ms = entryFrameMs,
-                walking_worst_frame_ms = walkingWorst, activation_worst_frame_ms = activationWorst,
-                activation_to_line_ms = Ms(activation, line),
-                activation_to_draw_ms = rendered ? (double?)Ms(activation, draw) : null,
-                queue_operations = PhaseCount(before, after, "preparation queue"),
-                queue_ms = Phase(before, after, "preparation queue"),
-                preparation_total_ms = Phase(before, after, "preparation slice"),
-                preparation_peak_ms = queue?.PeakFrameMilliseconds ?? 0,
-                preparation_over_budget_frames = queue?.OverBudgetFrames ?? 0,
-                execution_preparation_ms = Phase(before, after, "execution preparation"),
-                synchronous_activation_ms = synchronousActivationMs,
-                owner_slice_peak_ms = Math.Max(synchronousActivationMs, after.Timings.GetValueOrDefault("activation slice")?.PeakMs ?? 0),
-                activation_frames_over_budget = activationFramesOverBudget,
-                observation_worst_frame_ms = observationWorst,
-                observation_frames_over_budget = observationFramesOverBudget,
-                owner_slice_count = PhaseCount(before, after, "activation slice"),
-                frames_to_line = (long)lineFrame - (long)activationFrame,
-                frames_to_draw = rendered ? (long?)((long)drawFrame - (long)activationFrame) : null,
-                structural_ms = Phase(before, after, "structural validation"),
-                structural_scans = PhaseCount(before, after, "structural validation"),
-                early_bindings_ms = Phase(before, after, "early scene bindings"),
-                preflight_ms = Phase(before, after, "preflight"),
-                provider_collection_ms = Phase(before, after, "provider collection"),
-                scene_provider_ms = Phase(before, after, "scene provider validation"),
-                durable_binding_ms = Phase(before, after, "durable resource bindings"),
-                durable_validation_ms = Phase(before, after, "durable validation"),
-                durable_start_ms = Phase(before, after, "first durable segment"),
-                staged_interpreter_ms = Phase(before, after, "staged interpreter start"),
-                staged_presentation_ms = Phase(before, after, "staged presentation setup"),
-                checkpoint_encoding_ms = Phase(before, after, "checkpoint encoding"),
-                host_commit_ms = Phase(before, after, "host persistence"),
-                interpreter_ms = Phase(before, after, "interpreter"),
-                dialogue_view_ms = Phase(before, after, "dialogue view"),
-                prepared_at_activation = preparedAtActivation ? 1 : 0,
-                interaction_prepared_at_activation = interactionPreparedAtActivation ? 1 : 0,
-                reused_interaction = PhaseCount(before, after, "interaction preparation reuse"),
-                reused_snapshot = PhaseCount(before, after, "snapshot reuse"),
-                wait_for_preparation = queue?.WaitingActivations ?? 0,
-                preparation_failed = queue?.FailedPreparations ?? 0,
-                ready_graphs = queue?.ReadyCount ?? 0,
-            };
-            if (queue != null && !directView) Require(queue.FailedPreparations == 0 && result.reused_snapshot == 1,
-                "The budgeted fixture did not consume a prepared snapshot.");
-            if (targeted) Require(result.ready_graphs == 1, "Targeted preparation readied an unrequested graph.");
-            if (run != null)
-            {
-                await session.Runner.Advance();
-                Require(!run.IsCompleted && session.Runner.Line != null, "The larger graph did not reach its second line.");
-                await session.Runner.Advance();
-                Require(run.IsCompleted && await run, "The selected graph did not finish.");
-            }
-            return new[] { result };
+            return results;
         }
         finally
         {
-            session.LineShown -= Line;
-            if (rendered) RenderingServer.Singleton.FramePostDraw -= Draw;
             root.QueueFree();
             GC.KeepAlive(packedScenes);
+        }
+
+        async Task<object> MeasureActivation(int iteration)
+        {
+            long line = 0, draw = 0, activation = 0, previousFrame = 0;
+            ulong activationFrame = 0, lineFrame = 0, drawFrame = 0;
+            double activationWorst = 0;
+            int activationFramesOverBudget = 0, observationFramesOverBudget = 0;
+            const int observationFrames = 9;
+            double observationWorst = 0;
+            bool rendered = DisplayServer.GetName() != "headless";
+            void Line()
+            {
+                if (line != 0) return;
+                line = Stopwatch.GetTimestamp();
+                lineFrame = Engine.GetProcessFrames();
+            }
+            void Draw()
+            {
+                if (line == 0 || draw != 0) return;
+                draw = Stopwatch.GetTimestamp();
+                drawFrame = Engine.GetProcessFrames();
+            }
+            if (rendered) RenderingServer.Singleton.FramePostDraw += Draw;
+            session.LineShown += Line;
+            try
+            {
+                activationFrame = Engine.GetProcessFrames();
+                var trace = mode == "activation-breakdown" ? new StoryActivationTrace() : null;
+                activation = previousFrame = Stopwatch.GetTimestamp();
+                trace?.Start(activation);
+                Task<bool>? run = null;
+                if (directView)
+                {
+                    using (StoryProfiler.Measure("dialogue view"))
+                        session.View!.Present(new StoryLine { Character = beat.Character!.Id, Speaker = beat.Character, Text = beat.Text });
+                    Line();
+                }
+                else
+                {
+                    using (StoryActivationTrace.Enter("trigger dispatch and orchestration"))
+                        run = selected.Run();
+                }
+                long returnedAt = Stopwatch.GetTimestamp();
+                double synchronousActivationMs = (returnedAt - activation) * (1000.0 / Stopwatch.Frequency);
+                var exclusive = trace?.Stop(returnedAt);
+                if (trace != null)
+                {
+                    Require(line != 0 && Engine.GetProcessFrames() == activationFrame,
+                        "The activation breakdown must only capture synchronous presentation.");
+                    Require(Math.Abs(exclusive!.Values.Sum() - synchronousActivationMs) < 0.000001,
+                        "The exclusive startup phases do not account for the complete activation.");
+                }
+                int frameLimit = rendered ? 300 : 900;
+                for (int frame = 0; frame < frameLimit && !(line == 0 && run?.IsCompleted == true); frame++)
+                {
+                    bool waitingForPresentation = activationWorst == 0 || line == 0 || rendered && draw == 0;
+                    if (!waitingForPresentation && frame >= observationFrames) break;
+                    movement.Position = new Vector2(frame % 2 + 3, 0);
+                    await Frame(owner);
+                    long now = Stopwatch.GetTimestamp();
+                    double interval = Ms(previousFrame, now);
+                    if (waitingForPresentation)
+                    {
+                        activationWorst = Math.Max(activationWorst, interval);
+                        if (interval > 1000.0 / 60) activationFramesOverBudget++;
+                    }
+                    if (frame < observationFrames)
+                    {
+                        observationWorst = Math.Max(observationWorst, interval);
+                        if (interval > 1000.0 / 60) observationFramesOverBudget++;
+                    }
+                    previousFrame = now;
+                }
+                if (line == 0 && run?.IsFaulted == true) await run;
+                Require(line != 0 && session.View?.Visible == true && !session.Faulted,
+                    $"Prepared scene did not present the first line. Ready={queue?.ReadyCount}, " +
+                    $"pending={queue?.PendingCount}, errors={queue?.LastPreparationError}, " +
+                    $"completed={run?.IsCompleted}, line={line != 0}.");
+                Require(!rendered || draw != 0, "The preparation fixture presented a line but did not draw it.");
+                var after = profile.Sample();
+                var result = new
+                {
+                    scene_mount_ms = mountMs, scene_entry_frame_ms = entryFrameMs,
+                    walking_worst_frame_ms = walkingWorst, activation_worst_frame_ms = activationWorst,
+                    activation_to_line_ms = Ms(activation, line),
+                    activation_to_draw_ms = rendered ? (double?)Ms(activation, draw) : null,
+                    queue_operations = PhaseCount(before, after, "preparation queue"),
+                    queue_ms = Phase(before, after, "preparation queue"),
+                    preparation_total_ms = Phase(before, after, "preparation slice"),
+                    preparation_peak_ms = queue?.PeakFrameMilliseconds ?? 0,
+                    preparation_over_budget_frames = queue?.OverBudgetFrames ?? 0,
+                    execution_preparation_ms = Phase(before, after, "execution preparation"),
+                    synchronous_activation_ms = synchronousActivationMs,
+                    owner_slice_peak_ms = Math.Max(synchronousActivationMs, after.Timings.GetValueOrDefault("activation slice")?.PeakMs ?? 0),
+                    activation_frames_over_budget = activationFramesOverBudget,
+                    observation_worst_frame_ms = observationWorst,
+                    observation_frames_over_budget = observationFramesOverBudget,
+                    owner_slice_count = PhaseCount(before, after, "activation slice"),
+                    frames_to_line = (long)lineFrame - (long)activationFrame,
+                    frames_to_draw = rendered ? (long?)((long)drawFrame - (long)activationFrame) : null,
+                    structural_ms = Phase(before, after, "structural validation"),
+                    structural_scans = PhaseCount(before, after, "structural validation"),
+                    early_bindings_ms = Phase(before, after, "early scene bindings"),
+                    preflight_ms = Phase(before, after, "preflight"),
+                    provider_collection_ms = Phase(before, after, "provider collection"),
+                    scene_provider_ms = Phase(before, after, "scene provider validation"),
+                    durable_binding_ms = Phase(before, after, "durable resource bindings"),
+                    durable_validation_ms = Phase(before, after, "durable validation"),
+                    durable_start_ms = Phase(before, after, "first durable segment"),
+                    staged_interpreter_ms = Phase(before, after, "staged interpreter start"),
+                    staged_presentation_ms = Phase(before, after, "staged presentation setup"),
+                    checkpoint_encoding_ms = Phase(before, after, "checkpoint encoding"),
+                    host_commit_ms = Phase(before, after, "host persistence"),
+                    interpreter_ms = Phase(before, after, "interpreter"),
+                    dialogue_view_ms = Phase(before, after, "dialogue view"),
+                    prepared_at_activation = preparedAtActivation ? 1 : 0,
+                    interaction_prepared_at_activation = interactionPreparedAtActivation ? 1 : 0,
+                    reused_interaction = PhaseCount(before, after, "interaction preparation reuse"),
+                    reused_snapshot = PhaseCount(before, after, "snapshot reuse"),
+                    wait_for_preparation = queue?.WaitingActivations ?? 0,
+                    preparation_failed = queue?.FailedPreparations ?? 0,
+                    ready_graphs = queue?.ReadyCount ?? 0,
+                };
+                if (queue != null && !directView) Require(queue.FailedPreparations == 0 && result.reused_snapshot == 1,
+                    "The budgeted fixture did not consume a prepared snapshot.");
+                if (targeted) Require(result.ready_graphs == 1, "Targeted preparation readied an unrequested graph.");
+                if (run != null)
+                {
+                    await session.Runner.Advance();
+                    Require(!run.IsCompleted && session.Runner.Line != null, "The larger graph did not reach its second line.");
+                    await session.Runner.Advance();
+                    Require(run.IsCompleted && await run, "The selected graph did not finish.");
+                }
+                if (warmStarts == 0) return result;
+                return new
+                {
+                    iteration,
+                    temperature = iteration == 0 ? "cold" : "warm",
+                    metrics = result,
+                    exclusive_phase_ms = exclusive,
+                    accounting_delta_ms = exclusive == null ? (double?)null :
+                        synchronousActivationMs - exclusive.Values.Sum(),
+                };
+            }
+            finally
+            {
+                session.LineShown -= Line;
+                if (rendered) RenderingServer.Singleton.FramePostDraw -= Draw;
+            }
         }
     }
 

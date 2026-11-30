@@ -102,7 +102,8 @@ public sealed partial class StoryExecution
     {
         var errors=GraphValidator.Errors(graph);if(errors.Count>0)throw new InvalidOperationException(string.Join("\n",errors));
         var arguments=(inputs??System.Array.Empty<StoryInputValue>()).ToArray();var inputErrors=StoryInputs.Errors(graph,arguments);if(inputErrors.Count>0)throw new InvalidOperationException(string.Join("\n",inputErrors));
-        _snapshot = Prepare(graph, content);
+        using (Diagnostics.StoryActivationTrace.Enter("select prepared snapshot")) _snapshot = Prepare(graph, content);
+        using var timing = Diagnostics.StoryActivationTrace.Enter("initialize interpreter state");
         _frame=_frames[_snapshot.Root];_effects=effects;_pauseAtConditions=pauseAtConditions;_readState=readState;_writeState=writeState;_query=query;
         // The authored invocation refers to the original input identities.
         _inputs=StoryInputs.Bind(_graph,Array.Empty<StoryInputValue>(),ResolveArgument);

@@ -114,7 +114,11 @@ public sealed class StoryDurableRunner : IStoryEffects
         ObserveProfile();
         _entered=true;
         try{work();}catch(Exception e){_frozen=true;Error=e.Message;throw;}
-        finally{_entered=false;DeliverChange();}
+        finally
+        {
+            _entered = false;
+            using (Diagnostics.StoryActivationTrace.Enter("dispatch durable notification")) DeliverChange();
+        }
     }
     void CaptureDurableInfo(StoryDurableChangeKind kind){
         var saved=_last!;var operation=saved.Operation;var request=saved.Presentation;
@@ -149,13 +153,20 @@ public sealed class StoryDurableRunner : IStoryEffects
 
         // The store owns forStore. The candidate is private and remains
         // untouched by future updates to the working envelopes.
-        _last = next;
-        _checkpoint.Revision = next.Revision;
-        CaptureDurableInfo(StoryDurableChangeKind.Committed);
-        _reads.Clear();
-        _writes.Clear();
+        using (Diagnostics.StoryActivationTrace.Enter("publish committed checkpoint"))
+        {
+            _last = next;
+            _checkpoint.Revision = next.Revision;
+            CaptureDurableInfo(StoryDurableChangeKind.Committed);
+            _reads.Clear();
+            _writes.Clear();
+        }
     }
-    public void Start()=>Guard(()=>{Execution.Start();Drive();});
+    public void Start() => Guard(() =>
+    {
+        using (Diagnostics.StoryActivationTrace.Enter("start interpreter")) Execution.Start();
+        using (Diagnostics.StoryActivationTrace.Enter("durable drive and dispatch")) Drive();
+    });
 
     internal void BeginStagedStart() => Guard(() =>
     {
@@ -220,7 +231,11 @@ public sealed class StoryDurableRunner : IStoryEffects
                     ProfileWaitCompleted();
                     _host.ReleaseOperation(pending.Copy(),false);_checkpoint.LastResult=pending.Result;_checkpoint.Operation=null;Execution.Advance();continue;
                 case StoryExecution.ExecutionState.Dialogue:case StoryExecution.ExecutionState.Choice:
-                    if (_checkpoint.Presentation == null) { PreparePresentation(); Save(); }
+                    if (_checkpoint.Presentation == null)
+                    {
+                        using (Diagnostics.StoryActivationTrace.Enter("build presentation request")) PreparePresentation();
+                        using (Diagnostics.StoryActivationTrace.Enter("checkpoint save dispatch")) Save();
+                    }
                     var presentation = _checkpoint.Presentation!;
                     if (!presentation.Completed) return;
                     int choice = -1;
@@ -239,16 +254,17 @@ public sealed class StoryDurableRunner : IStoryEffects
         {
             Id = NextId(), Execution = _checkpoint.Execution, Scope = _checkpoint.Scope,
             Speaker = beat.Character?.Id ?? "", Context = _checkpoint.Context?.Copy()!,
-            Text = Execution.State == StoryExecution.ExecutionState.Dialogue ? Execution.RenderText() : "",
         };
+        using (Diagnostics.StoryActivationTrace.Enter("render dialogue text"))
+            request.Text = Execution.State == StoryExecution.ExecutionState.Dialogue ? Execution.RenderText() : "";
         var choiceBeat = Execution.State == StoryExecution.ExecutionState.Choice ? beat
             : AttachChoices ? Execution.FindFollowingChoice() : null;
         if (choiceBeat != null)
             request.Choices = choiceBeat.Choices.Select(choice => new StoryDurableChoice(choice.Id, choice.Text,
                 choice.Condition == null || Execution.Read(choice.Condition) == choice.Expected)).ToList();
-        _host.ConfigurePresentation(request);
+        using (Diagnostics.StoryActivationTrace.Enter("configure presentation audience")) _host.ConfigurePresentation(request);
         // The host can retain the request and any lists it assigned.
-        _checkpoint.Presentation = request.Copy();
+        using (Diagnostics.StoryActivationTrace.Enter("copy presentation request")) _checkpoint.Presentation = request.Copy();
     }
 
     public bool Complete(string operationId,string result=""){

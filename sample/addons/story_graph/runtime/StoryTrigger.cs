@@ -1,4 +1,5 @@
 using Godot;
+using StoryGraphKit.Diagnostics;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -88,7 +89,9 @@ public partial class StoryTrigger : Node
             if (definition.Graph is {} graph && StoryPreparationQueue.For(this) is {} queue)
             {
                 staged = queue.StageActivation && double.IsFinite(queue.FrameBudgetMs) && queue.FrameBudgetMs > 0;
-                var preparation = queue.PrepareForActivation(graph, cancellation);
+                Task<bool> preparation;
+                using (StoryActivationTrace.Enter("queue request and prepared graph check"))
+                    preparation = queue.PrepareForActivation(graph, cancellation);
                 if (!preparation.IsCompletedSuccessfully)
                 {
                     await preparation;
@@ -96,10 +99,16 @@ public partial class StoryTrigger : Node
                     if (!session.IsBound || session.InputBlocked || !session.Matches(Condition) || Once && session.HasCompleted(definition.Id))
                         return false;
                 }
-                prepared = PreparedInteraction(queue);
+                using (StoryActivationTrace.Enter("prepared interaction check"))
+                    prepared = PreparedInteraction(queue);
             }
             string completion = Once ? definition.Id : "";
-            bool ok = await session.RunPreparedTrigger(definition, completion, staged, prepared);if(ok)_completed=true;return ok;
+            Task<bool> run;
+            using (StoryActivationTrace.Enter("session dispatch and orchestration"))
+                run = session.RunPreparedTrigger(definition, completion, staged, prepared);
+            bool ok = await run;
+            if (ok) _completed = true;
+            return ok;
         }finally{_running=false;}
     }
     public override void _ExitTree()

@@ -113,9 +113,11 @@ public sealed class StoryProfiler : IDisposable
         readonly StoryProfiler? _profiler;
         readonly string? _phase, _graph, _execution;
         readonly long _start;
+        readonly StoryActivationTrace.Scope _activation;
 
         internal Timing(StoryProfiler profiler, string phase, StoryGraph? graph, string? execution)
         {
+            _activation = StoryActivationTrace.Enter(phase);
             _profiler = profiler;
             _phase = phase;
             _graph = graph == null ? null : GraphId(graph);
@@ -127,6 +129,7 @@ public sealed class StoryProfiler : IDisposable
         {
             if (_profiler is {} profiler && !profiler._disposed)
                 profiler.RecordTiming(_phase!, _graph, _execution, Stopwatch.GetElapsedTime(_start).TotalMilliseconds);
+            _activation.Dispose();
         }
     }
 
@@ -189,5 +192,60 @@ public sealed class StoryProfiler : IDisposable
         _records?.Dispose();
         _graphs.Clear();
         _runners.Clear();
+    }
+}
+
+/// <summary>Exclusive owner-thread wall time for a single synchronous activation call.
+/// Nested scopes charge only their own time. Stop before waiting for a frame or a task.</summary>
+internal sealed class StoryActivationTrace
+{
+    [ThreadStatic] static StoryActivationTrace? _current;
+    const string Boundary = "benchmark boundary";
+    readonly Dictionary<string, long> _ticks = new(StringComparer.Ordinal);
+    string _phase = Boundary;
+    long _since;
+
+    internal void Start(long now)
+    {
+        if (_current != null || _ticks.Count != 0)
+            throw new InvalidOperationException("An activation trace can run only once on its owner thread.");
+        _since = now;
+        _current = this;
+    }
+
+    internal Dictionary<string, double> Stop(long now)
+    {
+        if (_current != this || _phase != Boundary)
+            throw new InvalidOperationException("Finish the synchronous activation before reading its trace.");
+        _current = null;
+        ChangePhase(Boundary, now);
+        return _ticks.ToDictionary(pair => pair.Key, pair => pair.Value * (1000.0 / Stopwatch.Frequency));
+    }
+
+    void ChangePhase(string phase, long now)
+    {
+        _ticks[_phase] = _ticks.GetValueOrDefault(_phase) + now - _since;
+        _phase = phase;
+        _since = now;
+    }
+
+    internal static Scope Enter(string phase) => _current is {} trace ? new(trace, phase) : default;
+
+    internal readonly struct Scope : IDisposable
+    {
+        readonly StoryActivationTrace? _trace;
+        readonly string? _previous;
+
+        internal Scope(StoryActivationTrace trace, string phase)
+        {
+            _trace = trace;
+            _previous = trace._phase;
+            trace.ChangePhase(phase, Stopwatch.GetTimestamp());
+        }
+
+        public void Dispose()
+        {
+            if (_trace != null) _trace.ChangePhase(_previous!, Stopwatch.GetTimestamp());
+        }
     }
 }

@@ -1,4 +1,5 @@
 using Godot;
+using StoryGraphKit.Diagnostics;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -194,10 +195,15 @@ public partial class StorySession : Node,IStoryDialogueController
             }
             if(errors.Count>0)throw new InvalidOperationException(string.Join("\n",errors));
         }
-        CompletionId=completedId;Runner.AttachChoices=attachChoices;EnsureView();_result=new();var result=_result.Task;
+        CompletionId=completedId;Runner.AttachChoices=attachChoices;
+        using (StoryActivationTrace.Enter("session view setup")) EnsureView();
+        _result=new();var result=_result.Task;
         var effective=definition;
         if(string.IsNullOrWhiteSpace(definition.Id)){effective=new(){Id=Guid.NewGuid().ToString("N"),Graph=definition.Graph,AllowCancel=definition.AllowCancel,Outcomes=definition.Outcomes,InputValues=definition.InputValues};}
-        var start=StartOwned(effective,staged,caller,prepared);if(start.IsFaulted){_result.TrySetException(start.Exception!.InnerExceptions);}
+        Task<bool> start;
+        using (StoryActivationTrace.Enter("runner dispatch and orchestration"))
+            start = StartOwned(effective, staged, caller, prepared);
+        if(start.IsFaulted){_result.TrySetException(start.Exception!.InnerExceptions);}
         else if(start.IsCompletedSuccessfully){if(!start.Result)_result.TrySetResult(false);}
         else _=ObserveStart(start,_result);
         return result;
@@ -216,6 +222,7 @@ public partial class StorySession : Node,IStoryDialogueController
     {
         using (Diagnostics.StoryProfiler.Measure("dialogue view"))
             View?.Present(line);
+        using var timing = StoryActivationTrace.Enter("line callbacks");
         LineShown?.Invoke();
         Presented?.Invoke();
     }

@@ -57,7 +57,9 @@ public sealed partial class StoryExecution
     {
         if (content == null) return BuildSnapshot(graph, null, Array.Empty<Resource>());
 
-        var assets = AssetBindings(content.Keys);
+        Resource[] assets;
+        using (Diagnostics.StoryActivationTrace.Enter("collect snapshot resource identities"))
+            assets = AssetBindings(content.Keys);
         var versions = Snapshots.GetValue(graph, _ => new());
         lock (versions)
         {

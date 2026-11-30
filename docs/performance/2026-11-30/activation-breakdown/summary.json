@@ -1,0 +1,1366 @@
+{
+  "activation-breakdown": {
+    "cold": {
+      "count": 7,
+      "exclusive_phase_ms": {
+        "baked revision lookup": {
+          "max": 0.134459,
+          "median": 0.11412499999999999,
+          "p95": 0.134459
+        },
+        "benchmark boundary": {
+          "max": 0.003666,
+          "median": 0.002166,
+          "p95": 0.003666
+        },
+        "build presentation request": {
+          "max": 0.595042,
+          "median": 0.445583,
+          "p95": 0.595042
+        },
+        "checkpoint encoding": {
+          "max": 1.9537499999999999,
+          "median": 1.680458,
+          "p95": 1.9537499999999999
+        },
+        "checkpoint load": {
+          "max": 0.011417,
+          "median": 0.010416,
+          "p95": 0.011417
+        },
+        "checkpoint save dispatch": {
+          "max": 0.157041,
+          "median": 0.13716599999999998,
+          "p95": 0.157041
+        },
+        "collect snapshot resource identities": {
+          "max": 0.7936249999999999,
+          "median": 0.777875,
+          "p95": 0.7936249999999999
+        },
+        "configure presentation audience": {
+          "max": 0.048749999999999995,
+          "median": 0.038375,
+          "p95": 0.048749999999999995
+        },
+        "construct durable runner": {
+          "max": 0.930499,
+          "median": 0.878667,
+          "p95": 0.930499
+        },
+        "copy committed presentation to session": {
+          "max": 0.080084,
+          "median": 0.06812499999999999,
+          "p95": 0.080084
+        },
+        "copy presentation request": {
+          "max": 0.197542,
+          "median": 0.18262499999999998,
+          "p95": 0.197542
+        },
+        "create durable host": {
+          "max": 0.223375,
+          "median": 0.203792,
+          "p95": 0.223375
+        },
+        "deliver first line": {
+          "max": 0.9377089999999999,
+          "median": 0.8713329999999999,
+          "p95": 0.9377089999999999
+        },
+        "dialogue view": {
+          "max": 1.9692079999999998,
+          "median": 1.7586249999999999,
+          "p95": 1.9692079999999998
+        },
+        "dispatch durable notification": {
+          "max": 0.282208,
+          "median": 0.256374,
+          "p95": 0.282208
+        },
+        "durable drive and dispatch": {
+          "max": 0.884,
+          "median": 0.740458,
+          "p95": 0.884
+        },
+        "durable resource bindings": {
+          "max": 0.33266599999999996,
+          "median": 0.2575,
+          "p95": 0.33266599999999996
+        },
+        "durable validation": {
+          "max": 1.398291,
+          "median": 1.3355409999999999,
+          "p95": 1.398291
+        },
+        "early graph validation": {
+          "max": 0.234458,
+          "median": 0.215084,
+          "p95": 0.234458
+        },
+        "early scene bindings": {
+          "max": 0.371,
+          "median": 0.360542,
+          "p95": 0.371
+        },
+        "execution preparation": {
+          "max": 1.0424989999999998,
+          "median": 0.9973749999999999,
+          "p95": 1.0424989999999998
+        },
+        "execution provider setup": {
+          "max": 0.010416,
+          "median": 0.007625,
+          "p95": 0.010416
+        },
+        "first durable segment": {
+          "max": 0.186376,
+          "median": 0.176125,
+          "p95": 0.186376
+        },
+        "graph startup orchestration": {
+          "max": 1.1846649999999999,
+          "median": 1.13329,
+          "p95": 1.1846649999999999
+        },
+        "host persistence": {
+          "max": 0.951209,
+          "median": 0.877667,
+          "p95": 0.951209
+        },
+        "host start callbacks": {
+          "max": 0.055999999999999994,
+          "median": 0.047042,
+          "p95": 0.055999999999999994
+        },
+        "host state capture": {
+          "max": 0.032958999999999995,
+          "median": 0.031666,
+          "p95": 0.032958999999999995
+        },
+        "initialize interpreter state": {
+          "max": 0.184584,
+          "median": 0.170709,
+          "p95": 0.184584
+        },
+        "interaction preparation reuse": {
+          "max": 0.001833,
+          "median": 0.0017499999999999998,
+          "p95": 0.001833
+        },
+        "interpreter": {
+          "max": 0.5167499999999999,
+          "median": 0.350666,
+          "p95": 0.5167499999999999
+        },
+        "line callbacks": {
+          "max": 0.024499999999999997,
+          "median": 0.02025,
+          "p95": 0.024499999999999997
+        },
+        "preflight": {
+          "max": 0.816418,
+          "median": 0.699041,
+          "p95": 0.816418
+        },
+        "preparation queue": {
+          "max": 0.017709,
+          "median": 0.014917,
+          "p95": 0.017709
+        },
+        "prepared interaction check": {
+          "max": 0.008832999999999999,
+          "median": 0.006875,
+          "p95": 0.008832999999999999
+        },
+        "provider collection": {
+          "max": 0.2165,
+          "median": 0.200791,
+          "p95": 0.2165
+        },
+        "publish committed checkpoint": {
+          "max": 0.356083,
+          "median": 0.327625,
+          "p95": 0.356083
+        },
+        "queue request and prepared graph check": {
+          "max": 0.480749,
+          "median": 0.449333,
+          "p95": 0.480749
+        },
+        "render dialogue text": {
+          "max": 0.17083299999999998,
+          "median": 0.146,
+          "p95": 0.17083299999999998
+        },
+        "resource binding dispatch": {
+          "max": 0.8824179999999999,
+          "median": 0.49429199999999995,
+          "p95": 0.8824179999999999
+        },
+        "runner dispatch and orchestration": {
+          "max": 1.627125,
+          "median": 1.522875,
+          "p95": 1.627125
+        },
+        "scene provider validation": {
+          "max": 1.892709,
+          "median": 1.772541,
+          "p95": 1.892709
+        },
+        "select prepared snapshot": {
+          "max": 0.589167,
+          "median": 0.522292,
+          "p95": 0.589167
+        },
+        "session dispatch and orchestration": {
+          "max": 0.6533329999999999,
+          "median": 0.632625,
+          "p95": 0.6533329999999999
+        },
+        "session durable change callbacks": {
+          "max": 0.080125,
+          "median": 0.0745,
+          "p95": 0.080125
+        },
+        "session view setup": {
+          "max": 0.078875,
+          "median": 0.06816699999999999,
+          "p95": 0.078875
+        },
+        "snapshot reuse": {
+          "max": 0.0021249999999999997,
+          "median": 0.002041,
+          "p95": 0.0021249999999999997
+        },
+        "start interpreter": {
+          "max": 3.4397919999999997,
+          "median": 2.621167,
+          "p95": 3.4397919999999997
+        },
+        "structural validation": {
+          "max": 4.947458,
+          "median": 4.6505,
+          "p95": 4.947458
+        },
+        "trigger dispatch and orchestration": {
+          "max": 1.457543,
+          "median": 1.384625,
+          "p95": 1.457543
+        }
+      },
+      "max_accounting_delta_ms": 7.105427357601002e-15,
+      "metrics": {
+        "activation_frames_over_budget": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "activation_to_draw_ms": {
+          "max": 45.6285,
+          "median": 42.1104,
+          "p95": 45.6285
+        },
+        "activation_to_line_ms": {
+          "max": 31.6239,
+          "median": 29.2809,
+          "p95": 31.6239
+        },
+        "activation_worst_frame_ms": {
+          "max": 45.9822,
+          "median": 42.394,
+          "p95": 45.9822
+        },
+        "checkpoint_encoding_ms": {
+          "max": 1.9383,
+          "median": 1.6747,
+          "p95": 1.9383
+        },
+        "dialogue_view_ms": {
+          "max": 1.968,
+          "median": 1.7577,
+          "p95": 1.968
+        },
+        "durable_binding_ms": {
+          "max": 0.3305,
+          "median": 0.2556,
+          "p95": 0.3305
+        },
+        "durable_start_ms": {
+          "max": 9.8601,
+          "median": 8.2143,
+          "p95": 9.8601
+        },
+        "durable_validation_ms": {
+          "max": 1.5122,
+          "median": 1.4462,
+          "p95": 1.5122
+        },
+        "early_bindings_ms": {
+          "max": 0.3685,
+          "median": 0.3582,
+          "p95": 0.3685
+        },
+        "execution_preparation_ms": {
+          "max": 2.9777,
+          "median": 2.8243,
+          "p95": 2.9777
+        },
+        "frames_to_draw": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "frames_to_line": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "host_commit_ms": {
+          "max": 0.9483,
+          "median": 0.8757,
+          "p95": 0.9483
+        },
+        "interaction_prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "interpreter_ms": {
+          "max": 0.5033,
+          "median": 0.3487,
+          "p95": 0.5033
+        },
+        "observation_frames_over_budget": {
+          "max": 5,
+          "median": 4,
+          "p95": 5
+        },
+        "observation_worst_frame_ms": {
+          "max": 45.9822,
+          "median": 42.394,
+          "p95": 45.9822
+        },
+        "owner_slice_count": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "owner_slice_peak_ms": {
+          "max": 32.150166,
+          "median": 29.71725,
+          "p95": 32.150166
+        },
+        "preflight_ms": {
+          "max": 3.4463,
+          "median": 3.2089,
+          "p95": 3.4463
+        },
+        "preparation_failed": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "preparation_over_budget_frames": {
+          "max": 15,
+          "median": 14,
+          "p95": 15
+        },
+        "preparation_peak_ms": {
+          "max": 4.2846,
+          "median": 3.9872,
+          "p95": 4.2846
+        },
+        "preparation_total_ms": {
+          "max": 24.1773,
+          "median": 23.7696,
+          "p95": 24.1773
+        },
+        "prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "provider_collection_ms": {
+          "max": 0.2155,
+          "median": 0.2,
+          "p95": 0.2155
+        },
+        "queue_ms": {
+          "max": 0.28550000000000003,
+          "median": 0.24440000000000003,
+          "p95": 0.28550000000000003
+        },
+        "queue_operations": {
+          "max": 5,
+          "median": 5,
+          "p95": 5
+        },
+        "ready_graphs": {
+          "max": 3,
+          "median": 3,
+          "p95": 3
+        },
+        "reused_interaction": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "reused_snapshot": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "scene_entry_frame_ms": {
+          "max": 44.4667,
+          "median": 31.3821,
+          "p95": 44.4667
+        },
+        "scene_mount_ms": {
+          "max": 17.9421,
+          "median": 15.9145,
+          "p95": 17.9421
+        },
+        "scene_provider_ms": {
+          "max": 2.2879,
+          "median": 2.1328,
+          "p95": 2.2879
+        },
+        "staged_interpreter_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "staged_presentation_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "structural_ms": {
+          "max": 4.9392,
+          "median": 4.6405,
+          "p95": 4.9392
+        },
+        "structural_scans": {
+          "max": 4,
+          "median": 4,
+          "p95": 4
+        },
+        "synchronous_activation_ms": {
+          "max": 32.150166,
+          "median": 29.71725,
+          "p95": 32.150166
+        },
+        "wait_for_preparation": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "walking_worst_frame_ms": {
+          "max": 39.9091,
+          "median": 33.6826,
+          "p95": 39.9091
+        }
+      }
+    },
+    "warm": {
+      "count": 21,
+      "exclusive_phase_ms": {
+        "baked revision lookup": {
+          "max": 0.208666,
+          "median": 0.108958,
+          "p95": 0.185666
+        },
+        "benchmark boundary": {
+          "max": 0.006999999999999999,
+          "median": 0.001834,
+          "p95": 0.0052499999999999995
+        },
+        "build presentation request": {
+          "max": 0.009126,
+          "median": 0.004209,
+          "p95": 0.008041
+        },
+        "checkpoint encoding": {
+          "max": 0.06683399999999999,
+          "median": 0.043167,
+          "p95": 0.065333
+        },
+        "checkpoint load": {
+          "max": 0.006417,
+          "median": 0.002,
+          "p95": 0.006084
+        },
+        "checkpoint save dispatch": {
+          "max": 0.001333,
+          "median": 0.001042,
+          "p95": 0.001291
+        },
+        "collect snapshot resource identities": {
+          "max": 0.332625,
+          "median": 0.2465,
+          "p95": 0.331958
+        },
+        "configure presentation audience": {
+          "max": 0.000792,
+          "median": 0.000584,
+          "p95": 0.00075
+        },
+        "construct durable runner": {
+          "max": 0.025209,
+          "median": 0.018917,
+          "p95": 0.024626
+        },
+        "copy committed presentation to session": {
+          "max": 0.002417,
+          "median": 0.0012079999999999999,
+          "p95": 0.0024159999999999997
+        },
+        "copy presentation request": {
+          "max": 0.002042,
+          "median": 0.0015,
+          "p95": 0.0017499999999999998
+        },
+        "create durable host": {
+          "max": 0.041208,
+          "median": 0.011334,
+          "p95": 0.037584
+        },
+        "deliver first line": {
+          "max": 0.008291,
+          "median": 0.0031669999999999997,
+          "p95": 0.005833
+        },
+        "dialogue view": {
+          "max": 0.091583,
+          "median": 0.052417,
+          "p95": 0.08433299999999999
+        },
+        "dispatch durable notification": {
+          "max": 0.002208,
+          "median": 0.0017079999999999999,
+          "p95": 0.002208
+        },
+        "durable drive and dispatch": {
+          "max": 0.001625,
+          "median": 0.001083,
+          "p95": 0.0015849999999999998
+        },
+        "durable resource bindings": {
+          "max": 0.312,
+          "median": 0.208125,
+          "p95": 0.271209
+        },
+        "durable validation": {
+          "max": 0.303876,
+          "median": 0.221,
+          "p95": 0.289084
+        },
+        "early graph validation": {
+          "max": 0.009375999999999999,
+          "median": 0.004626,
+          "p95": 0.009165999999999999
+        },
+        "early scene bindings": {
+          "max": 0.021917,
+          "median": 0.007833999999999999,
+          "p95": 0.015
+        },
+        "execution preparation": {
+          "max": 0.026792,
+          "median": 0.018290999999999998,
+          "p95": 0.026583
+        },
+        "execution provider setup": {
+          "max": 0.001292,
+          "median": 0.000292,
+          "p95": 0.00045799999999999997
+        },
+        "first durable segment": {
+          "max": 0.007292,
+          "median": 0.002957,
+          "p95": 0.006418
+        },
+        "graph startup orchestration": {
+          "max": 0.305125,
+          "median": 0.006958,
+          "p95": 0.271001
+        },
+        "host persistence": {
+          "max": 0.01575,
+          "median": 0.005209,
+          "p95": 0.012334
+        },
+        "host start callbacks": {
+          "max": 0.007084,
+          "median": 0.0025,
+          "p95": 0.006417
+        },
+        "host state capture": {
+          "max": 0.002541,
+          "median": 0.001041,
+          "p95": 0.0020829999999999998
+        },
+        "initialize interpreter state": {
+          "max": 0.0064589999999999995,
+          "median": 0.0034999999999999996,
+          "p95": 0.006333
+        },
+        "interaction preparation reuse": {
+          "max": 0.006833,
+          "median": 0.002833,
+          "p95": 0.006291
+        },
+        "interpreter": {
+          "max": 0.013625,
+          "median": 0.0077919999999999994,
+          "p95": 0.012834
+        },
+        "line callbacks": {
+          "max": 0.003375,
+          "median": 0.000959,
+          "p95": 0.001833
+        },
+        "preflight": {
+          "max": 0.43074999999999997,
+          "median": 0.270292,
+          "p95": 0.39358299999999996
+        },
+        "preparation queue": {
+          "max": 0.028707999999999997,
+          "median": 0.01275,
+          "p95": 0.0165
+        },
+        "prepared interaction check": {
+          "max": 0.015333,
+          "median": 0.005333,
+          "p95": 0.014959
+        },
+        "provider collection": {
+          "max": 0.010667,
+          "median": 0.0047079999999999995,
+          "p95": 0.009918
+        },
+        "publish committed checkpoint": {
+          "max": 0.004667,
+          "median": 0.001375,
+          "p95": 0.0019169999999999999
+        },
+        "queue request and prepared graph check": {
+          "max": 0.013666999999999999,
+          "median": 0.004875,
+          "p95": 0.008
+        },
+        "render dialogue text": {
+          "max": 0.001333,
+          "median": 0.000792,
+          "p95": 0.0012079999999999999
+        },
+        "resource binding dispatch": {
+          "max": 0.004541,
+          "median": 0.001334,
+          "p95": 0.001625
+        },
+        "runner dispatch and orchestration": {
+          "max": 0.01771,
+          "median": 0.008374999999999999,
+          "p95": 0.01629
+        },
+        "scene provider validation": {
+          "max": 0.353375,
+          "median": 0.254751,
+          "p95": 0.334584
+        },
+        "select prepared snapshot": {
+          "max": 0.029457999999999998,
+          "median": 0.012126,
+          "p95": 0.029042
+        },
+        "session dispatch and orchestration": {
+          "max": 0.010458,
+          "median": 0.0037089999999999996,
+          "p95": 0.005292
+        },
+        "session durable change callbacks": {
+          "max": 0.0005409999999999999,
+          "median": 0.00025,
+          "p95": 0.0005409999999999999
+        },
+        "session view setup": {
+          "max": 0.012374999999999999,
+          "median": 0.0036249999999999998,
+          "p95": 0.008957999999999999
+        },
+        "snapshot reuse": {
+          "max": 0.018583,
+          "median": 0.004084,
+          "p95": 0.009625
+        },
+        "start interpreter": {
+          "max": 0.019542,
+          "median": 0.013042,
+          "p95": 0.018709
+        },
+        "structural validation": {
+          "max": 16.328499,
+          "median": 2.321208,
+          "p95": 15.671249999999999
+        },
+        "trigger dispatch and orchestration": {
+          "max": 0.051418,
+          "median": 0.022542,
+          "p95": 0.034540999999999995
+        }
+      },
+      "max_accounting_delta_ms": 1.0658141036401503e-14,
+      "metrics": {
+        "activation_frames_over_budget": {
+          "max": 1,
+          "median": 0,
+          "p95": 1
+        },
+        "activation_to_draw_ms": {
+          "max": 39.0152,
+          "median": 5.8471,
+          "p95": 20.404
+        },
+        "activation_to_line_ms": {
+          "max": 18.53,
+          "median": 4.2149,
+          "p95": 17.687
+        },
+        "activation_worst_frame_ms": {
+          "max": 39.1367,
+          "median": 16.6007,
+          "p95": 20.5231
+        },
+        "checkpoint_encoding_ms": {
+          "max": 0.06329999999999991,
+          "median": 0.040999999999999925,
+          "p95": 0.06159999999999988
+        },
+        "dialogue_view_ms": {
+          "max": 0.09109999999999996,
+          "median": 0.05190000000000006,
+          "p95": 0.0838000000000001
+        },
+        "durable_binding_ms": {
+          "max": 0.3023,
+          "median": 0.20590000000000003,
+          "p95": 0.26850000000000007
+        },
+        "durable_start_ms": {
+          "max": 0.11580000000000013,
+          "median": 0.08670000000000044,
+          "p95": 0.11519999999999975
+        },
+        "durable_validation_ms": {
+          "max": 0.4629000000000001,
+          "median": 0.32519999999999993,
+          "p95": 0.4354
+        },
+        "early_bindings_ms": {
+          "max": 0.014100000000000001,
+          "median": 0.0041999999999999815,
+          "p95": 0.009000000000000008
+        },
+        "execution_preparation_ms": {
+          "max": 0.9688999999999997,
+          "median": 0.7124999999999999,
+          "p95": 0.9621999999999997
+        },
+        "frames_to_draw": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "frames_to_line": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "host_commit_ms": {
+          "max": 0.006699999999999928,
+          "median": 0.0025999999999999357,
+          "p95": 0.0051000000000001044
+        },
+        "interaction_prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "interpreter_ms": {
+          "max": 0.007199999999999984,
+          "median": 0.0042999999999999705,
+          "p95": 0.00649999999999995
+        },
+        "observation_frames_over_budget": {
+          "max": 5,
+          "median": 4,
+          "p95": 5
+        },
+        "observation_worst_frame_ms": {
+          "max": 39.1367,
+          "median": 17.2555,
+          "p95": 20.5231
+        },
+        "owner_slice_count": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "owner_slice_peak_ms": {
+          "max": 18.539792,
+          "median": 4.2229589999999995,
+          "p95": 17.697292
+        },
+        "preflight_ms": {
+          "max": 15.005500000000003,
+          "median": 1.6743999999999999,
+          "p95": 14.244200000000003
+        },
+        "preparation_failed": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "preparation_over_budget_frames": {
+          "max": 15,
+          "median": 14,
+          "p95": 15
+        },
+        "preparation_peak_ms": {
+          "max": 4.2846,
+          "median": 3.9872,
+          "p95": 4.2846
+        },
+        "preparation_total_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "provider_collection_ms": {
+          "max": 0.01100000000000001,
+          "median": 0.006000000000000005,
+          "p95": 0.009899999999999992
+        },
+        "queue_ms": {
+          "max": 0.01319999999999999,
+          "median": 0.007700000000000012,
+          "p95": 0.009999999999999981
+        },
+        "queue_operations": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "ready_graphs": {
+          "max": 3,
+          "median": 3,
+          "p95": 3
+        },
+        "reused_interaction": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "reused_snapshot": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "scene_entry_frame_ms": {
+          "max": 44.4667,
+          "median": 31.3821,
+          "p95": 44.4667
+        },
+        "scene_mount_ms": {
+          "max": 17.9421,
+          "median": 15.9145,
+          "p95": 17.9421
+        },
+        "scene_provider_ms": {
+          "max": 1.0543000000000005,
+          "median": 0.6848999999999998,
+          "p95": 0.9525000000000001
+        },
+        "staged_interpreter_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "staged_presentation_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "structural_ms": {
+          "max": 16.3141,
+          "median": 2.2966000000000015,
+          "p95": 15.6591
+        },
+        "structural_scans": {
+          "max": 4,
+          "median": 4,
+          "p95": 4
+        },
+        "synchronous_activation_ms": {
+          "max": 18.539792,
+          "median": 4.2229589999999995,
+          "p95": 17.697292
+        },
+        "wait_for_preparation": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "walking_worst_frame_ms": {
+          "max": 39.9091,
+          "median": 33.6826,
+          "p95": 39.9091
+        }
+      }
+    }
+  },
+  "activation-breakdown-control": {
+    "cold": {
+      "count": 7,
+      "exclusive_phase_ms": {},
+      "max_accounting_delta_ms": 0,
+      "metrics": {
+        "activation_frames_over_budget": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "activation_to_draw_ms": {
+          "max": 41.9182,
+          "median": 39.8542,
+          "p95": 41.9182
+        },
+        "activation_to_line_ms": {
+          "max": 31.5398,
+          "median": 30.0162,
+          "p95": 31.5398
+        },
+        "activation_worst_frame_ms": {
+          "max": 42.2002,
+          "median": 40.1548,
+          "p95": 42.2002
+        },
+        "checkpoint_encoding_ms": {
+          "max": 2.0217,
+          "median": 1.7915,
+          "p95": 2.0217
+        },
+        "dialogue_view_ms": {
+          "max": 1.9261,
+          "median": 1.7052,
+          "p95": 1.9261
+        },
+        "durable_binding_ms": {
+          "max": 0.2565,
+          "median": 0.2505,
+          "p95": 0.2565
+        },
+        "durable_start_ms": {
+          "max": 8.9537,
+          "median": 8.3635,
+          "p95": 8.9537
+        },
+        "durable_validation_ms": {
+          "max": 1.6903,
+          "median": 1.4831,
+          "p95": 1.6903
+        },
+        "early_bindings_ms": {
+          "max": 0.411,
+          "median": 0.3873,
+          "p95": 0.411
+        },
+        "execution_preparation_ms": {
+          "max": 2.9862,
+          "median": 2.9192,
+          "p95": 2.9862
+        },
+        "frames_to_draw": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "frames_to_line": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "host_commit_ms": {
+          "max": 1.0003,
+          "median": 0.8836,
+          "p95": 1.0003
+        },
+        "interaction_prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "interpreter_ms": {
+          "max": 0.4046,
+          "median": 0.3407,
+          "p95": 0.4046
+        },
+        "observation_frames_over_budget": {
+          "max": 5,
+          "median": 4,
+          "p95": 5
+        },
+        "observation_worst_frame_ms": {
+          "max": 42.2002,
+          "median": 40.1548,
+          "p95": 42.2002
+        },
+        "owner_slice_count": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "owner_slice_peak_ms": {
+          "max": 32.059542,
+          "median": 30.516166,
+          "p95": 32.059542
+        },
+        "preflight_ms": {
+          "max": 3.3924000000000003,
+          "median": 3.2085999999999997,
+          "p95": 3.3924000000000003
+        },
+        "preparation_failed": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "preparation_over_budget_frames": {
+          "max": 15,
+          "median": 14,
+          "p95": 15
+        },
+        "preparation_peak_ms": {
+          "max": 4.4964,
+          "median": 3.8772,
+          "p95": 4.4964
+        },
+        "preparation_total_ms": {
+          "max": 23.516799999999993,
+          "median": 22.913399999999996,
+          "p95": 23.516799999999993
+        },
+        "prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "provider_collection_ms": {
+          "max": 0.2331,
+          "median": 0.2104,
+          "p95": 0.2331
+        },
+        "queue_ms": {
+          "max": 0.3212,
+          "median": 0.2801,
+          "p95": 0.3212
+        },
+        "queue_operations": {
+          "max": 5,
+          "median": 5,
+          "p95": 5
+        },
+        "ready_graphs": {
+          "max": 3,
+          "median": 3,
+          "p95": 3
+        },
+        "reused_interaction": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "reused_snapshot": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "scene_entry_frame_ms": {
+          "max": 38.2552,
+          "median": 31.5309,
+          "p95": 38.2552
+        },
+        "scene_mount_ms": {
+          "max": 19.254,
+          "median": 16.9357,
+          "p95": 19.254
+        },
+        "scene_provider_ms": {
+          "max": 2.3215,
+          "median": 2.1854,
+          "p95": 2.3215
+        },
+        "staged_interpreter_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "staged_presentation_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "structural_ms": {
+          "max": 5.2063,
+          "median": 4.7639000000000005,
+          "p95": 5.2063
+        },
+        "structural_scans": {
+          "max": 4,
+          "median": 4,
+          "p95": 4
+        },
+        "synchronous_activation_ms": {
+          "max": 32.059542,
+          "median": 30.516166,
+          "p95": 32.059542
+        },
+        "wait_for_preparation": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "walking_worst_frame_ms": {
+          "max": 43.9136,
+          "median": 37.1339,
+          "p95": 43.9136
+        }
+      }
+    },
+    "warm": {
+      "count": 21,
+      "exclusive_phase_ms": {},
+      "max_accounting_delta_ms": 0,
+      "metrics": {
+        "activation_frames_over_budget": {
+          "max": 1,
+          "median": 0,
+          "p95": 1
+        },
+        "activation_to_draw_ms": {
+          "max": 23.5447,
+          "median": 5.9042,
+          "p95": 18.7594
+        },
+        "activation_to_line_ms": {
+          "max": 18.0539,
+          "median": 4.1539,
+          "p95": 16.8452
+        },
+        "activation_worst_frame_ms": {
+          "max": 23.6021,
+          "median": 16.618,
+          "p95": 18.8182
+        },
+        "checkpoint_encoding_ms": {
+          "max": 0.10199999999999987,
+          "median": 0.05310000000000015,
+          "p95": 0.09599999999999986
+        },
+        "dialogue_view_ms": {
+          "max": 0.11850000000000005,
+          "median": 0.05779999999999985,
+          "p95": 0.08790000000000009
+        },
+        "durable_binding_ms": {
+          "max": 0.36119999999999997,
+          "median": 0.21619999999999995,
+          "p95": 0.2775000000000001
+        },
+        "durable_start_ms": {
+          "max": 0.18270000000000053,
+          "median": 0.09909999999999997,
+          "p95": 0.16349999999999998
+        },
+        "durable_validation_ms": {
+          "max": 0.5606999999999998,
+          "median": 0.33989999999999987,
+          "p95": 0.4220999999999999
+        },
+        "early_bindings_ms": {
+          "max": 0.008299999999999974,
+          "median": 0.0050000000000000044,
+          "p95": 0.007099999999999995
+        },
+        "execution_preparation_ms": {
+          "max": 1.1559999999999997,
+          "median": 0.7675999999999998,
+          "p95": 1.0811000000000002
+        },
+        "frames_to_draw": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "frames_to_line": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "host_commit_ms": {
+          "max": 0.008000000000000007,
+          "median": 0.0037000000000000366,
+          "p95": 0.007600000000000051
+        },
+        "interaction_prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "interpreter_ms": {
+          "max": 0.00880000000000003,
+          "median": 0.0042999999999999705,
+          "p95": 0.008199999999999985
+        },
+        "observation_frames_over_budget": {
+          "max": 5,
+          "median": 4,
+          "p95": 5
+        },
+        "observation_worst_frame_ms": {
+          "max": 23.6021,
+          "median": 17.408,
+          "p95": 18.8182
+        },
+        "owner_slice_count": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "owner_slice_peak_ms": {
+          "max": 18.064833,
+          "median": 4.1659999999999995,
+          "p95": 16.860333
+        },
+        "preflight_ms": {
+          "max": 15.223399999999998,
+          "median": 1.6121999999999979,
+          "p95": 13.744800000000001
+        },
+        "preparation_failed": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "preparation_over_budget_frames": {
+          "max": 15,
+          "median": 14,
+          "p95": 15
+        },
+        "preparation_peak_ms": {
+          "max": 4.4964,
+          "median": 3.8772,
+          "p95": 4.4964
+        },
+        "preparation_total_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "prepared_at_activation": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "provider_collection_ms": {
+          "max": 0.010399999999999993,
+          "median": 0.005099999999999993,
+          "p95": 0.009000000000000008
+        },
+        "queue_ms": {
+          "max": 0.0247,
+          "median": 0.006000000000000005,
+          "p95": 0.012500000000000011
+        },
+        "queue_operations": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "ready_graphs": {
+          "max": 3,
+          "median": 3,
+          "p95": 3
+        },
+        "reused_interaction": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "reused_snapshot": {
+          "max": 1,
+          "median": 1,
+          "p95": 1
+        },
+        "scene_entry_frame_ms": {
+          "max": 38.2552,
+          "median": 31.5309,
+          "p95": 38.2552
+        },
+        "scene_mount_ms": {
+          "max": 19.254,
+          "median": 16.9357,
+          "p95": 19.254
+        },
+        "scene_provider_ms": {
+          "max": 1.1890999999999998,
+          "median": 0.7254,
+          "p95": 0.9474999999999998
+        },
+        "staged_interpreter_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "staged_presentation_ms": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "structural_ms": {
+          "max": 16.046,
+          "median": 2.2997000000000014,
+          "p95": 14.4969
+        },
+        "structural_scans": {
+          "max": 4,
+          "median": 4,
+          "p95": 4
+        },
+        "synchronous_activation_ms": {
+          "max": 18.064833,
+          "median": 4.1659999999999995,
+          "p95": 16.860333
+        },
+        "wait_for_preparation": {
+          "max": 0,
+          "median": 0,
+          "p95": 0
+        },
+        "walking_worst_frame_ms": {
+          "max": 43.9136,
+          "median": 37.1339,
+          "p95": 43.9136
+        }
+      }
+    }
+  }
+}
