@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Add interleaved command/query dispatch benchmarks, checked direct-call controls, a real session graph, a command-free control, and separate cold/warm measurements with allocation and GC evidence.
+
+- Generate command catalogs, parameter metadata and typed dispatch during every C# build; share the catalog between editor tools and runtime. Remove command-discovery and invocation reflection, including asynchronous result extraction.
+- Add source-distributed compiler tooling and an installer-managed MSBuild import. Report invalid IDs, duplicate IDs, inaccessible providers, unsupported signatures and invalid queries as build diagnostics.
+- Preserve graph command IDs, argument names, provider selection, cancellation and exported structural-validation fingerprints. Registry consumers use generated metadata instead of MethodInfo and ParameterInfo.
+- Verify generated dispatch and failed builds in an isolated consumer, including incremental command removal and real editor assembly reload.
+
 ## 0.12.0 — 2026-11-29
 
 - Add opt-in profiling for story timings, observed authored assets, execution snapshots and runner state. The overlay and JSON Lines logger share one collector.

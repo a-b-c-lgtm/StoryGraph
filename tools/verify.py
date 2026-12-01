@@ -30,6 +30,7 @@ def main():
     original=ET.parse(source/'SignalHouse.csproj').getroot()
     csproj=ET.Element('Project',Sdk=original.attrib['Sdk']);group=ET.SubElement(csproj,'PropertyGroup')
     for name,value in [('TargetFramework',original.findtext('.//TargetFramework','net8.0')),('EnableDynamicLoading','true'),('Nullable','enable')]:ET.SubElement(group,name).text=value
+    ET.SubElement(csproj,'Import',Project='addons/story_graph/build/StoryGraph.Commands.targets')
     ET.ElementTree(csproj).write(consumer/'StoryGraphBoundary.csproj',encoding='unicode')
     (consumer/'project.godot').write_text('config_version=5\n[application]\nconfig/name="Story Graph isolated addon build"\n[dotnet]\nproject/assembly_name="StoryGraphBoundary"\n')
     (out/'workspace.json').write_text(json.dumps({'source_project':str(source),'isolated_sample':str(project),'isolated_addon_consumer':str(consumer)},indent=2)+'\n')
@@ -38,6 +39,8 @@ def main():
     commands=[
         ('boundary-tests',[sys.executable,str(ROOT/'tools/test_independence.py')],workspace),
         ('verification-tests',[sys.executable,str(ROOT/'tools/test_verification.py')],workspace),
+        ('dispatch-benchmark-tests',[sys.executable,str(ROOT/'tools/test_benchmark_dispatch.py')],workspace),
+        ('command-generation',['python3',str(ROOT/'tools/test_command_generation.py'),'--godot',args.godot,'--output',str(out/'command-generation')],workspace),
         ('addon-build-debug',['dotnet','build','StoryGraphBoundary.csproj','-v','minimal'],consumer),
         ('addon-build-release',['dotnet','build','StoryGraphBoundary.csproj','-c','ExportRelease','-v','minimal'],consumer),
         ('build-debug',['dotnet','build','SignalHouse.csproj','-v','minimal'],project),

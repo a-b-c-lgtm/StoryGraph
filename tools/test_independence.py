@@ -19,6 +19,26 @@ class IndependenceTests(unittest.TestCase):
         p=self.root/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(text);return p
     def reject(self):self.assertTrue(check_sdk(self.root),'Dependency regression was accepted')
     def test_self_contained_package_passes(self):self.assertEqual([],check_sdk(self.root))
+    def test_declared_compiler_tooling_passes(self):
+        self.write('addons/story_graph/build/generator/StoryGraph.Commands.Generator.csproj','<Project><ItemGroup><PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" /></ItemGroup></Project>')
+        self.write('addons/story_graph/build/generator/Generator.cs','using Microsoft.CodeAnalysis; namespace StoryGraphKit.Generators;')
+        self.assertEqual([],check_sdk(self.root))
+    def test_compiler_dependency_cannot_leak_into_runtime(self):
+        self.write('addons/story_graph/build/generator/StoryGraph.Commands.Generator.csproj','<Project><ItemGroup><PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" /></ItemGroup></Project>')
+        self.write('addons/story_graph/Runtime.cs','using Microsoft.CodeAnalysis;')
+        self.reject()
+    def test_compiler_tooling_requires_declared_dependency(self):
+        self.write('addons/story_graph/build/generator/Generator.cs','using Microsoft.CodeAnalysis;')
+        self.reject()
+    def test_compiler_tooling_still_rejects_consumer_dependencies(self):
+        self.write('addons/story_graph/build/generator/Generator.cs','using ForeignGame.Story;')
+        self.reject()
+    def test_external_generator_input(self):
+        self.write('sample/Sample.csproj','<Project><ItemGroup><AdditionalFiles Include="../../Game/Commands.json"/></ItemGroup></Project>')
+        self.reject()
+    def test_external_analyzer_path(self):
+        self.write('sample/Sample.csproj','<Project><ItemGroup><Analyzer Include="../../Game/Generator.dll"/></ItemGroup></Project>')
+        self.reject()
     def test_game_namespace(self):self.write('addons/story_graph/Plugin.cs','using ForeignGame.Story;');self.reject()
     def test_qualified_game_type_without_using(self):self.write('addons/story_graph/Plugin.cs','class X { global::ForeignGame.Story.Actor actor; }');self.reject()
     def test_reflected_game_type(self):self.write('sample/Adapter.cs','Type.GetType("ForeignGame.Story.Actor, ForeignGame");');self.reject()

@@ -1,0 +1,32 @@
+{
+  "godot": "4.7.2.stable.mono.official.ed1daf0bf",
+  "dotnet": "9.0.302",
+  "hardware": "Apple M2 Pro",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "configuration": "ExportRelease",
+  "repeats": 10,
+  "scenarios": [
+    "commands",
+    "queries",
+    "graph"
+  ],
+  "rendered": false,
+  "tiered_compilation": false,
+  "order": "Alternate baseline/current order each trial; rotate scenario order each trial.",
+  "baseline_ref": "76171f1ce5bad6c628ceacb296997027d200431d",
+  "current_commit": "76171f1ce5bad6c628ceacb296997027d200431d",
+  "current_dirty": true,
+  "baseline_commit": "76171f1ce5bad6c628ceacb296997027d200431d",
+  "builds": {
+    "baseline": {
+      "sdk_source_sha256": "a428c4e17848a66a872c7aa145c2eecd0eaa973da544320dc826498bdf6fd6b9",
+      "project_source_sha256": "6d8248a4e2d78e9f43087fe879286923a59020df57c32feac7585e4546f95dee",
+      "fixture_sha256": "03f94e7fb96e651d0642bfc6592c0e8d427a75ffc0966d4136af76bf0fb1844a"
+    },
+    "current": {
+      "sdk_source_sha256": "57068c52e6604a12df74a549f7c1d7a36c6e18dea21fd5a26a5344ce4a1a60be",
+      "project_source_sha256": "39c1ddc30684e46ee7be4d180afcffe024274530b7e3af732900df68b6962d62",
+      "fixture_sha256": "03f94e7fb96e651d0642bfc6592c0e8d427a75ffc0966d4136af76bf0fb1844a"
+    }
+  }
+}

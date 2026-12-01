@@ -15,7 +15,7 @@ public partial class PackageRegression : Node
     public override void _Ready()
     {
         if (OS.GetCmdlineUserArgs().Any(arg => arg is "--sdk-test" or "--sdk-durable-process" or
-            "--sample-recovery" or "--story-stress" or "--story-benchmark" or "--sdk-build-revision-fixtures" or
+            "--sample-recovery" or "--story-dispatch-benchmark" or "--story-stress" or "--story-benchmark" or "--sdk-build-revision-fixtures" or
             "--sdk-write-revision-checkpoint" or "--sdk-verify-exported-revisions" or "--sdk-benchmark-exported-revisions"))
             Callable.From(Run).CallDeferred();
     }
@@ -29,6 +29,13 @@ public partial class PackageRegression : Node
             await Frame();
             GC.Collect();
             GC.WaitForPendingFinalizers();
+            await Frame();
+            Callable.From(FinishProcess).CallDeferred();
+            return;
+        }
+        int dispatch = Array.IndexOf(args, "--story-dispatch-benchmark");
+        if (dispatch >= 0) {
+            StoryDispatchPerformance.Run(this,args[dispatch+1],args[dispatch+2]);
             await Frame();
             Callable.From(FinishProcess).CallDeferred();
             return;
@@ -61,6 +68,7 @@ public partial class PackageRegression : Node
     void FinishProcess(){GC.Collect();GC.WaitForPendingFinalizers();GC.Collect();GetTree().Quit();}
     void Finish(){GC.Collect();GC.WaitForPendingFinalizers();GC.Collect();GD.Print($"STORY GRAPH SDK PASSED · {_checks} checks");GetTree().Quit();}
     async Task Runtime(){
+        StoryDispatchPerformance.Verify(this,Check);
         DurableRegression.Run(Check);
         CheckpointOwnershipRegression.Run(Check);
         SnapshotRegression.Run(Check);

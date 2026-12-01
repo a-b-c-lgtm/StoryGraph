@@ -1,0 +1,36 @@
+{
+  "source_sha256": "eddefeba806d1b88138168b55182e804743e78a34534803fba94c739fc78060c",
+  "godot": "4.7.2.stable.mono.official.ed1daf0bf",
+  "dotnet": "9.0.302",
+  "hardware": "Apple M2 Pro",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "configuration": "ExportRelease",
+  "background_window": true,
+  "repeats": 7,
+  "cases": [
+    [
+      "dialogue",
+      "dialogue",
+      0,
+      3
+    ],
+    [
+      "dialogue-prewarmed",
+      "dialogue-prewarmed",
+      0,
+      3
+    ],
+    [
+      "cutscene",
+      "cutscene",
+      0,
+      3
+    ],
+    [
+      "cutscene-prewarmed",
+      "cutscene-prewarmed",
+      0,
+      3
+    ]
+  ]
+}

@@ -50,6 +50,8 @@ The [standalone SQLite example](sample/examples/sqlite/README.md) demonstrates t
 
 The [runtime stress suite](docs/book/src/benchmarks.md#stress-the-game-facing-runtime) measures rendered startup, memory across scene changes, and bursts of waiting quests.
 
+The [dispatch benchmark suite](docs/book/src/benchmarks.md#calls-queries-and-a-real-session-graph) measures commands, queries and a real session graph with interleaved SDK comparisons. See the [1 December results](docs/performance/2026-12-01/dispatch-benchmarks/README.md).
+
 ## Install in your game
 
 Run from this repository, using **Python 3.9+**:
@@ -61,7 +63,13 @@ python3 tools/package.py check /path/to/your-game
 
 Then build your game's C# project, reopen Godot, and enable **Story Graph** under **Project → Project Settings → Plugins**. The main-screen tab includes the white StoryGraph icon.
 
-Alternatively, extract the addon release archive into your project so the plugin is at `addons/story_graph/plugin.cfg`. Include `addons/story_graph/**/*.cs` if your C# project uses an explicit compile list. The addon compiles into your game's assembly; it is not a native extension or a precompiled DLL.
+Alternatively, extract the addon release archive into your project so the plugin is at `addons/story_graph/plugin.cfg`, then add `<Import Project="addons/story_graph/build/StoryGraph.Commands.targets" />` inside the root C# project's `<Project>` element. The installer adds this import automatically and package checking verifies it. Projects with explicit compile lists must include the addon runtime/editor C# sources; the imported targets exclude the compiler-tooling sources.
+
+Every C# build uses the source-distributed Roslyn generator to discover `[StoryCallable]` methods and compile command metadata and direct typed calls into the consuming assembly. Editor authoring, validation, rehearsal and runtime share this catalog. The generator declares its `Microsoft.CodeAnalysis.CSharp` 4.8.0 dependency through NuGet; it runs only in the compiler and is not a game runtime dependency. No command assembly scan, `MethodInfo.Invoke`, or reflective task-result access is needed. Graphs remain ordinary resources and retain their command IDs, arguments and checkpoint identities.
+
+Command methods must be public, with public or internal containing types. Generic providers/methods, ref/out/in parameters, async void, ValueTask and unsupported argument types fail the build with `SGCMD` diagnostics. Instance providers derive from GodotObject; static commands need no provider instance. Queries return a value synchronously. Existing compiled addons must be reinstalled and their C# projects rebuilt to pick up the required generator import. This removes command-discovery/invocation reflection; it does not establish full console or Native AOT compatibility for Godot or a consumer's save backend.
+
+The addon and generated commands compile into your game's assembly; no native extension is added.
 
 Installation records managed-file hashes in `addons/story_graph/package.json` and refuses to overwrite local edits. Make reusable changes in this repository, then reinstall into games. Generated installations are not additional sources of truth.
 

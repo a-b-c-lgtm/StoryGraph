@@ -1,0 +1,134 @@
+[
+  {
+    "name": "build",
+    "passed": true,
+    "seconds": 4.22,
+    "checks": 0
+  },
+  {
+    "name": "import",
+    "passed": true,
+    "seconds": 2.6,
+    "checks": 0
+  },
+  {
+    "name": "runtime",
+    "passed": true,
+    "seconds": 0.35,
+    "checks": 18
+  },
+  {
+    "name": "empty-id",
+    "passed": true,
+    "seconds": 3.1,
+    "checks": 0
+  },
+  {
+    "name": "duplicate-id",
+    "passed": true,
+    "seconds": 2.65,
+    "checks": 0
+  },
+  {
+    "name": "generic-method",
+    "passed": true,
+    "seconds": 2.65,
+    "checks": 0
+  },
+  {
+    "name": "ref-parameter",
+    "passed": true,
+    "seconds": 2.64,
+    "checks": 0
+  },
+  {
+    "name": "out-parameter",
+    "passed": true,
+    "seconds": 2.65,
+    "checks": 0
+  },
+  {
+    "name": "void-query",
+    "passed": true,
+    "seconds": 2.59,
+    "checks": 0
+  },
+  {
+    "name": "async-query",
+    "passed": true,
+    "seconds": 3.17,
+    "checks": 0
+  },
+  {
+    "name": "value-task",
+    "passed": true,
+    "seconds": 2.78,
+    "checks": 0
+  },
+  {
+    "name": "generic-value-task",
+    "passed": true,
+    "seconds": 2.62,
+    "checks": 0
+  },
+  {
+    "name": "async-void",
+    "passed": true,
+    "seconds": 2.78,
+    "checks": 0
+  },
+  {
+    "name": "private-method",
+    "passed": true,
+    "seconds": 2.64,
+    "checks": 0
+  },
+  {
+    "name": "unsupported-parameter",
+    "passed": true,
+    "seconds": 2.72,
+    "checks": 0
+  },
+  {
+    "name": "private-provider",
+    "passed": true,
+    "seconds": 2.61,
+    "checks": 0
+  },
+  {
+    "name": "file-local-provider",
+    "passed": true,
+    "seconds": 2.74,
+    "checks": 0
+  },
+  {
+    "name": "generic-provider",
+    "passed": true,
+    "seconds": 2.53,
+    "checks": 0
+  },
+  {
+    "name": "non-godot-provider",
+    "passed": true,
+    "seconds": 2.62,
+    "checks": 0
+  },
+  {
+    "name": "incremental-add",
+    "passed": true,
+    "seconds": 3.41,
+    "checks": 0
+  },
+  {
+    "name": "incremental-remove",
+    "passed": true,
+    "seconds": 3.48,
+    "checks": 0
+  },
+  {
+    "name": "missing-import",
+    "passed": true,
+    "seconds": 1.75,
+    "checks": 0
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "rebuilds": 4,
+  "successful_unloads": 4,
+  "framework": "net8.0",
+  "checks": 119,
+  "errors": [],
+  "failure": "",
+  "editor_log": "/private/tmp/storygraph-commandgen-final-verification/live-reload/editor.log",
+  "session_restore": {
+    "checks": 2,
+    "phase": "done"
+  }
+}

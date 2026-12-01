@@ -168,6 +168,7 @@ func _run() -> void:
         if not _check(stamp.get("Build") == round and panel.get("WorkspaceReady") and panel.get("WorkspaceGeneration") > generation, "Real external rebuild %d reloads and initializes the same live editor" % round):
             return
         await _frames(12)
+        _check(stamp.get("GeneratedCommandsCurrent"), "Generated command additions and removals follow the reloaded assembly")
         _check(panel.get_instance_id() == panel_id and panel.get("Graph") == graph and panel.get("Dirty"), "Current graph identity and unsaved edits survive assembly reload")
         _check(_action(graph).get_instance_id() == action_id and is_equal_approx(_action(graph).get("Seconds"), 0.125 * round), "Typed action identity and Inspector value survive reload")
         _check(graph.get("Beats")[1].get("Actions")[0].get("Call").get_instance_id() == call_id and graph.get("Catalog").get_instance_id() == catalog_id and graph.get("Cast")[0].get_instance_id() == cast_id, "Typed call, catalog and character references retain identity")

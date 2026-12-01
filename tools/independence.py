@@ -7,7 +7,7 @@ from pathlib import Path, PureWindowsPath
 IGNORED={'.git','.godot','bin','obj','dist','__pycache__'}
 TEXT={'.cs','.gd','.tscn','.tres','.godot','.cfg','.csproj','.props','.targets','.sln'}
 RESOURCE=re.compile(r'res://[\w./\\-]+')
-MSBUILD_PATHS={'ProjectReference':('Include',),'Reference':('HintPath',),'Compile':('Include','Update'),'Content':('Include','Update'),'None':('Include','Update'),'EmbeddedResource':('Include',),'Import':('Project',)}
+MSBUILD_PATHS={'ProjectReference':('Include',),'Reference':('HintPath',),'Compile':('Include','Update'),'Content':('Include','Update'),'None':('Include','Update'),'EmbeddedResource':('Include',),'Analyzer':('Include',),'AdditionalFiles':('Include','Update'),'Import':('Project',)}
 
 def inputs(root):
     return sorted(p for p in root.rglob('*') if not any(s in p.relative_to(root).parts for s in IGNORED))
@@ -15,6 +15,11 @@ def inputs(root):
 def errors(root,addon_only=False,paths=None):
     root=Path(root).resolve();issues=[]
     boundary=root/'addons/story_graph' if addon_only else root
+    compiler_project=root/'addons/story_graph/build/generator/StoryGraph.Commands.Generator.csproj'
+    compiler_dependency=False
+    if compiler_project.is_file():
+        try:compiler_dependency=any(e.tag.rsplit('}',1)[-1]=='PackageReference' and e.get('Include')=='Microsoft.CodeAnalysis.CSharp' for e in ET.parse(compiler_project).getroot().iter())
+        except ET.ParseError:pass  # Report malformed XML in the regular file scan below.
     def issue(path,message):issues.append(f'{path.relative_to(root)}: {message}')
     def local(path,value,base):
         absolute=PureWindowsPath(value).is_absolute() or value.startswith('/')
@@ -36,7 +41,7 @@ def errors(root,addon_only=False,paths=None):
             for declared in re.findall(r'\bnamespace\s+([A-Za-z_]\w*(?:\.\w+)*)',text):
                 if declared!='StoryGraphKit' and not declared.startswith('StoryGraphKit.'):issue(path,'addon declares a consumer namespace: '+declared)
             for match in re.finditer(r'\busing\s+(?:static\s+)?(?:\w+\s*=\s*)?(?:global::)?([A-Za-z_]\w*(?:\.\w+)*)\s*;',text):
-                if match[1].split('.')[0] not in {'Godot','System','StoryGraphKit'}:issue(path,'undeclared addon namespace dependency: '+match[1])
+                if match[1].split('.')[0] not in {'Godot','System','StoryGraphKit'} and not (compiler_dependency and path.is_relative_to(root/'addons/story_graph/build/generator') and (match[1]=='Microsoft.CodeAnalysis' or match[1].startswith('Microsoft.CodeAnalysis.'))):issue(path,'undeclared addon namespace dependency: '+match[1])
         if path.suffix=='.cs':
             for namespace in re.findall(r'global::([A-Za-z_]\w*)',text):
                 if addon_only and namespace not in {'Godot','System','StoryGraphKit'}:issue(path,'undeclared addon namespace dependency: '+namespace)

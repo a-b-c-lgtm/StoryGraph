@@ -1,0 +1,177 @@
+{
+  "schema": 2,
+  "scenario": "commands",
+  "command_ids": [
+    "Basic.CollectKeepsake",
+    "Benchmark.Dispatch.Add",
+    "Benchmark.Dispatch.Ready",
+    "Benchmark.Dispatch.Task",
+    "Benchmark.Dispatch.TaskResult",
+    "Benchmark.Dispatch.Typed",
+    "Benchmark.Dispatch.Value",
+    "Characters.Name",
+    "Fixture.ChangeTokens",
+    "Fixture.Defer",
+    "Fixture.Effect",
+    "Fixture.Fail",
+    "Godot.PlayAnimation",
+    "Godot.PlaySound",
+    "Godot.SetVisible",
+    "Godot.ShowImage",
+    "Presentation.SetVisible",
+    "Presentation.ShowImage",
+    "Sample.AwaitSignal",
+    "Sample.GrantReward",
+    "Stress.ApplyEffect",
+    "Stress.WaitForSignal"
+  ],
+  "warmup_batches": 4,
+  "metrics": {
+    "cold_catalog": {
+      "batches": 1,
+      "operations_per_batch": 1,
+      "median_ns_per_operation": 3400250,
+      "p95_ns_per_operation": 3400250,
+      "median_allocated_bytes_per_operation": 10664,
+      "gen0_collections": 0,
+      "gen1_collections": 0,
+      "gen2_collections": 0
+    },
+    "cold_first_command": {
+      "batches": 1,
+      "operations_per_batch": 1,
+      "median_ns_per_operation": 5524250,
+      "p95_ns_per_operation": 5524250,
+      "median_allocated_bytes_per_operation": 880,
+      "gen0_collections": 0,
+      "gen1_collections": 0,
+      "gen2_collections": 0
+    },
+    "direct_sync": {
+      "batches": 32,
+      "operations_per_batch": 512,
+      "median_ns_per_operation": 1.953125,
+      "p95_ns_per_operation": 2.115234375,
+      "median_allocated_bytes_per_operation": 0,
+      "gen0_collections": 0,
+      "gen1_collections": 0,
+      "gen2_collections": 0
+    },
+    "sync_providers_1": {
+      "batches": 32,
+      "operations_per_batch": 512,
+      "median_ns_per_operation": 772.787109375,
+      "p95_ns_per_operation": 849.771484375,
+      "median_allocated_bytes_per_operation": 632,
+      "gen0_collections": 1,
+      "gen1_collections": 0,
+      "gen2_collections": 0
+    },
+    "sync_providers_8": {
+      "batches": 32,
+      "operations_per_batch": 512,
+      "median_ns_per_operation": 762.37109375,
+      "p95_ns_per_operation": 806.478515625,
+      "median_allocated_bytes_per_operation": 632,
+      "gen0_collections": 1,
+      "gen1_collections": 1,
+      "gen2_collections": 0
+    },
+    "direct_typed": {
+      "batches": 32,
+      "operations_per_batch": 512,
+      "median_ns_per_operation": 4.720703125,
+      "p95_ns_per_operation": 4.720703125,
+      "median_allocated_bytes_per_operation": 0,
+      "gen0_collections": 0,
+      "gen1_collections": 0,
+      "gen2_collections": 0
+    },
+    "typed_providers_1": {
+      "batches": 32,
+      "operations_per_batch": 512,
+      "median_ns_per_operation": 2992.431640625,
+      "p95_ns_per_operation": 3127.84765625,
+      "median_allocated_bytes_per_operation": 936,
+      "gen0_collections": 1,
+      "gen1_collections": 0,
+      "gen2_collections": 0
+    },
+    "typed_providers_8": {
+      "batches": 32,
+      "operations_per_batch": 512,
+      "median_ns_per_operation": 3740.884765625,
+      "p95_ns_per_operation": 4159.994140625,
+      "median_allocated_bytes_per_operation": 936,
+      "gen0_collections": 2,
+      "gen1_collections": 0,
+      "gen2_collections": 0
+    },
+    "direct_completed_task": {
+      "batches": 32,
+      "operations_per_batch": 512,
+      "median_ns_per_operation": 2.9296875,
+      "p95_ns_per_operation": 3.173828125,
+      "median_allocated_bytes_per_operation": 0,
+      "gen0_collections": 0,
+      "gen1_collections": 0,
+      "gen2_collections": 0
+    },
+    "completed_task_providers_1": {
+      "batches": 32,
+      "operations_per_batch": 512,
+      "median_ns_per_operation": 578.369140625,
+      "p95_ns_per_operation": 603.759765625,
+      "median_allocated_bytes_per_operation": 536,
+      "gen0_collections": 1,
+      "gen1_collections": 0,
+      "gen2_collections": 0
+    },
+    "completed_task_providers_8": {
+      "batches": 32,
+      "operations_per_batch": 512,
+      "median_ns_per_operation": 521.240234375,
+      "p95_ns_per_operation": 1010.498046875,
+      "median_allocated_bytes_per_operation": 536,
+      "gen0_collections": 1,
+      "gen1_collections": 0,
+      "gen2_collections": 0
+    },
+    "direct_completed_task_result": {
+      "batches": 32,
+      "operations_per_batch": 512,
+      "median_ns_per_operation": 7.8125,
+      "p95_ns_per_operation": 8.056640625,
+      "median_allocated_bytes_per_operation": 72,
+      "gen0_collections": 0,
+      "gen1_collections": 0,
+      "gen2_collections": 0
+    },
+    "completed_task_result_providers_1": {
+      "batches": 32,
+      "operations_per_batch": 512,
+      "median_ns_per_operation": 497.15234375,
+      "p95_ns_per_operation": 872.640625,
+      "median_allocated_bytes_per_operation": 704,
+      "gen0_collections": 2,
+      "gen1_collections": 0,
+      "gen2_collections": 0
+    },
+    "completed_task_result_providers_8": {
+      "batches": 32,
+      "operations_per_batch": 512,
+      "median_ns_per_operation": 510.171875,
+      "p95_ns_per_operation": 545.166015625,
+      "median_allocated_bytes_per_operation": 704,
+      "gen0_collections": 1,
+      "gen1_collections": 0,
+      "gen2_collections": 0
+    }
+  },
+  "checks": {
+    "effects_verified": true,
+    "results_consumed": true,
+    "cold_catalog_verified": true
+  },
+  "sink": 113115904
+}

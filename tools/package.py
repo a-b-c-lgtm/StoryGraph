@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parents[1]
 ADDON=ROOT/'addons/story_graph'
 VERSION='0.12.0'
 def files(root):
-    return sorted(p for p in root.rglob('*') if p.is_file() and not any(s in p.relative_to(root).parts for s in ('.git','.godot','bin','obj','dist','__pycache__','.idea')) and p.suffix not in ('.import','.pyc') and p.name not in ('.gdignore','package.json','.DS_Store'))
+    return sorted(p for p in root.rglob('*') if p.is_file() and not any(s in p.relative_to(root).parts for s in ('.git','.godot','bin','obj','dist','__pycache__','.idea')) and p.suffix not in ('.import','.pyc') and p.name not in ('package.json','.DS_Store'))
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def manifest():return {'name':'Story Graph','version':VERSION,'distribution':'Godot .NET source addon','files':{str(p.relative_to(ADDON)):digest(p) for p in files(ADDON)}}
 def audit():
@@ -31,6 +31,21 @@ def build(output):
             zip_write(archive,('sample/' if label=='standalone' else '')+'addons/story_graph/package.json',json.dumps(data,indent=2,sort_keys=True)+'\n')
             if label=='standalone':zip_write(archive,'addons/story_graph/package.json',json.dumps(data,indent=2,sort_keys=True)+'\n')
         print(f'{path}  sha256={digest(path)}')
+BUILD_IMPORT='addons/story_graph/build/StoryGraph.Commands.targets'
+def consumer_project(project):
+    projects=sorted(project.glob('*.csproj'))
+    if len(projects)!=1:raise SystemExit('Expected exactly one root C# project for the StoryGraph build import.')
+    return projects[0]
+def ensure_build_import(project):
+    path=consumer_project(project);text=path.read_text()
+    import xml.etree.ElementTree as ET
+    if any(e.tag.rsplit('}',1)[-1]=='Import' and e.get('Project','').replace('\\','/')==BUILD_IMPORT for e in ET.fromstring(text).iter()):return
+    if text.count('</Project>')!=1:raise SystemExit('Cannot add StoryGraph build import to '+str(path))
+    path.write_text(text.replace('</Project>',f'  <Import Project="{BUILD_IMPORT}" />\n</Project>'))
+def check_build_import(project):
+    import xml.etree.ElementTree as ET
+    if not any(e.tag.rsplit('}',1)[-1]=='Import' and e.get('Project','').replace('\\','/')==BUILD_IMPORT for e in ET.parse(consumer_project(project)).getroot().iter()):
+        raise SystemExit('Missing StoryGraph command generator build import; run the package installer.')
 def check(project):
     target=project/'addons/story_graph';expected=audit();installed=json.loads((target/'package.json').read_text())
     if installed!=expected:raise SystemExit('Installed package manifest differs from source. Rebuild and install.')
@@ -39,9 +54,11 @@ def check(project):
         if not p.exists() or digest(p)!=sha:raise SystemExit('Installed addon differs: '+name)
     extras={str(p.relative_to(target)) for p in files(target)}-set(expected['files'])
     if extras:raise SystemExit('Unexpected installed addon files: '+', '.join(sorted(extras)))
+    check_build_import(project)
     print(f'Verified Story Graph {VERSION}: {len(expected["files"])} installed files match the canonical package.')
 def install(project,force):
     target=project/'addons/story_graph';data=audit()
+    consumer_project(project)
     if target.exists() and not force:
         old=target/'package.json'
         if not old.exists():raise SystemExit('Existing untracked addon; inspect it and pass --force to replace.')
@@ -53,7 +70,7 @@ def install(project,force):
     target.mkdir(parents=True)
     for p in files(ADDON):
         dest=target/p.relative_to(ADDON);dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(p,dest)
-    (target/'package.json').write_text(json.dumps(data,indent=2,sort_keys=True)+'\n');check(project)
+    (target/'package.json').write_text(json.dumps(data,indent=2,sort_keys=True)+'\n');ensure_build_import(project);check(project)
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__);sub=parser.add_subparsers(dest='command',required=True)
     b=sub.add_parser('build');b.add_argument('--output',type=Path,default=ROOT/'dist')

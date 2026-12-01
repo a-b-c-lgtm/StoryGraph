@@ -127,3 +127,32 @@ python3 tools/stress.py --godot /path/to/godot --output /tmp/story-preparation \
 The fixture compares unprepared activation, background preparation with immediate or staged activation, targeted-only preparation with staged activation, and a direct dialogue-view control. It mounts three interactions with 64, 64, and 384 beats. The queued cases give the largest graph an approach hint after two process frames and activate it after 45 frames by default. The targeted-only case disables automatic registration and prepares only the graph that receives the hint. Every case loads the same assets and renders the same dialogue. Use `--preparation-frames` to request the interaction sooner. Preparation uses a 1 ms budget.
 
 Compare scene mount time, scene-entry frame, worst frame before activation, activation frame, and time to first line and draw. The driver also records queue work, how many graphs became ready, whether a prepared interaction was reused, peak owner-thread activation slice, frame numbers at the first line and draw, and a matching nine-frame observation window for all cases. It records the startup phase timings, including structural validation, provider collection, resource binding, the first durable segment, its checkpoint encoding and host commit, and presentation. The fixture leaves time between scene entry and activation without simulating a complex gameplay workload.
+
+## Generated command catalog comparison
+
+The [1 December 2026 capture](../../performance/2026-12-01/generated-commands/README.md) compares runtime reflection with build-time command metadata and direct typed dispatch, including standard Debug workloads and isolated Release catalog startup. It retains raw trials and verification evidence.
+
+## Calls, queries and a real session graph
+
+Use the dispatch suite to measure the command path explicitly:
+
+```sh
+python3 tools/benchmark_dispatch.py --godot /path/to/godot --output /tmp/story-dispatch --repeats 10
+python3 tools/benchmark_dispatch.py --godot /path/to/godot --output /tmp/story-dispatch-ab --baseline-ref BASELINE_COMMIT --repeats 10
+```
+
+The default builds isolated macOS Release exports and runs them headlessly. `--headless-debug` provides a Debug variant without export templates. `--baseline-sdk /path/to/sdk` selects another self-contained checkout instead of a historical Git ref. Both builds receive identical current fixture sources; each installs its own SDK through its package installer. Historical source is extracted only into a temporary directory. The driver verifies identical fixture hashes, catalog IDs and workload counts.
+
+The suite uses three fresh-process scenarios:
+
+- **Commands:** primitive synchronous effects, typed resource/enum/vector/color arguments with invocation context and cancellation, completed `Task` commands and completed `Task<int>` results. Each runs with one and eight registered providers, alongside direct-call controls using the same method bodies.
+- **Queries:** pure boolean and numeric queries, with consumed result checksums, one/eight providers and direct-call controls.
+- **Graph:** an eight-beat graph executes two commands and two condition queries through the actual `StorySession` and durable host. A command-free eight-beat relay graph measures shared session work after the mixed graph. Regression tests exercise both rejected query branches.
+
+Cold catalog construction and first dispatch are separate measurements. Warm direct/dispatch cases use four warmup batches followed by 32 measured batches of 512 operations. Graph cases use four warmup batches and twelve measured batches of four complete executions. Provider methods disable inlining, effects/counts and return checksums are verified, and query state must remain unchanged. The completed-task cases isolate dispatch/await overhead; they include no authored I/O or frame delay.
+
+The comparison alternates baseline/current order each trial and rotates scenario order. All builds finish before measurement begins. Tiered compilation is disabled only in benchmark child processes to stabilize warmed code; cold figures include first-use JIT work in that configuration. Child settings do not change SDK or consumer project settings.
+
+Raw JSON records batch timings normalized to nanoseconds per operation, managed allocations per operation on the owner thread, and collection counts for each generation. Warm summaries use the median of process medians and the median of within-process p95 batch costs. Cold p95 is calculated across fresh-process samples. A warm p95 describes batch-averaged costs; individual-call latency spikes can be larger. Retain per-process ranges and raw trials when interpreting differences.
+
+These API measurements include validation, provider selection, argument conversion, context/token injection and dispatch. The real graph also includes preflight, live resource hashing, checkpoint work and lifecycle callbacks. Compare that graph with its command-free control before attributing an end-to-end change to dispatch alone.

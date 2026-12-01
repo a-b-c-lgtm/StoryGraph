@@ -21,7 +21,7 @@ def captured(command, cwd=ROOT):
 def source_hash(path):
     digest = hashlib.sha256()
     for file in sorted(path.rglob('*')):
-        if file.is_file() and file.suffix in ('.cs', '.tres', '.tscn', '.csproj') and '.godot' not in file.parts:
+        if file.is_file() and file.suffix in ('.cs', '.tres', '.tscn', '.csproj') and not any(part in ('.godot', 'bin', 'obj') for part in file.relative_to(path).parts):
             digest.update(str(file.relative_to(path)).encode())
             digest.update(file.read_bytes())
     return digest.hexdigest()

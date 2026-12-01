@@ -7,4 +7,5 @@
   <ItemGroup>
     <Compile Remove="examples/sqlite/**/*.cs" />
   </ItemGroup>
+  <Import Project="addons/story_graph/build/StoryGraph.Commands.targets" />
 </Project>

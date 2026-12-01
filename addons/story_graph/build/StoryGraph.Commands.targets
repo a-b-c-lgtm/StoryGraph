@@ -1,0 +1,8 @@
+<Project>
+  <!-- Source-distributed compiler tooling stays out of the game's compilation. -->
+  <ItemGroup>
+    <Compile Remove="$(MSBuildThisFileDirectory)generator/**/*.cs" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)generator/StoryGraph.Commands.Generator.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

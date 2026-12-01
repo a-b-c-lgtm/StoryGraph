@@ -22,7 +22,7 @@ public partial class StoryCondition : Resource
             else if(p.Kind is StoryPredicate.PredicateKind.Call or StoryPredicate.PredicateKind.NumberCompare){
                 errors.AddRange(StoryCommandRegistry.Errors(p.Call));
                 if(p.Call!=null&&StoryCommandRegistry.Commands.TryGetValue(p.Call.CommandId,out var signature)){
-                    var type=signature.Method.ReturnType;
+                    var type=signature.ReturnType;
                     if(!signature.Query)errors.Add("Conditions may only invoke read-only queries.");
                     if(p.Kind==StoryPredicate.PredicateKind.Call&&type!=typeof(bool))errors.Add("A boolean condition requires a bool query.");
                     if(p.Kind==StoryPredicate.PredicateKind.NumberCompare&&type!=typeof(int)&&type!=typeof(float)&&type!=typeof(double))errors.Add("A numeric condition requires a numeric query.");

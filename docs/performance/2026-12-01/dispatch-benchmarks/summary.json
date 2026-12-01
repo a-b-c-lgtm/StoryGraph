@@ -1,0 +1,746 @@
+{
+  "baseline": {
+    "commands": {
+      "cold_catalog": {
+        "batches": 1,
+        "operations_per_batch": 1,
+        "median_ns_per_operation": 7786812.0,
+        "p95_ns_per_operation": 9497291,
+        "median_allocated_bytes_per_operation": 4686912.0,
+        "run_median_ns_range": [
+          7061542,
+          9497291
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "cold_first_command": {
+        "batches": 1,
+        "operations_per_batch": 1,
+        "median_ns_per_operation": 6594458.5,
+        "p95_ns_per_operation": 8783750,
+        "median_allocated_bytes_per_operation": 1192.0,
+        "run_median_ns_range": [
+          6379167,
+          8783750
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "direct_sync": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 1.9931640625,
+        "p95_ns_per_operation": 2.1171875,
+        "median_allocated_bytes_per_operation": 0.0,
+        "run_median_ns_range": [
+          1.953125,
+          2.603515625
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "sync_providers_1": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 1021.2412109375,
+        "p95_ns_per_operation": 2695.1494140625,
+        "median_allocated_bytes_per_operation": 704.0,
+        "run_median_ns_range": [
+          868.9765625,
+          1675.375
+        ],
+        "gen0_collections": 2.0,
+        "gen1_collections": 1.0,
+        "gen2_collections": 0.0
+      },
+      "sync_providers_8": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 1026.24609375,
+        "p95_ns_per_operation": 1249.4306640625,
+        "median_allocated_bytes_per_operation": 704.0,
+        "run_median_ns_range": [
+          924.154296875,
+          1771.728515625
+        ],
+        "gen0_collections": 1.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "direct_typed": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 4.720703125,
+        "p95_ns_per_operation": 4.96484375,
+        "median_allocated_bytes_per_operation": 0.0,
+        "run_median_ns_range": [
+          4.71875,
+          5.859375
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "typed_providers_1": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 4042.3994140625,
+        "p95_ns_per_operation": 4422.0791015625,
+        "median_allocated_bytes_per_operation": 1080.0,
+        "run_median_ns_range": [
+          3290.201171875,
+          6322.75390625
+        ],
+        "gen0_collections": 2.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "typed_providers_8": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 4221.720703125,
+        "p95_ns_per_operation": 4621.255859375,
+        "median_allocated_bytes_per_operation": 1080.0,
+        "run_median_ns_range": [
+          3541.259765625,
+          6454.751953125
+        ],
+        "gen0_collections": 2.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "direct_completed_task": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 2.84765625,
+        "p95_ns_per_operation": 3.1328125,
+        "median_allocated_bytes_per_operation": 0.0,
+        "run_median_ns_range": [
+          2.279296875,
+          2.9296875
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "completed_task_providers_1": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 779.9892578125,
+        "p95_ns_per_operation": 1128.7841796875,
+        "median_allocated_bytes_per_operation": 728.0,
+        "run_median_ns_range": [
+          609.619140625,
+          1085.9375
+        ],
+        "gen0_collections": 2.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "completed_task_providers_8": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 842.6923828125,
+        "p95_ns_per_operation": 906.005859375,
+        "median_allocated_bytes_per_operation": 728.0,
+        "run_median_ns_range": [
+          650.5546875,
+          1179.525390625
+        ],
+        "gen0_collections": 1.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "direct_completed_task_result": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 9.0322265625,
+        "p95_ns_per_operation": 10.701171875,
+        "median_allocated_bytes_per_operation": 72.0,
+        "run_median_ns_range": [
+          7.732421875,
+          10.3359375
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "completed_task_result_providers_1": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 790.4453125,
+        "p95_ns_per_operation": 884.357421875,
+        "median_allocated_bytes_per_operation": 800.0,
+        "run_median_ns_range": [
+          626.544921875,
+          1112.955078125
+        ],
+        "gen0_collections": 1.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "completed_task_result_providers_8": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 854.4921875,
+        "p95_ns_per_operation": 1172.4033203125,
+        "median_allocated_bytes_per_operation": 800.0,
+        "run_median_ns_range": [
+          660.3203125,
+          1170.330078125
+        ],
+        "gen0_collections": 2.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      }
+    },
+    "queries": {
+      "cold_catalog": {
+        "batches": 1,
+        "operations_per_batch": 1,
+        "median_ns_per_operation": 7340104.0,
+        "p95_ns_per_operation": 10210833,
+        "median_allocated_bytes_per_operation": 4686912.0,
+        "run_median_ns_range": [
+          7054500,
+          10210833
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "cold_first_query": {
+        "batches": 1,
+        "operations_per_batch": 1,
+        "median_ns_per_operation": 6638125.0,
+        "p95_ns_per_operation": 8296750,
+        "median_allocated_bytes_per_operation": 1168.0,
+        "run_median_ns_range": [
+          6369459,
+          8296750
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "direct_boolean": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 1.873046875,
+        "p95_ns_per_operation": 1.953125,
+        "median_allocated_bytes_per_operation": 0.0,
+        "run_median_ns_range": [
+          1.87109375,
+          2.359375
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "boolean_providers_1": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 925.86328125,
+        "p95_ns_per_operation": 2284.0576171875,
+        "median_allocated_bytes_per_operation": 752.0,
+        "run_median_ns_range": [
+          900.87890625,
+          1454.751953125
+        ],
+        "gen0_collections": 2.0,
+        "gen1_collections": 1.0,
+        "gen2_collections": 0.0
+      },
+      "boolean_providers_8": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 977.0908203125,
+        "p95_ns_per_operation": 1030.3544921875,
+        "median_allocated_bytes_per_operation": 752.0,
+        "run_median_ns_range": [
+          959.47265625,
+          1463.623046875
+        ],
+        "gen0_collections": 1.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "direct_numeric": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 1.873046875,
+        "p95_ns_per_operation": 1.953125,
+        "median_allocated_bytes_per_operation": 0.0,
+        "run_median_ns_range": [
+          1.87109375,
+          2.359375
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "numeric_providers_1": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 579.2236328125,
+        "p95_ns_per_operation": 612.1826171875,
+        "median_allocated_bytes_per_operation": 696.0,
+        "run_median_ns_range": [
+          563.39453125,
+          824.544921875
+        ],
+        "gen0_collections": 1.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "numeric_providers_8": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 635.375,
+        "p95_ns_per_operation": 889.2421875,
+        "median_allocated_bytes_per_operation": 696.0,
+        "run_median_ns_range": [
+          615.0703125,
+          858.96875
+        ],
+        "gen0_collections": 2.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      }
+    },
+    "graph": {
+      "cold_catalog": {
+        "batches": 1,
+        "operations_per_batch": 1,
+        "median_ns_per_operation": 8255208.0,
+        "p95_ns_per_operation": 10112167,
+        "median_allocated_bytes_per_operation": 4686912.0,
+        "run_median_ns_range": [
+          7090791,
+          10112167
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "cold_mixed_graph": {
+        "batches": 1,
+        "operations_per_batch": 1,
+        "median_ns_per_operation": 157788125.0,
+        "p95_ns_per_operation": 170043166,
+        "median_allocated_bytes_per_operation": 1952416.0,
+        "run_median_ns_range": [
+          130805375,
+          170043166
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "warm_mixed_graph": {
+        "batches": 12,
+        "operations_per_batch": 4,
+        "median_ns_per_operation": 5434453.0,
+        "p95_ns_per_operation": 9283765.75,
+        "median_allocated_bytes_per_operation": 1114646.0,
+        "run_median_ns_range": [
+          4916135.25,
+          6230781.25
+        ],
+        "gen0_collections": 6.0,
+        "gen1_collections": 2.0,
+        "gen2_collections": 2.0
+      },
+      "warm_control_graph": {
+        "batches": 12,
+        "operations_per_batch": 4,
+        "median_ns_per_operation": 1429989.625,
+        "p95_ns_per_operation": 5676458.25,
+        "median_allocated_bytes_per_operation": 491544.0,
+        "run_median_ns_range": [
+          1151448,
+          1688500
+        ],
+        "gen0_collections": 3.0,
+        "gen1_collections": 1.0,
+        "gen2_collections": 1.0
+      }
+    }
+  },
+  "current": {
+    "commands": {
+      "cold_catalog": {
+        "batches": 1,
+        "operations_per_batch": 1,
+        "median_ns_per_operation": 3437792.0,
+        "p95_ns_per_operation": 12890583,
+        "median_allocated_bytes_per_operation": 10664.0,
+        "run_median_ns_range": [
+          3387584,
+          12890583
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "cold_first_command": {
+        "batches": 1,
+        "operations_per_batch": 1,
+        "median_ns_per_operation": 6089354.0,
+        "p95_ns_per_operation": 14484667,
+        "median_allocated_bytes_per_operation": 880.0,
+        "run_median_ns_range": [
+          5506292,
+          14484667
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "direct_sync": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 1.953125,
+        "p95_ns_per_operation": 2.1572265625,
+        "median_allocated_bytes_per_operation": 0.0,
+        "run_median_ns_range": [
+          1.953125,
+          2.767578125
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "sync_providers_1": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 793.1318359375,
+        "p95_ns_per_operation": 1064.5751953125,
+        "median_allocated_bytes_per_operation": 632.0,
+        "run_median_ns_range": [
+          772.787109375,
+          1503.98828125
+        ],
+        "gen0_collections": 1.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "sync_providers_8": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 862.5888671875,
+        "p95_ns_per_operation": 1060.9130859375,
+        "median_allocated_bytes_per_operation": 632.0,
+        "run_median_ns_range": [
+          762.37109375,
+          1256.8359375
+        ],
+        "gen0_collections": 1.0,
+        "gen1_collections": 1.0,
+        "gen2_collections": 0.0
+      },
+      "direct_typed": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 4.7607421875,
+        "p95_ns_per_operation": 5.4931640625,
+        "median_allocated_bytes_per_operation": 0.0,
+        "run_median_ns_range": [
+          4.71875,
+          5.859375
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "typed_providers_1": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 3102.009765625,
+        "p95_ns_per_operation": 3644.490234375,
+        "median_allocated_bytes_per_operation": 936.0,
+        "run_median_ns_range": [
+          2992.431640625,
+          5024.169921875
+        ],
+        "gen0_collections": 1.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "typed_providers_8": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 3768.3916015625,
+        "p95_ns_per_operation": 4142.619140625,
+        "median_allocated_bytes_per_operation": 936.0,
+        "run_median_ns_range": [
+          3020.833984375,
+          5594.400390625
+        ],
+        "gen0_collections": 2.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "direct_completed_task": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 2.9296875,
+        "p95_ns_per_operation": 3.21484375,
+        "median_allocated_bytes_per_operation": 0.0,
+        "run_median_ns_range": [
+          2.361328125,
+          2.9296875
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "completed_task_providers_1": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 574.7880859375,
+        "p95_ns_per_operation": 637.8173828125,
+        "median_allocated_bytes_per_operation": 536.0,
+        "run_median_ns_range": [
+          472.98046875,
+          852.783203125
+        ],
+        "gen0_collections": 1.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "completed_task_providers_8": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 600.7080078125,
+        "p95_ns_per_operation": 649.33203125,
+        "median_allocated_bytes_per_operation": 536.0,
+        "run_median_ns_range": [
+          483.072265625,
+          926.349609375
+        ],
+        "gen0_collections": 1.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "direct_completed_task_result": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 9.318359375,
+        "p95_ns_per_operation": 10.4580078125,
+        "median_allocated_bytes_per_operation": 72.0,
+        "run_median_ns_range": [
+          7.8125,
+          10.009765625
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "completed_task_result_providers_1": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 585.2041015625,
+        "p95_ns_per_operation": 907.71484375,
+        "median_allocated_bytes_per_operation": 704.0,
+        "run_median_ns_range": [
+          472.494140625,
+          882.9765625
+        ],
+        "gen0_collections": 2.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "completed_task_result_providers_8": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 615.72265625,
+        "p95_ns_per_operation": 663.00390625,
+        "median_allocated_bytes_per_operation": 704.0,
+        "run_median_ns_range": [
+          499.67578125,
+          732.015625
+        ],
+        "gen0_collections": 1.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      }
+    },
+    "queries": {
+      "cold_catalog": {
+        "batches": 1,
+        "operations_per_batch": 1,
+        "median_ns_per_operation": 3570208.0,
+        "p95_ns_per_operation": 4443833,
+        "median_allocated_bytes_per_operation": 10664.0,
+        "run_median_ns_range": [
+          3403334,
+          4443833
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "cold_first_query": {
+        "batches": 1,
+        "operations_per_batch": 1,
+        "median_ns_per_operation": 5881292.0,
+        "p95_ns_per_operation": 7394083,
+        "median_allocated_bytes_per_operation": 856.0,
+        "run_median_ns_range": [
+          5554291,
+          7394083
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "direct_boolean": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 1.873046875,
+        "p95_ns_per_operation": 1.953125,
+        "median_allocated_bytes_per_operation": 0.0,
+        "run_median_ns_range": [
+          1.791015625,
+          2.359375
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "boolean_providers_1": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 849.8125,
+        "p95_ns_per_operation": 1051.5947265625,
+        "median_allocated_bytes_per_operation": 680.0,
+        "run_median_ns_range": [
+          799.88671875,
+          1406.16796875
+        ],
+        "gen0_collections": 1.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "boolean_providers_8": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 822.7138671875,
+        "p95_ns_per_operation": 1336.4248046875,
+        "median_allocated_bytes_per_operation": 680.0,
+        "run_median_ns_range": [
+          778.564453125,
+          1395.1015625
+        ],
+        "gen0_collections": 2.0,
+        "gen1_collections": 1.0,
+        "gen2_collections": 0.0
+      },
+      "direct_numeric": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 1.873046875,
+        "p95_ns_per_operation": 1.9931640625,
+        "median_allocated_bytes_per_operation": 0.0,
+        "run_median_ns_range": [
+          1.87109375,
+          2.359375
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "numeric_providers_1": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 469.6044921875,
+        "p95_ns_per_operation": 610.7177734375,
+        "median_allocated_bytes_per_operation": 632.0,
+        "run_median_ns_range": [
+          453.61328125,
+          784.830078125
+        ],
+        "gen0_collections": 1.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "numeric_providers_8": {
+        "batches": 32,
+        "operations_per_batch": 512,
+        "median_ns_per_operation": 493.896484375,
+        "p95_ns_per_operation": 616.8623046875,
+        "median_allocated_bytes_per_operation": 632.0,
+        "run_median_ns_range": [
+          482.9921875,
+          809.408203125
+        ],
+        "gen0_collections": 1.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      }
+    },
+    "graph": {
+      "cold_catalog": {
+        "batches": 1,
+        "operations_per_batch": 1,
+        "median_ns_per_operation": 3584146.0,
+        "p95_ns_per_operation": 4596541,
+        "median_allocated_bytes_per_operation": 10664.0,
+        "run_median_ns_range": [
+          3408667,
+          4596541
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "cold_mixed_graph": {
+        "batches": 1,
+        "operations_per_batch": 1,
+        "median_ns_per_operation": 147852687.5,
+        "p95_ns_per_operation": 167336375,
+        "median_allocated_bytes_per_operation": 1983560.0,
+        "run_median_ns_range": [
+          136119041,
+          167336375
+        ],
+        "gen0_collections": 0.0,
+        "gen1_collections": 0.0,
+        "gen2_collections": 0.0
+      },
+      "warm_mixed_graph": {
+        "batches": 12,
+        "operations_per_batch": 4,
+        "median_ns_per_operation": 5472249.875,
+        "p95_ns_per_operation": 9093229.25,
+        "median_allocated_bytes_per_operation": 1113662.0,
+        "run_median_ns_range": [
+          4781000,
+          6298770.75
+        ],
+        "gen0_collections": 7.0,
+        "gen1_collections": 2.0,
+        "gen2_collections": 2.0
+      },
+      "warm_control_graph": {
+        "batches": 12,
+        "operations_per_batch": 4,
+        "median_ns_per_operation": 1264239.5,
+        "p95_ns_per_operation": 5297135.5,
+        "median_allocated_bytes_per_operation": 491544.0,
+        "run_median_ns_range": [
+          1133906.25,
+          1700010.5
+        ],
+        "gen0_collections": 2.0,
+        "gen1_collections": 1.0,
+        "gen2_collections": 1.0
+      }
+    }
+  }
+}

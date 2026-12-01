@@ -76,3 +76,9 @@ Capturing is a neutral snapshot event at the same checkpoint boundary as the ada
 These components do not define movement, navigation, inventory categories, campaign time, save formats, scene destinations, quests or character generation. Those remain consumer systems connected through ordinary providers and a state adapter where necessary. The Signal House sample uses the default adapter with SDK control and character components; its customization/status UI remains sample code.
 
 See [Durable execution](DURABLE_EXECUTION.md) for the unified lifecycle, segment commit semantics and adapter migration.
+
+## Command compilation
+
+The package installer imports `addons/story_graph/build/StoryGraph.Commands.targets` into the consuming C# project. Its source generator runs on every build, including editor and export configurations, and emits the shared command catalog and direct typed calls from `[StoryCallable]` methods. Keep providers and their containing types public or internal, with public methods. The generated catalog includes all annotated commands in the compilation, including commands not yet referenced by a graph. Runtime scene-provider selection and argument validation remain in place.
+
+`Signature` exposes generated `ReturnType`, `IsStatic`, `AllParameters`, `Arguments` and provider matching in place of `MethodInfo`/`ParameterInfo`. Consumers using those low-level registry types must rebuild against the generated metadata API. Command IDs and serialized graph arguments are unchanged.

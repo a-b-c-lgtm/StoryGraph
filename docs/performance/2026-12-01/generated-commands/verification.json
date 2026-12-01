@@ -1,0 +1,146 @@
+[
+  {
+    "name": "boundary-tests",
+    "passed": true,
+    "exit_code": 0,
+    "checks": 0,
+    "errors": [],
+    "seconds": 0.45
+  },
+  {
+    "name": "verification-tests",
+    "passed": true,
+    "exit_code": 0,
+    "checks": 0,
+    "errors": [],
+    "seconds": 0.08
+  },
+  {
+    "name": "command-generation",
+    "passed": true,
+    "exit_code": 0,
+    "checks": 0,
+    "errors": [],
+    "seconds": 59.84
+  },
+  {
+    "name": "addon-build-debug",
+    "passed": true,
+    "exit_code": 0,
+    "checks": 0,
+    "errors": [],
+    "seconds": 1.59
+  },
+  {
+    "name": "addon-build-release",
+    "passed": true,
+    "exit_code": 0,
+    "checks": 0,
+    "errors": [],
+    "seconds": 1.59
+  },
+  {
+    "name": "build-debug",
+    "passed": true,
+    "exit_code": 0,
+    "checks": 0,
+    "errors": [],
+    "seconds": 1.77
+  },
+  {
+    "name": "build-release",
+    "passed": true,
+    "exit_code": 0,
+    "checks": 0,
+    "errors": [],
+    "seconds": 1.96
+  },
+  {
+    "name": "import",
+    "passed": true,
+    "exit_code": 0,
+    "checks": 0,
+    "errors": [],
+    "seconds": 2.72
+  },
+  {
+    "name": "shutdown",
+    "passed": true,
+    "exit_code": 0,
+    "checks": 1,
+    "errors": [],
+    "seconds": 0.91
+  },
+  {
+    "name": "durable-write",
+    "passed": true,
+    "exit_code": 0,
+    "checks": 1,
+    "errors": [],
+    "seconds": 0.51
+  },
+  {
+    "name": "durable-crash",
+    "passed": true,
+    "exit_code": 0,
+    "checks": 1,
+    "errors": [],
+    "seconds": 0.45
+  },
+  {
+    "name": "durable-restore",
+    "passed": true,
+    "exit_code": 0,
+    "checks": 1,
+    "errors": [],
+    "seconds": 0.46
+  },
+  {
+    "name": "sample-write",
+    "passed": true,
+    "exit_code": 0,
+    "checks": 1,
+    "errors": [],
+    "seconds": 0.56
+  },
+  {
+    "name": "sample-effect",
+    "passed": true,
+    "exit_code": 0,
+    "checks": 2,
+    "errors": [],
+    "seconds": 0.56
+  },
+  {
+    "name": "sample-restore",
+    "passed": true,
+    "exit_code": 0,
+    "checks": 3,
+    "errors": [],
+    "seconds": 0.51
+  },
+  {
+    "name": "runtime",
+    "passed": true,
+    "exit_code": 0,
+    "checks": 255,
+    "errors": [],
+    "seconds": 1.64
+  },
+  {
+    "name": "editor",
+    "passed": true,
+    "exit_code": 0,
+    "checks": 54,
+    "errors": [],
+    "seconds": 4.49
+  },
+  {
+    "name": "live-reload",
+    "passed": true,
+    "exit_code": 0,
+    "checks": 0,
+    "errors": [],
+    "seconds": 27.54
+  }
+]

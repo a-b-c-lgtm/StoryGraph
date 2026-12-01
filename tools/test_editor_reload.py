@@ -21,7 +21,7 @@ def main():
     if args.framework:
         csproj=project/'SignalHouse.csproj';csproj.write_text(csproj.read_text().replace('<TargetFramework>net8.0</TargetFramework>','<TargetFramework>'+args.framework+'</TargetFramework>'))
     stamp=project/'ReloadStamp.cs'
-    def write_stamp(value):stamp.write_text('using Godot; [Tool] public partial class ReloadStamp : Node { public int Build => '+str(value)+'; }\n')
+    def write_stamp(value):stamp.write_text('using Godot; using System.Linq; using StoryGraphKit; [Tool] public partial class ReloadStamp : Node { public int Build => '+str(value)+'; [StoryCallable("Reload.Round'+str(value)+'", true)] public static int Round() => '+str(value)+'; public bool GeneratedCommandsCurrent => StoryCommandRegistry.Commands.ContainsKey("Reload.Round'+str(value)+'") && StoryCommandRegistry.Commands.Keys.All(id => !id.StartsWith("Reload.Round") || id == "Reload.Round'+str(value)+'"); }\n')
     write_stamp(0)
     def run(name,command):
         with (out/(name+'.log')).open('w') as log:result=subprocess.run(command,cwd=project,stdout=log,stderr=subprocess.STDOUT,timeout=180)

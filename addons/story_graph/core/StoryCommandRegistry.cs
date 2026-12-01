@@ -1,19 +1,21 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Godot;
 namespace StoryGraphKit;
 
-/// <summary>Discover opt-in methods once; validate authoring data before invoking game code.</summary>
-public static class StoryCommandRegistry
+/// <summary>Generated command metadata and typed dispatch; validate authoring data before invoking game code.</summary>
+public static partial class StoryCommandRegistry
 {
-    public sealed record Signature(Type Provider,MethodInfo Method,bool Query,bool Listed,string Help="",string Preview="")
+    public sealed record Parameter(string Name,Type ParameterType);
+    public sealed record Signature(Type Provider,Type ReturnType,bool IsStatic,bool Query,bool Listed,
+        Parameter[] AllParameters,Func<GodotObject,bool> IsProvider,
+        Func<GodotObject?,StoryCall,CancellationToken,StoryInvocationContext?,ValueTask<object?>> Dispatch,
+        string Help="",string Preview="")
     {
-        public ParameterInfo[] AllParameters {get;}=Method.GetParameters();
-        public ParameterInfo[] Arguments {get;}=Method.GetParameters().Where(p=>p.ParameterType!=typeof(CancellationToken)&&p.ParameterType!=typeof(StoryInvocationContext)).ToArray();
+        public Parameter[] Arguments {get;}=AllParameters.Where(p=>p.ParameterType!=typeof(CancellationToken)&&p.ParameterType!=typeof(StoryInvocationContext)).ToArray();
     }
     static readonly Lazy<IReadOnlyDictionary<string,Signature>> CachedCommands=new(Build);
     static readonly Lazy<Task> Preparation=new(()=>Task.Run(()=>{
@@ -24,21 +26,12 @@ public static class StoryCommandRegistry
     /// <summary>Whether command discovery has completed in this process.</summary>
     public static bool IsPrepared=>CachedCommands.IsValueCreated;
     public static double PreparationMilliseconds {get;private set;}
-    // Pure CLR reflection only: no Godot objects, nodes, or scene data on this worker.
+    // Generated metadata only: no Godot objects, nodes, or scene data on this worker.
     public static Task PrepareAsync()=>Preparation.Value;
-    static Dictionary<string,Signature> Build()
-    {
-        var result=new Dictionary<string,Signature>();
-        foreach(var type in typeof(StoryCallableAttribute).Assembly.GetTypes())
-        foreach(var method in type.GetMethods(BindingFlags.Public|BindingFlags.Instance|BindingFlags.Static|BindingFlags.DeclaredOnly))
-        {
-            if(method.GetCustomAttribute<StoryCallableAttribute>() is not {} attribute)continue;
-            if(!result.TryAdd(attribute.Id,new(type,method,attribute.Query,attribute.Listed,attribute.Help,attribute.Preview)))
-                throw new InvalidOperationException("Duplicate story command: "+attribute.Id);
-        }
-        return result;
-    }
-    public static ParameterInfo[] Parameters(Signature signature)=>signature.Arguments;
+    // Required implementation is supplied by the source generator in each consumer build.
+    // A missing build import fails compilation instead of silently shipping an empty catalog.
+    private static partial Dictionary<string,Signature> Build();
+    public static Parameter[] Parameters(Signature signature)=>signature.Arguments;
     public static object ConvertArgument(StoryArgument argument,Type type)
     {
         object value=argument.Value();
@@ -70,12 +63,6 @@ public static class StoryCommandRegistry
         {
             errors.Add("Select a registered C# command.");return errors;
         }
-        if(signature.Method.ContainsGenericParameters||signature.AllParameters.Any(p=>p.IsOut||p.ParameterType.IsByRef))
-            errors.Add(call.CommandId+": generic/ref/out methods are not story commands.");
-        if(signature.Query&&(signature.Method.ReturnType==typeof(void)||typeof(Task).IsAssignableFrom(signature.Method.ReturnType)))
-            errors.Add(call.CommandId+": queries must return a value synchronously.");
-        if(signature.Method.ReturnType==typeof(ValueTask)||signature.Method.ReturnType.IsGenericType&&signature.Method.ReturnType.GetGenericTypeDefinition()==typeof(ValueTask<>))
-            errors.Add(call.CommandId+": use Task for an asynchronous story command.");
         var parameters=signature.Arguments;
         if(call.Arguments.Count!=parameters.Length)
         {
@@ -112,24 +99,13 @@ public static class StoryCommandRegistry
         var errors=Errors(call);
         if(errors.Count>0)throw new InvalidOperationException(string.Join("\n",errors));
         var signature=Commands[call.CommandId];GodotObject? target=null;
-        if(!signature.Method.IsStatic)
+        if(!signature.IsStatic)
         {
-            var candidates=providers.Where(p=>GodotObject.IsInstanceValid(p)&&signature.Provider.IsInstanceOfType(p)).Distinct().ToArray();
+            var candidates=providers.Where(p=>GodotObject.IsInstanceValid(p)&&signature.IsProvider(p)).Distinct().ToArray();
             if(candidates.Length!=1)throw new InvalidOperationException(candidates.Length==0?"No scene provider for "+call.CommandId:"Ambiguous scene providers for "+call.CommandId+". Bind one coordinator for this command type.");
             target=candidates[0];
         }
-        var values=new object[signature.AllParameters.Length];int argument=0;
-        for(int i=0;i<values.Length;i++)
-            values[i]=signature.AllParameters[i].ParameterType==typeof(CancellationToken)?cancellation:signature.AllParameters[i].ParameterType==typeof(StoryInvocationContext)?context??throw new InvalidOperationException("Host invocation context is required."):ConvertArgument(call.Arguments[argument++],signature.AllParameters[i].ParameterType);
-        object? result;
-        try{result=signature.Method.Invoke(target,values);}
-        catch(TargetInvocationException error){throw error.InnerException??error;}
-        if(result is Task task)
-        {
-            await task.WaitAsync(cancellation);
-            return task.GetType().IsGenericType?task.GetType().GetProperty("Result")?.GetValue(task):null;
-        }
-        return result;
+        return await signature.Dispatch(target,call,cancellation,context);
     }
     public static object? Evaluate(StoryCall call,IEnumerable<GodotObject> providers,StoryInvocationContext? context=null)
     {

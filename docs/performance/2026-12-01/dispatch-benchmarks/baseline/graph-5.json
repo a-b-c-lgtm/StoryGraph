@@ -1,0 +1,77 @@
+{
+  "schema": 2,
+  "scenario": "graph",
+  "command_ids": [
+    "Basic.CollectKeepsake",
+    "Benchmark.Dispatch.Add",
+    "Benchmark.Dispatch.Ready",
+    "Benchmark.Dispatch.Task",
+    "Benchmark.Dispatch.TaskResult",
+    "Benchmark.Dispatch.Typed",
+    "Benchmark.Dispatch.Value",
+    "Characters.Name",
+    "Fixture.ChangeTokens",
+    "Fixture.Defer",
+    "Fixture.Effect",
+    "Fixture.Fail",
+    "Godot.PlayAnimation",
+    "Godot.PlaySound",
+    "Godot.SetVisible",
+    "Godot.ShowImage",
+    "Presentation.SetVisible",
+    "Presentation.ShowImage",
+    "Sample.AwaitSignal",
+    "Sample.GrantReward",
+    "Stress.ApplyEffect",
+    "Stress.WaitForSignal"
+  ],
+  "warmup_batches": 4,
+  "metrics": {
+    "cold_catalog": {
+      "batches": 1,
+      "operations_per_batch": 1,
+      "median_ns_per_operation": 10112167,
+      "p95_ns_per_operation": 10112167,
+      "median_allocated_bytes_per_operation": 4686912,
+      "gen0_collections": 0,
+      "gen1_collections": 0,
+      "gen2_collections": 0
+    },
+    "cold_mixed_graph": {
+      "batches": 1,
+      "operations_per_batch": 1,
+      "median_ns_per_operation": 168487750,
+      "p95_ns_per_operation": 168487750,
+      "median_allocated_bytes_per_operation": 1952416,
+      "gen0_collections": 0,
+      "gen1_collections": 0,
+      "gen2_collections": 0
+    },
+    "warm_mixed_graph": {
+      "batches": 12,
+      "operations_per_batch": 4,
+      "median_ns_per_operation": 6140302,
+      "p95_ns_per_operation": 10058520.75,
+      "median_allocated_bytes_per_operation": 1114646,
+      "gen0_collections": 6,
+      "gen1_collections": 2,
+      "gen2_collections": 2
+    },
+    "warm_control_graph": {
+      "batches": 12,
+      "operations_per_batch": 4,
+      "median_ns_per_operation": 1425687.5,
+      "p95_ns_per_operation": 5526437.5,
+      "median_allocated_bytes_per_operation": 491544,
+      "gen0_collections": 3,
+      "gen1_collections": 1,
+      "gen2_collections": 1
+    }
+  },
+  "checks": {
+    "effects_verified": true,
+    "results_consumed": true,
+    "cold_catalog_verified": true
+  },
+  "sink": 0
+}

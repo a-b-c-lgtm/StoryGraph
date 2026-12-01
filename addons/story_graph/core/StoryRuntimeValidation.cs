@@ -76,7 +76,7 @@ internal static class StoryRuntimeValidation
     }
 #endif
 
-    static string CommandFingerprint()
+    internal static string CommandFingerprint()
     {
         var text = new StringBuilder(Rules);
         foreach (var (id, command) in StoryCommandRegistry.Commands.OrderBy(entry => entry.Key, StringComparer.Ordinal))
@@ -84,13 +84,13 @@ internal static class StoryRuntimeValidation
             Add(id);
             Add(command.Provider.FullName);
             Add(command.Query.ToString());
-            Add(command.Method.IsStatic.ToString());
-            Add(command.Method.ContainsGenericParameters.ToString());
-            AddType(command.Method.ReturnType);
+            Add(command.IsStatic.ToString());
+            Add(false.ToString());
+            AddType(command.ReturnType);
             foreach (var parameter in command.AllParameters)
             {
                 Add(parameter.Name);
-                Add(parameter.IsOut.ToString());
+                Add(false.ToString());
                 AddType(parameter.ParameterType);
             }
         }

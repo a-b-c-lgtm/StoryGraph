@@ -761,7 +761,7 @@ internal static class StoryStress
         return new { transition_ms = transitions, samples = memory };
     }
 
-    sealed class WakeHost : IStoryDurableHost
+    internal sealed class WakeHost : IStoryDurableHost
     {
         internal int Generation, Effects;
         internal double Clock;
