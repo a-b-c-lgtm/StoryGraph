@@ -48,7 +48,10 @@ public partial class StoryGraphPanel
             return;
         }
         void Apply(){_sceneContext=next;_libraryMode=false;SelectContextGraph(target);}
-        if(target==Graph)Apply();else RequestSwitch(Apply,canceled);
+        // Scene-owned graphs stay dirty in their own scene tabs. Godot handles
+        // their Save and Don't Save choices when the owning scene closes.
+        if (target == Graph || Graph != null && StoryGraphAssets.SceneOwner(Graph) != null) Apply();
+        else RequestSwitch(Apply, canceled);
     }
     internal void RefreshSceneContext(bool assets=false){
         if(!_browserReady)return;if(assets)InvalidateLibrary();
@@ -94,7 +97,7 @@ public partial class StoryGraphPanel
             }
             var assets=_libraryAssets.ToDictionary(asset=>asset.Path,StringComparer.Ordinal);
             // Include live/unsaved graphs and prefer the current document instance over a disk copy.
-            foreach(var graph in SceneGraphs())assets[StoryGraphAssets.Key(graph)]=new(graph.ResourcePath,graph.Title,graph);
+            foreach(var graph in SceneGraphs().Concat(DirtyGraphs))assets[StoryGraphAssets.Key(graph)]=new(graph.ResourcePath,graph.Title,graph);
             if(Graph!=null)assets[StoryGraphAssets.Key(Graph)]=new(Graph.ResourcePath,Graph.Title,Graph);
             foreach(var asset in assets.Values.OrderBy(asset=>StoryGraphAssets.Label(asset),StringComparer.Ordinal)){
                 _library.AddItem(StoryGraphAssets.Label(asset));_library.SetItemMetadata(_library.ItemCount-1,asset.Path);_browserEntries.Add((asset.Path,asset.Graph));

@@ -14,6 +14,7 @@ public partial class StoryGraphPanel : Control,ISerializationListener
     public StoryCanvas Canvas=>_canvas;
     public Action<Resource>? Inspect;
     internal Action<StoryGraph,bool>? MarkEdited=null;
+    internal Func<string, Error>? SaveSceneOwner;
     public Action? UndoEdit,RedoEdit;
 #if TOOLS
     internal EditorUndoRedoManager? UndoHistory;
@@ -162,23 +163,48 @@ public partial class StoryGraphPanel : Control,ISerializationListener
         float zoom=Mathf.Clamp(Mathf.Min((_canvas.Size.X-60*UiScale)/Mathf.Max(1,bounds.Size.X),(_canvas.Size.Y-90*UiScale)/Mathf.Max(1,bounds.Size.Y)),_canvas.ZoomMin,1);
         _canvas.Zoom=zoom;_canvas.ScrollOffset=bounds.GetCenter()*zoom-_canvas.Size/2;
     }
-    public void Save(){if(Graph==null)return;if(Graph.ResourcePath.Length==0){_switchDialog.Hide();ShowSaveFile(false);return;}SaveTo(Graph.ResourcePath);}
+    public void Save()
+    {
+        if (Graph is not {} graph) return;
+        if (graph.ResourcePath.Length == 0)
+        {
+            _switchDialog.Hide();
+            ShowSaveFile(false);
+            return;
+        }
+        if (StoryGraphAssets.SceneOwner(graph) is {} scene)
+        {
+            if (SaveSceneOwner?.Invoke(scene) != Error.Ok)
+            {
+                Status("Open the owning scene to save this graph: " + scene);
+                return;
+            }
+            if (GraphFingerprint.Of(graph) != _savedFingerprints[graph])
+            {
+                Status("Could not confirm that the graph was saved to " + scene);
+                return;
+            }
+            Status("Saved " + scene);
+            FinishSwitch();
+            return;
+        }
+        SaveTo(graph.ResourcePath);
+    }
     public void SaveTo(string path)
     {
         if (Graph == null) return;
         bool newProjectPath = path.StartsWith("res://", StringComparison.Ordinal) && Graph.ResourcePath != path;
         CaptureActiveChange();
-        var result = ResourceSaver.Save(Graph, path);
+        var result = SaveResource(Graph, path);
         if (result != Error.Ok) { Status("Save failed: " + result); return; }
 
-        Graph.TakeOverPath(path);
+        if (path == StoryGraphAssets.OwnerPath(path)) Graph.TakeOverPath(path);
         // The current graph is already overlaid onto the Library. Only a new
         // project path changes membership immediately. File-system refresh
         // still discovers changed embedded resources and external edits.
         if (newProjectPath) InvalidateLibrary();
         UpdateLibrary();
-        _savedFingerprints[Graph] = GraphFingerprint.Of(Graph);
-        History(Graph).MarkSaved();
+        MarkSaved(Graph);
         RefreshDirty();
         Status("Saved " + path);
         FinishSwitch();
@@ -287,13 +313,64 @@ public partial class StoryGraphPanel : Control,ISerializationListener
         foreach(var pair in _savedFingerprints)MarkEdited?.Invoke(pair.Key,GraphFingerprint.Of(pair.Key)!=pair.Value);
         Dirty=Graph!=null&&GraphFingerprint.Of(Graph)!=_savedFingerprints[Graph];UpdateTitle();UpdateBrowserEnabled();
     }
-    internal void SaveAllDirty(){
-        foreach(var graph in DirtyGraphs){
-            if(graph.ResourcePath.Length==0)continue;
-            var result=ResourceSaver.Save(graph,graph.ResourcePath);
-            if(result==Error.Ok){_savedFingerprints[graph]=GraphFingerprint.Of(graph);History(graph).Capture("Inspector edit",graph);History(graph).MarkSaved();}else GD.PushError("Could not save story graph: "+graph.ResourcePath+" ("+result+")");
+    static Error SaveResource(StoryGraph graph, string path)
+    {
+        string ownerPath = StoryGraphAssets.OwnerPath(path);
+        if (ownerPath == path) return ResourceSaver.Save(graph, path);
+        if (StoryGraphAssets.SceneOwner(graph) != null) return Error.Unavailable;
+        // A subresource path identifies a graph inside its saved resource.
+        // Save the container only when it still owns this particular instance.
+        if (StoryGraphAssets.Open(path) != graph || ResourceLoader.Load(ownerPath) is not {} owner)
+            return Error.DoesNotExist;
+        return ResourceSaver.Save(owner, ownerPath);
+    }
+
+    void MarkSaved(StoryGraph graph)
+    {
+        _savedFingerprints[graph] = GraphFingerprint.Of(graph);
+        CaptureDocumentChange(graph);
+        History(graph).MarkSaved();
+    }
+
+    internal void SaveAllDirty()
+    {
+        foreach (var graph in DirtyGraphs)
+        {
+            string path = graph.ResourcePath;
+            if (path.Length == 0 || StoryGraphAssets.SceneOwner(graph) != null) continue;
+            var result = SaveResource(graph, path);
+            if (result == Error.Ok) MarkSaved(graph);
+            else GD.PushError("Could not save story graph: " + path + " (" + result + ")");
         }
         RefreshDirty();
+    }
+
+    internal bool ConfirmSceneSaved(string path)
+    {
+        var dirty = DirtyGraphs.Where(graph => StoryGraphAssets.SceneOwner(graph) == path).ToArray();
+        if (dirty.Length == 0) return true;
+        if (ResourceLoader.Load<PackedScene>(path, cacheMode: ResourceLoader.CacheMode.IgnoreDeep) is not {} saved)
+            return false;
+        var byPath = dirty.ToLookup(graph => graph.ResourcePath, StringComparer.Ordinal);
+        var remaining = new HashSet<StoryGraph>(dirty);
+        StoryGraphAssets.Walk(saved, path, graph =>
+        {
+            foreach (var edited in byPath[graph.ResourcePath])
+            {
+                if (GraphFingerprint.Of(graph) != GraphFingerprint.Of(edited)) continue;
+                MarkSaved(edited);
+                remaining.Remove(edited);
+            }
+            return remaining.Count == 0;
+        });
+        RefreshDirty();
+        return remaining.Count == 0;
+    }
+
+    internal void DiscardSceneChanges(string path)
+    {
+        foreach (var graph in DirtyGraphs.Where(graph => StoryGraphAssets.SceneOwner(graph) == path))
+            RestoreGraphSnapshot(graph, History(graph).Discard());
     }
     public void ShowContext(Vector2 localPosition){
         var view=_views.Values.Reverse().FirstOrDefault(v=>v.GetGlobalRect().HasPoint(_canvas.GetGlobalTransformWithCanvas()*localPosition));

@@ -131,6 +131,7 @@ public partial class PackageRegression : Node
 #if TOOLS
     async Task Editor(){
         await PluginLifecycleRegression.Run(this,Check);
+        await SceneRefreshProbe.VerifySaveAndClose(this,Check);
         await SceneRefreshProbe.Run(this,Check);
         await LibraryDiscoveryRegression.Run(this,Check);
         var graph=GD.Load<StoryGraph>("res://content/SignalHouse/Welcome.tres");StoryGraphPanel? panel=null;

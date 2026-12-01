@@ -124,12 +124,24 @@ internal static class StoryGraphAssets
         return found.Values.OrderBy(asset => asset.Path, StringComparer.Ordinal).ToArray();
     }
 
-    public static StoryGraph? Open(string path)
+    internal static string OwnerPath(string path)
     {
         int subresource = path.IndexOf("::", StringComparison.Ordinal);
-        string ownerPath = subresource < 0 ? path : path[..subresource];
+        return subresource < 0 ? path : path[..subresource];
+    }
+
+    internal static string? SceneOwner(StoryGraph graph)
+    {
+        string owner = OwnerPath(graph.ResourcePath);
+        return owner != graph.ResourcePath && owner.GetExtension().ToLowerInvariant() is "tscn" or "scn"
+            ? owner : null;
+    }
+
+    public static StoryGraph? Open(string path)
+    {
+        string ownerPath = OwnerPath(path);
         if (!ResourceLoader.Exists(ownerPath) || ResourceLoader.Load(ownerPath) is not {} owner) return null;
-        if (subresource < 0) return owner as StoryGraph;
+        if (ownerPath == path) return owner as StoryGraph;
 
         // Godot can't load an uncached subresource by path. Load its containing
         // resource normally so selection retrieves the authored object.

@@ -29,7 +29,7 @@ public partial class StoryGraphPanel
         _workspaceReady=false;_menusReady=false;_browserReady=false;++_workspaceGeneration;
         _frameTicks=0;_inspectorQueued=false;SetProcess(false);_signals.Clear();_observedCalls.Clear();
         _pendingSwitch=null;_cancelSwitch=null;_created=null;_savingCopy=false;_dragBefore=null;
-        Inspect=null;MarkEdited=null;LocateSource=null;RequestCurrentScene=null;UndoEdit=null;RedoEdit=null;
+        Inspect=null;MarkEdited=null;SaveSceneOwner=null;LocateSource=null;RequestCurrentScene=null;UndoEdit=null;RedoEdit=null;
         _switchDialog.Hide();_newFile.Hide();_openFile.Hide();_saveFile.Hide();
     }
     public void OnAfterDeserialize(){

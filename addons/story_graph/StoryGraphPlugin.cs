@@ -1,5 +1,6 @@
 #if TOOLS
 using Godot;
+using System.Collections.Generic;
 using System.Linq;
 namespace StoryGraphKit.Editor;
 [Tool]
@@ -17,6 +18,7 @@ public partial class StoryGraphPlugin : EditorPlugin,ISerializationListener
     EditorFileSystem? _filesystem;
     EditorInspector? _inspector;
     EditorUndoRedoManager? _history;
+    readonly HashSet<string> _unconfirmedSceneSaves = new();
     bool ReadyPanel=>_active&&IsInstanceValid(_panel)&&!_panel.IsQueuedForDeletion()&&_panel.IsInsideTree()&&_panel.WorkspaceReady;
     enum DeferredWork {Scene,UndoMenu,History}
     void Defer(DeferredWork work)=>new Callable(this,nameof(RunDeferred)).CallDeferred((int)work,_generation);
@@ -58,8 +60,11 @@ public partial class StoryGraphPlugin : EditorPlugin,ISerializationListener
         _panel.LocateSource=node=>{EditorInterface.Singleton.GetSelection().Clear();EditorInterface.Singleton.GetSelection().AddNode(node);EditorInterface.Singleton.EditNode(node);};
         _panel.RequestCurrentScene=()=>ChangeScene(EditorInterface.Singleton.GetEditedSceneRoot());
         _panel.MarkEdited=(graph,dirty)=>EditorInterface.Singleton.SetObjectEdited(graph,dirty);
+        _panel.SaveSceneOwner=path=>EditorInterface.Singleton.GetEditedSceneRoot()?.SceneFilePath == path
+            ? EditorInterface.Singleton.SaveScene() : Error.Unavailable;
         _signals.Connect(this,SignalName.SceneChanged,new Callable(this,nameof(ChangeScene)));
         _signals.Connect(this,SignalName.SceneClosed,new Callable(this,nameof(SceneWasClosed)));
+        _signals.Connect(this,SignalName.SceneSaved,new Callable(this,nameof(SceneWasSaved)));
         _filesystem=EditorInterface.Singleton.GetResourceFilesystem();
         _signals.Connect(_filesystem,EditorFileSystem.SignalName.FilesystemChanged,new Callable(this,nameof(FilesChanged)));
         _signals.Connect(_filesystem,EditorFileSystem.SignalName.ResourcesReload,new Callable(this,nameof(ResourcesReloaded)));
@@ -114,7 +119,20 @@ public partial class StoryGraphPlugin : EditorPlugin,ISerializationListener
         string previous=_panel.ContextScenePath;
         _panel.UseScene(root,()=>{if(previous.Length>0&&ResourceLoader.Exists(previous))EditorInterface.Singleton.OpenSceneFromPath(previous);});
     }
-    void SceneWasClosed(string path)=>QueueSceneRefresh();
+    void SceneWasSaved(string path)
+    {
+        if (!ReadyPanel) return;
+        // The editor can emit the notification before checking the save result.
+        if (_panel.ConfirmSceneSaved(path)) _unconfirmedSceneSaves.Remove(path);
+        else _unconfirmedSceneSaves.Add(path);
+    }
+
+    void SceneWasClosed(string path)
+    {
+        if (ReadyPanel && !_unconfirmedSceneSaves.Remove(path))
+            _panel.DiscardSceneChanges(path);
+        QueueSceneRefresh();
+    }
     void FilesChanged(){_refreshAssets=true;QueueSceneRefresh();}
     void ResourcesReloaded(string[] paths)=>FilesChanged();
     void SceneNodeChanged(Node node){
@@ -146,15 +164,14 @@ public partial class StoryGraphPlugin : EditorPlugin,ISerializationListener
         bool opening=visible&&!_panel.Visible;_panel.Visible=visible;
         if(opening)_panel.FrameStart();
     }
-    // Graphs are independent assets, not changes owned by whichever scene tab
-    // happens to be active. Godot queries each closing scene before querying
-    // editor-wide changes; reporting here for every scene repeats Don't Save.
-    internal static string UnsavedStatus(StoryGraph? graph,bool dirty,string forScene)=>
-        dirty&&string.IsNullOrEmpty(forScene)?"Story graph: "+graph?.Title:"";
     public override string _GetUnsavedStatus(string forScene){
         if(!ReadyPanel)return "";
         if(OS.GetCmdlineUserArgs().Contains("--story-graph-quit-test"))GD.Print($"QUIT STATUS · scene={forScene} dirty={_panel.Dirty} path={_panel.Graph?.ResourcePath} beats={_panel.Graph?.Beats.Count}");
-        return string.IsNullOrEmpty(forScene)?string.Join("\n",_panel.DirtyGraphs.Select(graph=>UnsavedStatus(graph,true,""))):"";
+        return string.Join("\n", _panel.DirtyGraphs
+            .Where(graph => string.IsNullOrEmpty(forScene)
+                ? StoryGraphAssets.SceneOwner(graph) == null
+                : StoryGraphAssets.SceneOwner(graph) == forScene)
+            .Select(graph => "Story graph: " + graph.Title));
     }
     public override void _SaveExternalData(){
         if(!ReadyPanel)return;
@@ -164,6 +181,7 @@ public partial class StoryGraphPlugin : EditorPlugin,ISerializationListener
     void ReleaseEditorBindings(){
         _undoMenu?.Dispose();_undoMenu=null;if(IsInstanceValid(_panel))_panel.NativeUndoMenu=null;
         _signals.Clear();_filesystem=null;_history=null;_inspector=null;
+        _unconfirmedSceneSaves.Clear();
         if(_hookRegistered){RemoveUndoRedoInspectorHookCallback(_inspectorHook);_hookRegistered=false;}_inspectorHook=default;
         if(IsInstanceValid(_conversationInspector)){_conversationInspector.ReleaseControls();RemoveInspectorPlugin(_conversationInspector);_conversationInspector.Dispose();}_conversationInspector=null!;
         if (IsInstanceValid(_revisionExport)) { RemoveExportPlugin(_revisionExport); _revisionExport.Dispose(); }
