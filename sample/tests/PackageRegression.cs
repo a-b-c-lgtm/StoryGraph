@@ -72,6 +72,7 @@ public partial class PackageRegression : Node
         DurableRegression.Run(Check);
         CheckpointOwnershipRegression.Run(Check);
         SnapshotRegression.Run(Check);
+        TextTokenAuthoringRegression.Copies(Check);
         await StoryStress.VerifyPreparation(this, Check);
         ExportedRevisionRegression.VerifyLiveChanges(Check);
         NotificationRegression.Run(Check);
@@ -139,6 +140,7 @@ public partial class PackageRegression : Node
 #if TOOLS
     async Task Editor(){
         await PluginLifecycleRegression.Run(this,Check);
+        await TextTokenAuthoringRegression.Inspector(this,Check);
         await SceneRefreshProbe.VerifySaveAndClose(this,Check);
         await SceneRefreshProbe.Run(this,Check);
         await LibraryDiscoveryRegression.Run(this,Check);

@@ -41,7 +41,8 @@ public static class GraphCopy
     {
         var copy=new StoryBeat{ResourceName=beat.ResourceName,ResourceLocalToScene=beat.ResourceLocalToScene,Id=beat.Id,Heading=beat.Heading,Kind=beat.Kind,Character=beat.Character,Text=beat.Text,Condition=beat.Condition,Expected=beat.Expected,Predicate=Predicate(beat.Predicate),Outcome=beat.Outcome,CalledGraph=beat.CalledGraph,EditorPosition=beat.EditorPosition};
         foreach(var pair in beat.InputValues)copy.InputValues.Add(new(){Input=pair.Input,Value=pair.Value.Copy()});
-        foreach(var token in beat.TextTokens)copy.TextTokens.Add(new(){ResourceName=token.ResourceName,ResourceLocalToScene=token.ResourceLocalToScene,Placeholder=token.Placeholder,Call=token.Call.Copy()});
+        // Native Inspector array growth and new token resources are incomplete authoring states.
+        foreach(var token in beat.TextTokens)copy.TextTokens.Add(token==null?null!:new(){ResourceName=token.ResourceName,ResourceLocalToScene=token.ResourceLocalToScene,Placeholder=token.Placeholder,Call=token.Call?.Copy()!});
         foreach(var choice in beat.Choices)copy.Choices.Add(choice==null?null!:new(){ResourceName=choice.ResourceName,ResourceLocalToScene=choice.ResourceLocalToScene,Id=choice.Id,Text=choice.Text,Condition=choice.Condition,Expected=choice.Expected});
         foreach(var action in beat.Actions)copy.Actions.Add(action==null?null!:Action(action));
         return copy;
@@ -144,7 +145,7 @@ public static class GraphCopy
                 if (pair.Input != null) pair.Input = Copy(pair.Input);
                 RemapArgument(pair.Value);
             }
-            foreach (var token in beat.TextTokens) RemapCall(token.Call);
+            foreach (var token in beat.TextTokens) RemapCall(token?.Call);
             foreach (var action in beat.Actions) if (action != null) RemapCall(action.Call);
             if (beat.Predicate == null) return;
             var visited = new HashSet<StoryPredicate>();

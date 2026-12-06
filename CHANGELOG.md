@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix native Inspector text-token creation and undo/redo by preserving empty token slots and unassigned queries in graph snapshots. Cover incomplete-token copying, persistence, and actual Inspector edits.
+
 - Add interleaved command/query dispatch benchmarks, checked direct-call controls, a real session graph, a command-free control, and separate cold/warm measurements with allocation and GC evidence.
 
 - Generate command catalogs, parameter metadata and typed dispatch during every C# build; share the catalog between editor tools and runtime. Remove command-discovery and invocation reflection, including asynchronous result extraction.
