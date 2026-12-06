@@ -10,6 +10,7 @@ internal sealed class StoryGraphUndoMenu : IDisposable
     readonly Node _bridge;
     internal int Count=>GodotObject.IsInstanceValid(_bridge)?_bridge.Call("menu_count").AsInt32():0;
     internal Vector2I MenuState=>_bridge.Call("menu_state").AsVector2I();
+    internal void UndoNative()=>_bridge.Call("undo_native");
     internal void Undo()=>_bridge.Call("undo_menu");
     internal void Redo()=>_bridge.Call("redo_menu");
     public StoryGraphUndoMenu(Node root,StoryGraphPanel panel){

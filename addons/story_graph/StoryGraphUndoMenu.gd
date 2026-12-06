@@ -49,6 +49,9 @@ func _route(id: int, popup: PopupMenu, undo: int, redo: int, connections: Array)
         if id == popup.get_item_id(redo):
             _panel.call("RedoDocument")
             return
+    _forward(id, connections)
+
+func _forward(id: int, connections: Array) -> void:
     for connection in connections:
         if connection.flags & CONNECT_DEFERRED:
             connection.callable.call_deferred(id)
@@ -67,6 +70,13 @@ func _update(popup: PopupMenu, undo: int, redo: int, undo_text: String, redo_tex
 
 func menu_count() -> int:
     return _menus.size()
+
+# Used synchronously after an owned Inspector action commits. Bypass the
+# document route so Godot also restores the native scene-history version.
+func undo_native() -> void:
+    assert(not _menus.is_empty(), "No native editor Undo menu was found.")
+    var menu := _menus[0]
+    _forward(menu.popup.get_item_id(menu.undo), menu.connections)
 
 func undo_menu() -> void:
     assert(not _menus.is_empty(), "No native editor Undo menu was found.")

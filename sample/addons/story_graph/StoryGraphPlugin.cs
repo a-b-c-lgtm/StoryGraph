@@ -15,6 +15,7 @@ public partial class StoryGraphPlugin : EditorPlugin,ISerializationListener
     bool _active,_requestedVisible,_hookRegistered;
     bool _restoring;int _undoMenuFrames;readonly StoryEditorSignals _signals=new();
     int _generation;
+    StoryGraph? _inspectorAction;bool _retiringInspectorAction,_retainInspectorValue;
     EditorFileSystem? _filesystem;
     EditorInspector? _inspector;
     EditorUndoRedoManager? _history;
@@ -85,8 +86,8 @@ public partial class StoryGraphPlugin : EditorPlugin,ISerializationListener
     public void InspectorUndoHook(GodotObject manager,GodotObject modified,string property,Variant value){
         if(!ReadyPanel||_panel.Graph==null||!_panel.OwnsResource(modified))return;
         var history=(EditorUndoRedoManager)manager;
-        history.AddDoMethod(_panel,nameof(StoryGraphPanel.NativeInspectorDo),_panel.Graph);
-        history.AddUndoMethod(_panel,nameof(StoryGraphPanel.RestoreDocumentFromHistory),_panel.Graph);
+        history.AddDoMethod(this,nameof(InspectorDo),_panel.Graph);
+        history.AddUndoMethod(this,nameof(InspectorUndo),_panel.Graph,modified,property,value);
     }
     public override void _Process(double delta){
         if(_restoring){
@@ -111,7 +112,32 @@ public partial class StoryGraphPlugin : EditorPlugin,ISerializationListener
         SetProcess(_sceneRefreshQueued||_undoMenuFrames>0);
     }
 
-    void HistoryChanged()=>Defer(DeferredWork.History);
+    public void InspectorDo(StoryGraph graph){
+        if(!ReadyPanel)return;
+        _retainInspectorValue=_history?.IsCommittingAction()==true;
+        _panel.NativeInspectorDo(graph);_inspectorAction=graph;
+    }
+    public void InspectorUndo(StoryGraph graph,GodotObject modified,string property,Variant value){
+        if(!ReadyPanel)return;
+        // Retire the native mirror without replacing the resource being edited.
+        if(_retiringInspectorAction&&_retainInspectorValue)modified.Set(property,value);
+        else _panel.RestoreDocumentFromHistory(graph);
+    }
+    void HistoryChanged(){
+        // The document already owns this edit and its saved checkpoint. Leaving
+        // a second applied action in scene history would keep a fully undone
+        // graph's scene dirty. Consume only the action that just committed.
+        if(_inspectorAction!=null&&!_retiringInspectorAction&&_history?.IsCommittingAction()==false){
+            // Never carry a request into a later, unrelated native action.
+            _inspectorAction=null;
+            if(_undoMenu?.Count>0){
+                _retiringInspectorAction=true;
+                try{_undoMenu.UndoNative();}
+                finally{_retiringInspectorAction=false;_retainInspectorValue=false;}
+            }
+        }
+        Defer(DeferredWork.History);
+    }
     void InspectorEdited(string property){if(!ReadyPanel)return;if(_panel.Visible)_panel.InspectorChanged();QueueSceneRefresh();}
     void ChangeScene(Node? root)=>QueueSceneRefresh();
     void SynchronizeScene(Node? root,bool assets){
@@ -179,6 +205,7 @@ public partial class StoryGraphPlugin : EditorPlugin,ISerializationListener
         _panel.SaveAllDirty();
     }
     void ReleaseEditorBindings(){
+        _inspectorAction=null;_retiringInspectorAction=false;_retainInspectorValue=false;
         _undoMenu?.Dispose();_undoMenu=null;if(IsInstanceValid(_panel))_panel.NativeUndoMenu=null;
         _signals.Clear();_filesystem=null;_history=null;_inspector=null;
         _unconfirmedSceneSaves.Clear();

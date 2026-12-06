@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep native scene history in sync with document-owned Inspector edits, so undoing a text-token addition clears the scene save prompt while preserving unrelated scene edits and save checkpoints.
+
 - Fix native Inspector text-token creation and undo/redo by preserving empty token slots and unassigned queries in graph snapshots. Cover incomplete-token copying, persistence, and actual Inspector edits.
 
 - Add interleaved command/query dispatch benchmarks, checked direct-call controls, a real session graph, a command-free control, and separate cold/warm measurements with allocation and GC evidence.

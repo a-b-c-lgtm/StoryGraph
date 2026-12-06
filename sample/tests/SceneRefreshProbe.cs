@@ -75,6 +75,8 @@ public partial class SceneRefreshProbe : Node
         }
 
         var embedded = await Open();
+        await TextTokenAuthoringRegression.SceneUndo(owner,embedded,check);
+        embedded = await Open();
         string graphPath = embedded.ResourcePath;
         check(panel.Graph == embedded && StoryGraphAssets.SceneOwner(embedded) == scenePath,
             "The open workspace edits the graph owned by the scene tab");
